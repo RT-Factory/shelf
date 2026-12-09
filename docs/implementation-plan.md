@@ -142,6 +142,8 @@ It sends no cookies and sets `Cache-Control: public, max-age=31536000, immutable
 
 ## Phase 0 — set up (no features)
 
+- [ ] Sign in to the **Shelf Cloudflare account** (separate from other projects): `npx wrangler login`, then
+      `npx wrangler whoami` to confirm. Turn on R2 in the dashboard (it may ask for a card).
 - [ ] Create the Astro project with the Cloudflare adapter; TypeScript strict.
 - [ ] Create D1 database, R2 bucket, and the `sandbox/` Worker. Bind them in wrangler configs.
 - [ ] `tokens.css` from `DESIGN.md` (light + dark), self-hosted Schibsted Grotesk.
