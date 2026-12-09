@@ -1,0 +1,49 @@
+---
+// Artefact card: mat → 4:3 preview → wall label → actions (DESIGN.md "Plate").
+import Frame from './Frame.astro';
+import SaveButton from './SaveButton.astro';
+import { KINDS, MADE_WITH, formatNumber } from '../lib/rules';
+import type { Artefact } from '../lib/db';
+interface Props { a: Artefact; saved: boolean; note?: string }
+const { a, saved, note } = Astro.props;
+const own = Astro.locals.user?.id === a.owner_id;
+---
+<article class="plate">
+  <a href={`/a/${a.id}`} class="mat" aria-label={`Open ${a.title}`}>
+    <div class="preview" inert>
+      <Frame a={a} lazy />
+    </div>
+  </a>
+  <div class="label">
+    <a href={`/a/${a.id}`} class="title">{a.title}</a>
+    <div class="maker">{a.owner_name ?? 'Unknown maker'} · Made with {MADE_WITH[a.made_with]}</div>
+    <div class="meta">{KINDS[a.kind]} · {formatNumber(a.number)}{note && <> · <span class="note">{note}</span></>}</div>
+  </div>
+  <div class="actions">
+    {!own && <SaveButton id={a.id} title={a.title} saved={saved} />}
+    <slot />
+  </div>
+</article>
+
+<style>
+  .plate { display: flex; flex-direction: column; }
+  .mat {
+    display: block; background: var(--mat); padding: 14px; border-radius: var(--r-mat); box-shadow: var(--shadow);
+    transition: transform 250ms ease-out, box-shadow 250ms ease-out;
+  }
+  .mat:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+  .preview { aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-preview); background: #fff; position: relative; }
+  /* Render at double size, then scale down, so the card shows the whole artefact. */
+  .preview :global(iframe) {
+    position: absolute; inset: 0; width: 200%; height: 200%; border: 0;
+    transform: scale(0.5); transform-origin: 0 0; pointer-events: none;
+  }
+  .label { padding: 16px 2px 0; display: flex; flex-direction: column; gap: 3px; }
+  .title { font-weight: 700; font-size: 18px; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
+  .title:hover { text-decoration: underline; }
+  .maker { font-size: 14px; color: var(--muted); }
+  .meta { font-size: 13px; color: var(--muted-2); }
+  .note { color: var(--room); font-weight: 600; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; }
+  .actions:empty { display: none; }
+</style>

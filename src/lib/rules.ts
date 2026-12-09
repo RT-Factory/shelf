@@ -44,6 +44,10 @@ export interface ArtefactInput {
   content: string;
 }
 
+/** From the approved states design (Web-States). */
+export const TOO_BIG =
+  'Files can be up to 1 MB. Big pictures inside the code are often the cause. Ask your AI to make them smaller, then try again.';
+
 /** Field errors in plain English, keyed by field name. Empty object means valid. */
 export function validateArtefact(a: ArtefactInput): Record<string, string> {
   const e: Record<string, string> = {};
@@ -58,6 +62,6 @@ export function validateArtefact(a: ArtefactInput): Record<string, string> {
   if (a.format !== 'html' && a.format !== 'markdown') e.format = 'Pick HTML or Markdown.';
   if (!a.content.trim()) e.content = 'Paste your code or upload a file.';
   else if (new TextEncoder().encode(a.content).length > RULES.maxBytes)
-    e.content = 'This is bigger than 1 MB. Make it smaller, then try again.';
+    e.content = TOO_BIG;
   return e;
 }

@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+Astro.response.status = 404;
+---
+<Base title="This artefact is gone">
+  <div class="wrap page">
+    <section class="card gone">
+      <h1>This artefact is gone</h1>
+      <p>Its maker removed it, or it broke our rules. The link no longer works.</p>
+      <a href="/" class="btn outline">See other artefacts</a>
+    </section>
+  </div>
+</Base>
+<style>
+  .gone { max-width: 560px; margin: 32px auto; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+  h1 { font-size: 28px; font-weight: 800; }
+  p { margin: 0; color: var(--muted); }
+</style>

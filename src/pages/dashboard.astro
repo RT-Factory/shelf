@@ -1,0 +1,208 @@
+---
+import Base from '../layouts/Base.astro';
+import Frame from '../components/Frame.astro';
+import { MADE_WITH, RULES, DAY_MS, formatNumber } from '../lib/rules';
+import { db, type Artefact } from '../lib/db';
+import { ago } from '../lib/time';
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/signin?next=/dashboard');
+
+const SORTS = { used: 'Last used', added: 'Recently added', az: 'A to Z' } as const;
+const sortKey = (Astro.url.searchParams.get('sort') ?? 'used') as keyof typeof SORTS;
+const sort = sortKey in SORTS ? sortKey : 'used';
+const order = { used: 's.last_used_at DESC', added: 's.created_at DESC', az: 'a.title COLLATE NOCASE ASC' }[sort];
+
+type Saved = Artefact & { saved_at: number; last_used_at: number | null };
+const [savedRes, mineRes] = await db().batch([
+  db()
+    .prepare(
+      `SELECT a.*, u.name AS owner_name, s.created_at AS saved_at, s.last_used_at
+       FROM saves s JOIN artefacts a ON a.id = s.artefact_id LEFT JOIN users u ON u.id = a.owner_id
+       WHERE s.user_id = ? ORDER BY ${order}`,
+    )
+    .bind(user.id),
+  db()
+    .prepare(
+      `SELECT a.*, (SELECT COUNT(*) FROM saves WHERE artefact_id = a.id) AS saves,
+              (SELECT COUNT(*) FROM comments WHERE artefact_id = a.id AND hidden = 0) AS comments
+       FROM artefacts a WHERE a.owner_id = ? AND a.deleted_at IS NULL ORDER BY a.created_at DESC`,
+    )
+    .bind(user.id),
+]);
+const saved = savedRes.results as Saved[];
+const mine = mineRes.results as (Artefact & { saves: number; comments: number })[];
+const now = Date.now();
+const recentlyUpdated = (a: Artefact) => a.updated_at > a.created_at && now - a.updated_at < RULES.updatedBadgeDays * DAY_MS;
+const here = Astro.url.pathname + Astro.url.search;
+---
+<Base title="My dashboard" room>
+  <div slot="band" class="wrap band-in">
+    <h1>My dashboard</h1>
+    <p class="sub">{saved.length} saved, {mine.length} published. Everything here is ready to use.</p>
+    <nav aria-label="Dashboard sections" class="tabs">
+      <a href="#saved">Saved <span>{saved.length}</span></a>
+      <a href="#mine">Published by me <span>{mine.length}</span></a>
+    </nav>
+  </div>
+
+  <div class="wrap page">
+    <section id="saved" aria-labelledby="saved-h" class="sec">
+      <div class="head">
+        <h2 id="saved-h">Saved</h2>
+        {saved.length > 1 && (
+          <form method="get" class="sort">
+            <label for="sort">Sort</label>
+            <select id="sort" name="sort" class="select">
+              {Object.entries(SORTS).map(([k, l]) => <option value={k} selected={k === sort}>{l}</option>)}
+            </select>
+            <button class="btn outline sm">Sort</button>
+          </form>
+        )}
+        <span class="muted small">Saved artefacts always show their newest version.</span>
+      </div>
+
+      {saved.length === 0 ? (
+        <div class="card empty">
+          <h3>Your dashboard is empty</h3>
+          <p>Find something you like and press Add to dashboard. It will wait here for you.</p>
+          <a href="/" class="btn primary">Browse artefacts</a>
+        </div>
+      ) : (
+        <div class="tiles">
+          {saved.map((a) =>
+            a.deleted_at || a.hidden ? (
+              <article class="tile removed">
+                <div class="thumb gone" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M6 6l12 12" /></svg>
+                </div>
+                <div class="txt">
+                  <span class="t">{a.title}</span>
+                  <span class="m">{a.deleted_at ? 'Its maker removed it.' : 'It broke our rules.'} It can’t be opened.</span>
+                </div>
+                <form method="post" action={`/a/${a.id}/save`}>
+                  <input type="hidden" name="next" value={here} />
+                  <input type="hidden" name="saved" value="0" />
+                  <button class="btn outline sm" aria-label={`Remove ${a.title}`}>Remove</button>
+                </form>
+              </article>
+            ) : (
+              <article class="tile">
+                <div class="thumb" inert><Frame a={a} lazy /></div>
+                <div class="txt">
+                  <a class="t" href={`/a/${a.id}`}>{a.title}</a>
+                  <span class="m">{a.owner_name} · {MADE_WITH[a.made_with]}</span>
+                  {recentlyUpdated(a) ? (
+                    <span class="badge">Updated {ago(a.updated_at, now)}</span>
+                  ) : (
+                    a.last_used_at && <span class="used">Used {ago(a.last_used_at, now)}</span>
+                  )}
+                </div>
+                <a href={`/a/${a.id}`} class="btn primary sm" aria-label={`Open ${a.title}`}>Open</a>
+              </article>
+            ),
+          )}
+        </div>
+      )}
+    </section>
+
+    <section id="mine" aria-labelledby="mine-h" class="sec">
+      <h2 id="mine-h">Published by me</h2>
+      {mine.length === 0 ? (
+        <div class="card empty">
+          <h3>You have not published anything yet</h3>
+          <p>Made something with your AI? Paste the code and it is live in a minute.</p>
+          <a href="/publish" class="btn primary">Publish an artefact</a>
+        </div>
+      ) : (
+        <div class="card table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Artefact</th>
+                <th scope="col" class="num">Votes</th>
+                <th scope="col" class="num">Saved by</th>
+                <th scope="col" class="num">Comments</th>
+                <th scope="col" class="num">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mine.map((a) => (
+                <tr>
+                  <td>
+                    <a href={`/a/${a.id}`} class="t">{a.title}</a>
+                    <div class="m">{formatNumber(a.number)} · {a.hidden ? 'Hidden by an admin' : 'Public'}</div>
+                  </td>
+                  <td class="num">{a.vote_count}</td>
+                  <td class="num">{a.saves}</td>
+                  <td class="num">{a.comments}</td>
+                  <td class="num acts">
+                    <a class="btn outline sm" href={`/publish?edit=${a.id}`} aria-label={`Edit ${a.title}`}>Edit</a>
+                    <button type="button" class="btn outline sm danger-text" popovertarget={`del-${a.id}`} aria-label={`Delete ${a.title}`}>Delete</button>
+                    <div id={`del-${a.id}`} popover class="card dialog" role="dialog" aria-labelledby={`del-h-${a.id}`}>
+                      <h3 id={`del-h-${a.id}`}>Delete {a.title}? This can't be undone.</h3>
+                      <p>People who saved it will see that it was removed.</p>
+                      <form method="post" action={`/a/${a.id}/delete`} class="row">
+                        <button class="btn danger">Delete</button>
+                        <button type="button" class="btn outline" popovertarget={`del-${a.id}`} popovertargetaction="hide">Keep it</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  </div>
+</Base>
+
+<style>
+  .band-in { padding-top: 40px; }
+  h1 { font-size: 48px; letter-spacing: -0.03em; font-weight: 800; }
+  .sub { margin: 10px 0 0; font-size: 17px; color: var(--band-muted); }
+  .tabs { display: flex; gap: 4px; padding-top: 28px; }
+  .tabs a { display: inline-flex; gap: 6px; align-items: center; min-height: 48px; padding: 0 18px; font-weight: 600; font-size: 15px; color: var(--band-muted); text-decoration: none; border-radius: 10px 10px 0 0; }
+  .tabs a:first-child { background: var(--wall); color: var(--room); font-weight: 700; }
+  .page { display: flex; flex-direction: column; gap: 56px; padding-bottom: 80px; }
+  .sec { display: flex; flex-direction: column; gap: 20px; scroll-margin-top: 16px; }
+  h2 { font-size: 28px; font-weight: 800; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  .head h2 { flex: 1 0 100%; }
+  .sort { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .sort .select { min-height: 44px; width: auto; font-size: 14px; }
+  .small { font-size: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 24px; }
+  .tile { background: var(--card); border-radius: 6px; padding: 12px; display: flex; gap: 14px; align-items: center; box-shadow: var(--shadow); }
+  .thumb { flex: none; width: 112px; aspect-ratio: 4 / 3; border-radius: 3px; background: #fff; overflow: hidden; position: relative; }
+  .thumb :global(iframe) { position: absolute; inset: 0; width: 400%; height: 400%; border: 0; transform: scale(.25); transform-origin: 0 0; pointer-events: none; }
+  .txt { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .t { font-weight: 700; font-size: 16px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+  a.t:hover { text-decoration: underline; }
+  .m { font-size: 13px; color: var(--muted); }
+  .badge { align-self: flex-start; margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--room); background: var(--room-tint); border-radius: 999px; padding: 3px 9px; }
+  .used { font-size: 12px; color: var(--muted-2); margin-top: 4px; }
+  .removed { background: var(--wall); border: 1px dashed var(--field-line); box-shadow: none; }
+  .removed .t { color: var(--muted); }
+  .thumb.gone { display: grid; place-items: center; background: var(--segment); color: var(--muted-2); }
+  .empty { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; max-width: 560px; padding: 32px; }
+  .empty h3 { font-size: 22px; font-weight: 800; }
+  .empty p { margin: 0; color: var(--muted); }
+  .table-wrap { padding: 0; overflow-x: auto; border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 720px; }
+  th { text-align: left; color: var(--muted); font-size: 13px; font-weight: 600; padding: 14px 12px; border-bottom: 1px solid var(--line); }
+  td { padding: 16px 12px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { padding-left: 20px; }
+  th:last-child, td:last-child { padding-right: 20px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  th.num { font-weight: 600; }
+  .acts { white-space: nowrap; font-weight: 400; }
+  .acts .btn + .btn { margin-left: 6px; }
+  .danger-text { color: var(--danger); }
+  .dialog { border: 0; max-width: 440px; padding: 32px; border-radius: var(--r-dialog); box-shadow: var(--shadow-hover); text-align: left; white-space: normal; }
+  .dialog::backdrop { background: rgba(22, 25, 23, .45); }
+  .dialog h3 { font-size: 22px; font-weight: 800; }
+  .dialog p { color: var(--muted); }
+  .row { display: flex; gap: 10px; }
+</style>

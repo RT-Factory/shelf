@@ -13,7 +13,7 @@ Each phase ends with its checks passing. Tick a box when a task is done and comm
 | Files | Cloudflare R2 | Stores each artefact's code. Free up to 10 GB. |
 | Sandbox | A second, tiny Worker on `<name>-usercontent.com` | Keeps user code away from the main site's cookies. |
 | Sign-in | Better Auth with D1 (Google, GitHub, magic link) | Runs on Workers. No password storage. |
-| Email | Resend or Cloudflare Email Service (pick in Phase 1) | Sends the sign-in links. |
+| Email | Resend (picked in Phase 1) | Sends the sign-in links. Needs a verified domain, so email sign-in waits for the real name. |
 | Bot check | Cloudflare Turnstile | Free. Publish and sign-in forms. |
 | Markdown | `marked` + `sanitize-html` on the server | Turns Markdown into safe HTML. |
 | Tests | Vitest (logic), Playwright (key journeys and the sandbox test) | |
@@ -42,8 +42,8 @@ docs/               these documents
 ## Data model (D1)
 
 ```sql
--- users, sessions, accounts, verifications: created by Better Auth's schema.
--- Add to users: display_name, role ('user'|'admin'), created_at.
+-- users, sessions, accounts, verifications: Better Auth's schema (migrations/0002_auth.sql).
+-- Their columns are camelCase. users.name is the display name; users.role is 'user'|'admin'.
 
 CREATE TABLE artefacts (
   id          TEXT PRIMARY KEY,           -- random id, used in URLs
@@ -110,6 +110,9 @@ CREATE TABLE admin_log (
 );
 ```
 
+R2 layout: `a/<id>/page.html` is what the sandbox runs (Markdown already turned into safe HTML).
+Markdown also keeps its source at `a/<id>/source.md` for "See the code".
+
 Daily limits (publish, comment) are counted from these tables with `created_at > now - 24h`.
 No extra table needed.
 
@@ -129,16 +132,21 @@ No extra table needed.
 | `/admin/reports` | Admin only. |
 | `/rules`, `/privacy`, `/safety` | Plain pages. |
 | `/api/auth/*` | Better Auth. |
-| `POST /api/artefacts`, `PATCH/DELETE /api/artefacts/[id]` | Publish, edit, delete. |
+| `POST /signin`, `POST /signout` | Sign-in form (social or email link), sign out. |
+| `POST /publish`, `POST /publish?edit=[id]` | Publish and edit. Plain form posts, work without JavaScript. |
+| `POST /a/[id]/save`, `POST /a/[id]/delete` | Save toggle (`saved=1|0`), maker delete. |
+| `POST /api/preview` | Markdown preview for Publish. Returns JSON, never an HTML page. |
 | `POST/DELETE /api/artefacts/[id]/vote` | Vote toggle. |
-| `POST/DELETE /api/artefacts/[id]/save` | Save toggle. |
 | `POST /api/artefacts/[id]/comments`, `DELETE /api/comments/[id]` | Comments. |
 | `POST /api/reports` | Report. |
 | `POST /api/admin/[action]` | Hide, dismiss, show again. |
 
-Sandbox Worker: `GET /<id>/<updated_at>` → reads `r2_key`, sends HTML with the CSP from
+Sandbox Worker: `GET /<id>/<updated_at>` → reads `a/<id>/page.html`, sends HTML with the CSP from
 `docs/business-rules.md` §5. The `updated_at` part busts caches after an edit.
 It sends no cookies and sets `Cache-Control: public, max-age=31536000, immutable`.
+It also sends `frame-ancestors <main site>` and refuses top-level visits (`Sec-Fetch-Dest: document`).
+`GET /_preview` is the Publish preview: the main site posts the unsaved code to it.
+`GET /_test` is the page the Playwright safety test frames.
 
 ## Phase 0 — set up (no features)
 
@@ -158,17 +166,18 @@ on the main site embeds the sandbox frame and the frame **cannot** read `parent.
 
 ## Phase 1 — core
 
-- [ ] Sign in: Google, GitHub, email link (Better Auth). Sign-in page + "check your email".
-- [ ] `rules.ts`: every **(tunable)** number from business rules.
-- [ ] Publish: paste or upload, type detection, fields, tick box, Turnstile, size and daily limits,
+- [x] Sign in: Google, GitHub, email link (Better Auth). Sign-in page + "check your email".
+      (Built. Each method shows only when its keys are set. See AGENTS.md "Keys".)
+- [x] `rules.ts`: every **(tunable)** number from business rules.
+- [x] Publish: paste or upload, type detection, fields, tick box, Turnstile, size and daily limits,
       next number, store in R2, row in D1. Preview uses the sandbox frame.
-- [ ] Markdown to safe HTML on the server.
-- [ ] Sandbox serving with the full CSP.
-- [ ] Artefact page: frame, wall label, safe-box note, Full screen, See the code, Copy link.
-- [ ] Browse: Newest and Top voted, kind and AI filters, Show more.
-- [ ] Save toggle; Dashboard (Saved + Published by me), sort options, removed tile.
-- [ ] Edit and delete for makers.
-- [ ] Maker profile page.
+- [x] Markdown to safe HTML on the server.
+- [x] Sandbox serving with the full CSP.
+- [x] Artefact page: frame, wall label, safe-box note, Full screen, See the code, Copy link.
+- [x] Browse: Newest and Top voted, kind and AI filters, Show more.
+- [x] Save toggle; Dashboard (Saved + Published by me), sort options, removed tile.
+- [x] Edit and delete for makers.
+- [x] Maker profile page.
 
 **Check:**
 - Publish HTML and Markdown; both run in the frame.

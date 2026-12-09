@@ -1,9 +1,117 @@
 ---
 import Base from '../layouts/Base.astro';
+import Plate from '../components/Plate.astro';
+import { KIND_PLURAL, MADE_WITH, RULES, isKind, isMadeWith } from '../lib/rules';
+import { listArtefacts, savedIds } from '../lib/db';
+
+const p = Astro.url.searchParams;
+const sort = p.get('sort') === 'top' ? 'top' : 'new';
+const kind = isKind(p.get('kind')) ? (p.get('kind') as keyof typeof KIND_PLURAL) : undefined;
+const ai = isMadeWith(p.get('ai')) ? (p.get('ai') as keyof typeof MADE_WITH) : undefined;
+// ponytail: "Show more" reloads with a bigger page; fine until pages get long, then switch to a cursor.
+const page = Math.min(Math.max(1, Number(p.get('page')) || 1), 20);
+
+const { items, more } = await listArtefacts({ sort, kind, ai, limit: RULES.pageSize * page });
+const saved = await savedIds(Astro.locals.user?.id, items.map((a) => a.id));
+
+const url = (change: Record<string, string | undefined>) => {
+  const q = new URLSearchParams({ ...(sort === 'top' && { sort }), ...(kind && { kind }), ...(ai && { ai }) });
+  for (const [k, v] of Object.entries(change)) v ? q.set(k, v) : q.delete(k);
+  const s = q.toString();
+  return s ? `/?${s}` : '/';
+};
+const filtered = !!(kind || ai);
 ---
 <Base title="Browse">
-  <div class="wrap">
-    <h1>Hello</h1>
-    <p>Shelf is being built. Nothing to browse yet.</p>
+  <div class="wrap page">
+    <section class="hero">
+      <div>
+        <h1>Small tools people made with AI. Use them. Keep the good ones.</h1>
+        <p class="lead">Made with Claude, ChatGPT, Gemini and more. Every one runs right here. Add the ones you like to your dashboard.</p>
+      </div>
+      <p class="aside">Made something? <a href="/publish">Paste your code</a> and it is live in a minute.</p>
+    </section>
+
+    <div class="bar">
+      <nav class="segmented" aria-label="Sort">
+        <a href={url({ sort: undefined, page: undefined })} aria-current={sort === 'new' ? 'page' : undefined}>Newest</a>
+        <a href={url({ sort: 'top', page: undefined })} aria-current={sort === 'top' ? 'page' : undefined}>Top voted</a>
+      </nav>
+      <nav class="chips" aria-label="Kind">
+        <a href={url({ kind: undefined, page: undefined })} aria-current={!kind ? 'page' : undefined}>All</a>
+        {Object.entries(KIND_PLURAL).map(([k, label]) => (
+          <a href={url({ kind: k, page: undefined })} aria-current={kind === k ? 'page' : undefined}>{label}</a>
+        ))}
+      </nav>
+      <form method="get" class="ai">
+        {sort === 'top' && <input type="hidden" name="sort" value="top" />}
+        {kind && <input type="hidden" name="kind" value={kind} />}
+        <label for="ai">Made with</label>
+        <select id="ai" name="ai" class="select">
+          <option value="">Any AI</option>
+          {Object.entries(MADE_WITH).map(([k, label]) => <option value={k} selected={ai === k}>{label}</option>)}
+        </select>
+        <button class="btn outline sm">Show</button>
+      </form>
+    </div>
+
+    {items.length === 0 ? (
+      <section class="empty">
+        {filtered ? (
+          <>
+            <h2>Nothing matches these filters</h2>
+            <p>Try clearing the filters. Or make it yourself with your AI and share it here.</p>
+            <div class="row"><a class="btn outline" href={url({ kind: undefined, ai: undefined })}>Clear filters</a><a class="btn primary" href="/publish">Publish one</a></div>
+          </>
+        ) : (
+          <>
+            <h2>Nothing here yet</h2>
+            <p>Be the first. Make something with your AI and share it here.</p>
+            <div class="row"><a class="btn primary" href="/publish">Publish one</a></div>
+          </>
+        )}
+      </section>
+    ) : (
+      <div class="grid">
+        {items.map((a, i) => (
+          <div id={`item-${i + 1}`}><Plate a={a} saved={saved.has(a.id)} /></div>
+        ))}
+      </div>
+    )}
+
+    {more && (
+      <div class="more">
+        <a class="btn outline" href={`${url({ page: String(page + 1) })}#item-${RULES.pageSize * page + 1}`}>Show more</a>
+      </div>
+    )}
   </div>
 </Base>
+
+<style>
+  .page { padding-top: 56px; padding-bottom: 80px; }
+  .hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 48px; padding-bottom: 40px; }
+  .hero > div { max-width: 720px; }
+  h1 { font-size: 52px; line-height: 1.04; letter-spacing: -0.03em; font-weight: 800; text-wrap: balance; }
+  @media (max-width: 600px) { h1 { font-size: 36px; } }
+  .lead { margin: 18px 0 0; font-size: 18px; color: var(--muted); max-width: 560px; }
+  .aside { margin: 0; font-size: 15px; color: var(--muted); max-width: 300px; }
+  .aside a { font-weight: 700; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 0; border-block: 1px solid var(--line); }
+  .segmented { display: inline-flex; background: var(--segment); border-radius: var(--r-control); padding: 3px; }
+  .segmented a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 14px; color: var(--muted); text-decoration: none; }
+  .segmented [aria-current] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: var(--shadow); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 400px; }
+  .chips a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--field-line);
+    border-radius: 999px; color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none;
+  }
+  .chips [aria-current] { background: var(--ink); border-color: var(--ink); color: var(--wall); font-weight: 700; }
+  .ai { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .ai .select { min-height: 44px; width: auto; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 48px 32px; padding-top: 40px; }
+  .more { display: flex; justify-content: center; padding-top: 56px; }
+  .empty { padding: 64px 0; max-width: 560px; }
+  .empty h2 { font-size: 28px; font-weight: 800; }
+  .empty p { color: var(--muted); font-size: 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+</style>

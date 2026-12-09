@@ -1,0 +1,334 @@
+---
+import Base from '../layouts/Base.astro';
+import Turnstile from '../components/Turnstile.astro';
+import LocalTime from '../components/LocalTime.astro';
+import { KINDS, MADE_WITH, RULES, TOO_BIG, detectFormat, validateArtefact, type ArtefactInput } from '../lib/rules';
+import { db, getArtefact, isGone, newId, nextPublishAllowedAt, putFiles, readSource } from '../lib/db';
+import { checkTurnstile } from '../lib/turnstile';
+import { SANDBOX_ORIGIN } from '../lib/site';
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect(`/signin?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`);
+
+// Editing: ?edit=<id>. Only the maker (§4).
+const editId = Astro.url.searchParams.get('edit');
+const editing = editId ? await getArtefact(editId) : null;
+if (editId && (isGone(editing) || editing!.owner_id !== user.id)) return new Response('Not found', { status: 404 });
+
+let values: ArtefactInput = editing
+  ? { title: editing.title, description: editing.description, kind: editing.kind, madeWith: editing.made_with, format: editing.format, content: (await readSource(editing)) ?? '' }
+  : { title: '', description: '', kind: 'tool', madeWith: 'claude', format: '', content: '' };
+let errors: Record<string, string> = {};
+let formError = '';
+let agreed = !!editing;
+
+const limitAt = editing ? null : await nextPublishAllowedAt(user.id);
+const limitMsg = limitAt ? `You’ve published ${RULES.publishesPerDay} today. That’s the daily limit. It keeps Shelf free of spam.` : '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const file = form.get('file');
+  const fromFile = file instanceof File && file.size > 0;
+  if (fromFile && file.size > RULES.maxBytes) {
+    errors.content = TOO_BIG;
+  }
+  const content = fromFile && !errors.content ? await file.text() : String(form.get('content') ?? '');
+  values = {
+    title: String(form.get('title') ?? ''),
+    description: String(form.get('description') ?? ''),
+    kind: String(form.get('kind') ?? ''),
+    madeWith: String(form.get('madeWith') ?? ''),
+    format: String(form.get('format') || detectFormat(content, fromFile ? file.name : undefined)),
+    content,
+  };
+  agreed = form.get('agree') === 'yes';
+  if (fromFile && !/\.(html?|md)$/i.test(file.name)) errors.content = 'Upload a .html, .htm or .md file.';
+  errors = { ...validateArtefact(values), ...errors };
+  if (!agreed) errors.agree = 'Tick this box to publish.';
+
+  if (limitMsg) formError = limitMsg;
+  else if (Object.keys(errors).length === 0) {
+    if (!(await checkTurnstile(form.get('cf-turnstile-response'), Astro.request.headers.get('CF-Connecting-IP'))))
+      formError = 'We could not check you are a person. Wait a moment, then press Publish again.';
+    else {
+      const now = Date.now();
+      const v = { ...values, title: values.title.trim(), description: values.description.trim() };
+      const size = new TextEncoder().encode(v.content).length;
+      if (editing) {
+        await putFiles(editing.id, v.format as 'html', v.content, v.title);
+        await db()
+          .prepare(`UPDATE artefacts SET title=?, description=?, kind=?, made_with=?, format=?, size_bytes=?, updated_at=? WHERE id=? AND owner_id=?`)
+          .bind(v.title, v.description, v.kind, v.madeWith, v.format, size, now, editing.id, user.id)
+          .run();
+        return Astro.redirect(`/a/${editing.id}`, 303);
+      }
+      // Check again right before writing, so two fast submits can't both pass the limit.
+      if (await nextPublishAllowedAt(user.id)) formError = 'You reached the daily limit. Try again later.';
+      else {
+        const id = newId();
+        await putFiles(id, v.format as 'html', v.content, v.title);
+        // One transaction: take the next number, then use it. Numbers are never reused (§3).
+        await db().batch([
+          db().prepare(`UPDATE counters SET value = value + 1 WHERE name = 'artefact_number'`),
+          db()
+            .prepare(
+              `INSERT INTO artefacts (id, number, owner_id, title, description, kind, made_with, format, r2_key, size_bytes, created_at, updated_at)
+               VALUES (?, (SELECT value FROM counters WHERE name = 'artefact_number'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(id, user.id, v.title, v.description, v.kind, v.madeWith, v.format, `a/${id}`, size, now, now),
+        ]);
+        return Astro.redirect(`/a/${id}`, 303);
+      }
+    }
+  }
+  Astro.response.status = 400;
+}
+
+const err = (k: string) => (errors[k] ? { 'aria-invalid': 'true' as const, 'aria-describedby': `${k}-error` } : {});
+const title = editing ? `Edit ${editing.title}` : 'Publish an artefact';
+---
+<Base title={title}>
+  <div class="wrap page">
+    <h1>{title}</h1>
+    <p class="intro muted">Copy the code from your AI chat and paste it here. HTML or Markdown, up to 1 MB.</p>
+
+    {limitAt && (
+      <p class="alert top" role="status">
+        {limitMsg} You can publish again at <LocalTime t={limitAt} />. <a href="/dashboard">Go to my dashboard</a>
+      </p>
+    )}
+    {formError && !limitAt && <p class="alert bad top" role="alert">{formError}</p>}
+    {Object.keys(errors).length > 0 && (
+      <p class="alert bad top" role="alert">Some answers need a fix. Look for the red notes below.</p>
+    )}
+
+    <div class="cols">
+      <form method="post" enctype="multipart/form-data" class="form" id="publish-form" novalidate>
+        <fieldset class="field">
+          <legend>Your code</legend>
+          <div class="segmented" role="tablist" aria-label="How to add code" hidden data-tabs>
+            <button type="button" role="tab" aria-selected="true" aria-controls="paste-panel" id="paste-tab">Paste</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="upload-panel" id="upload-tab" tabindex="-1">Upload a file</button>
+          </div>
+          <div id="paste-panel" role="tabpanel" aria-labelledby="paste-tab" class="field">
+            <label for="content" class="visually-hidden">Code</label>
+            <textarea id="content" name="content" class="textarea code" rows="12" spellcheck="false" {...err('content')}>{values.content}</textarea>
+          </div>
+          <div id="upload-panel" role="tabpanel" aria-labelledby="upload-tab" class="field" data-upload>
+            <label for="file" class="label">Upload a file</label>
+            <input id="file" name="file" type="file" accept=".html,.htm,.md,text/html,text/markdown" class="file" />
+            <p class="help">A .html, .htm or .md file.</p>
+          </div>
+          {errors.content && <p id="content-error" class="error">{errors.content}</p>}
+          <div class="meta-row">
+            <label class="type">Found:
+              <select name="format" id="format" class="select small">
+                <option value="" selected={!values.format}>Find it for me</option>
+                <option value="html" selected={values.format === 'html'}>HTML page</option>
+                <option value="markdown" selected={values.format === 'markdown'}>Markdown</option>
+              </select>
+            </label>
+            <span id="size" aria-live="polite"></span>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="title">Title</label>
+          <input id="title" name="title" class="input" value={values.title} maxlength={RULES.title.max} required {...err('title')} />
+          {errors.title && <p id="title-error" class="error">{errors.title}</p>}
+        </div>
+
+        <div class="field">
+          <label for="description">What does it do?</label>
+          <textarea id="description" name="description" class="textarea" rows="3" maxlength={RULES.description.max} required aria-describedby={errors.description ? 'description-error description-help' : 'description-help'} aria-invalid={errors.description ? 'true' : undefined}>{values.description}</textarea>
+          <p class="help" id="description-help">One or two short sentences. <span id="desc-count">{values.description.length}</span> of {RULES.description.max} letters.</p>
+          {errors.description && <p id="description-error" class="error">{errors.description}</p>}
+        </div>
+
+        <fieldset class="field" {...(errors.madeWith ? { 'aria-describedby': 'madeWith-error' } : {})}>
+          <legend>Made with</legend>
+          <div class="radios">
+            {Object.entries(MADE_WITH).map(([k, label]) => (
+              <label class="radio"><input type="radio" name="madeWith" value={k} checked={values.madeWith === k} />{label}</label>
+            ))}
+          </div>
+          {errors.madeWith && <p id="madeWith-error" class="error">{errors.madeWith}</p>}
+        </fieldset>
+
+        <div class="field narrow">
+          <label for="kind">Kind</label>
+          <select id="kind" name="kind" class="select" {...err('kind')}>
+            {Object.entries(KINDS).map(([k, label]) => <option value={k} selected={values.kind === k}>{label}</option>)}
+          </select>
+          {errors.kind && <p id="kind-error" class="error">{errors.kind}</p>}
+        </div>
+
+        <div class="field">
+          <label class="check">
+            <input type="checkbox" name="agree" value="yes" checked={agreed} {...err('agree')} />
+            <span>I made this, and it has no passwords, keys or private details in it. I agree to the <a href="/rules">rules</a>.</span>
+          </label>
+          {errors.agree && <p id="agree-error" class="error">{errors.agree}</p>}
+        </div>
+
+        <Turnstile />
+
+        <div class="actions">
+          <button class="btn primary lg" disabled={!!limitMsg}>{editing ? 'Save changes' : 'Publish to Shelf'}</button>
+          <a class="btn outline lg" href={editing ? `/a/${editing.id}` : '/'}>Cancel</a>
+        </div>
+      </form>
+
+      <aside aria-labelledby="preview-h" class="preview">
+        <h2 id="preview-h">Preview</h2>
+        <div class="mat">
+          <iframe id="preview" title="Preview of your artefact" sandbox="allow-scripts allow-forms" data-src={`${SANDBOX_ORIGIN}/_preview`} data-origin={SANDBOX_ORIGIN}></iframe>
+          <p class="empty" id="preview-empty">Paste your code to see it here.</p>
+        </div>
+        <div class="label-block">
+          <span class="t" id="preview-title">{values.title || 'Your title'}</span>
+          <span class="m">You · Made with <span id="preview-ai">{MADE_WITH[values.madeWith as 'claude'] ?? 'Claude'}</span></span>
+          <span class="s"><span id="preview-kind">{KINDS[values.kind as 'tool'] ?? 'Tool'}</span> · {editing ? 'Keeps its number' : 'Number given when published'}</span>
+        </div>
+        <div class="alert note">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.5" /></svg>
+          <span>Artefacts that talk to an AI while running don’t work here yet. Calculators, games, charts and notes all work.</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { detectFormat, MADE_WITH, KINDS, RULES } from '../lib/rules';
+
+  function $<T = HTMLElement>(id: string) { return document.getElementById(id) as unknown as T; }
+  const content = $<HTMLTextAreaElement>('content');
+  const file = $<HTMLInputElement>('file');
+  const format = $<HTMLSelectElement>('format');
+  const frame = $<HTMLIFrameElement>('preview');
+  const empty = $('preview-empty');
+  let fileName: string | undefined;
+
+  // Tabs: Paste / Upload. Without JS both panels show and the server takes whichever is filled.
+  const tabs = document.querySelector<HTMLElement>('[data-tabs]')!;
+  const tabButtons = [...tabs.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+  tabs.hidden = false;
+  const select = (i: number) => {
+    tabButtons.forEach((b, j) => {
+      b.setAttribute('aria-selected', String(i === j));
+      b.tabIndex = i === j ? 0 : -1;
+      $(b.getAttribute('aria-controls')!).hidden = i !== j;
+    });
+  };
+  tabButtons.forEach((b, i) => {
+    b.addEventListener('click', () => select(i));
+    b.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        const n = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabButtons.length) % tabButtons.length;
+        select(n);
+        tabButtons[n].focus();
+      }
+    });
+  });
+  select(0);
+
+  // A chosen file goes into the code box, then back to Paste so the maker can see it.
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0];
+    if (!f) return;
+    if (f.size > RULES.maxBytes) return; // the server explains the size error
+    fileName = f.name;
+    content.value = await f.text();
+    file.value = '';
+    select(0);
+    update();
+  });
+
+  const size = $('size');
+  const desc = $<HTMLTextAreaElement>('description');
+  desc.addEventListener('input', () => ($('desc-count').textContent = String(desc.value.length)));
+  $<HTMLInputElement>('title').addEventListener('input', (e) => ($('preview-title').textContent = (e.target as HTMLInputElement).value || 'Your title'));
+  $<HTMLSelectElement>('kind').addEventListener('change', (e) => ($('preview-kind').textContent = KINDS[(e.target as HTMLSelectElement).value as 'tool']));
+  document.querySelectorAll<HTMLInputElement>('[name=madeWith]').forEach((r) =>
+    r.addEventListener('change', () => ($('preview-ai').textContent = MADE_WITH[r.value as 'claude'])),
+  );
+
+  // Preview: reload the sandbox page, wait for "ready", then post the code to it.
+  let pending = '';
+  addEventListener('message', (e) => {
+    if (e.source === frame.contentWindow && e.data?.previewReady && pending) {
+      frame.contentWindow!.postMessage({ previewHtml: pending }, '*'); // opaque-origin frame: '*' is the only target
+    }
+  });
+
+  let timer: number | undefined;
+  function update() {
+    const kb = new TextEncoder().encode(content.value).length / 1024;
+    size.textContent = `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB of 1 MB`;
+    clearTimeout(timer);
+    timer = window.setTimeout(render, 500);
+  }
+  async function render() {
+    const code = content.value;
+    const kind = format.value || detectFormat(code, fileName);
+    if (!code.trim()) {
+      frame.hidden = true;
+      empty.hidden = false;
+      return;
+    }
+    if (kind === 'markdown') {
+      const res = await fetch('/api/preview', { method: 'POST', body: code });
+      if (!res.ok) return;
+      pending = ((await res.json()) as { html: string }).html;
+    } else pending = code;
+    frame.hidden = false;
+    empty.hidden = true;
+    frame.src = `${frame.dataset.src}?v=${Date.now()}`;
+  }
+  content.addEventListener('input', update);
+  format.addEventListener('change', update);
+  update();
+</script>
+
+<style>
+  h1 { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; }
+  .intro { margin: 10px 0 0; font-size: 17px; max-width: 620px; }
+  .top { margin: 24px 0 0; max-width: 760px; }
+  .cols { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; padding-top: 36px; }
+  .form { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { padding: 0 0 10px; }
+  .narrow { max-width: 320px; }
+  .segmented { display: inline-flex; align-self: flex-start; background: var(--segment); border-radius: var(--r-control); padding: 3px; margin-bottom: 10px; }
+  .segmented[hidden] { display: none; }
+  .segmented button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .segmented [aria-selected='true'] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: var(--shadow); }
+  .file { font: inherit; min-height: 48px; }
+  .meta-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); padding-top: 6px; }
+  .type { display: flex; align-items: center; gap: 8px; }
+  .select.small { min-height: 44px; width: auto; font-size: 14px; }
+  .radios { display: flex; flex-wrap: wrap; gap: 8px; }
+  .radio {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+    border: 1px solid var(--field-line); border-radius: var(--r-control); background: var(--card); font-weight: 600; cursor: pointer;
+  }
+  .radio:has(:checked) { background: var(--room-tint); border-color: var(--room); }
+  .radio input, .check input { accent-color: var(--room); width: 18px; height: 18px; margin: 0; }
+  .check { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: var(--ink-2); cursor: pointer; }
+  .check input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 4px; }
+  .actions .btn { padding: 0 26px; }
+  .preview { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 16px; }
+  .preview h2 { font-size: 15px; font-weight: 700; letter-spacing: 0; }
+  .mat { background: var(--mat); padding: 14px; border-radius: var(--r-mat); box-shadow: var(--shadow); position: relative; }
+  .mat iframe, .empty { display: block; width: 100%; aspect-ratio: 4 / 3; border: 0; border-radius: var(--r-preview); background: #fff; }
+  .mat iframe[hidden], .empty[hidden] { display: none; }
+  .empty { display: grid; place-items: center; margin: 0; background: var(--wall); color: var(--muted); font-size: 15px; }
+  .label-block { display: flex; flex-direction: column; gap: 3px; padding: 4px 2px 0; }
+  .label-block .t { font-weight: 700; font-size: 18px; }
+  .label-block .m { font-size: 14px; color: var(--muted); }
+  .label-block .s { font-size: 13px; color: var(--muted-2); }
+  .note { display: flex; gap: 12px; font-size: 14px; line-height: 1.5; }
+  .note svg { flex: none; margin-top: 1px; }
+</style>

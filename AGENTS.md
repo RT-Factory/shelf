@@ -30,7 +30,8 @@ Read this file for every task. Open a document when its subject is in scope.
 - 2026-12-09: plan, designs and documents done.
 - 2026-12-09: Phase 0 done. Live: https://shelf.shelf-site.workers.dev (main) and
   https://shelf-usercontent.shelf-site.workers.dev (sandbox).
-- Next step: Phase 1 in `docs/implementation-plan.md`.
+- 2026-12-09: Phase 1 built and tested locally (`npm test`). Not deployed: needs the keys below.
+- Next step: add the keys, deploy Phase 1, then Phase 2.
 
 Update this list when a phase starts or ends.
 
@@ -66,6 +67,25 @@ Update this list when a phase starts or ends.
 Node 26, Astro 7.4, @astrojs/cloudflare 14.4, Wrangler 4.172, Playwright 1.65.
 TypeScript stays on 6.x: `astro check` does not support TypeScript 7 yet.
 
+## Setup
+
+`npm install`, `cp .dev.vars.example .dev.vars` (then put a random `BETTER_AUTH_SECRET` in it),
+`npm run db:migrate`.
+
+## Keys
+
+Local values go in `.dev.vars` (never committed). Production: `npx wrangler secret put NAME`.
+
+| Name | Needed for | Without it |
+|---|---|---|
+| `BETTER_AUTH_SECRET` | Sign-in | Sign-in breaks. |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | Bot check on publish and email sign-in | Publishing is refused (fails closed). |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in | Button hidden. |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | GitHub sign-in | Button hidden. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Email links in production | Email form hidden. Dev shows the link on the page. |
+
+OAuth callback URLs: `<site>/api/auth/callback/google` and `<site>/api/auth/callback/github`.
+
 ## Commands
 
 | Command | What it does |
@@ -73,7 +93,8 @@ TypeScript stays on 6.x: `astro check` does not support TypeScript 7 yet.
 | `npm run dev` | Main site on http://localhost:4321 |
 | `npm run dev:sandbox` | Sandbox Worker on http://localhost:8788 |
 | `npm run db:migrate` | Apply `migrations/` to the local D1 |
-| `npm test` | Playwright. Starts both dev servers itself. |
+| `npm test` | Vitest (`src/**/*.test.ts`), then Playwright. Playwright starts both dev servers itself. |
+| `npm run test:unit` | Vitest only. |
 | `npm run test:live` | The same tests against the deployed Workers. Run after every deploy. |
 | `npm run build` | Types, `astro check`, build |
 | `npm run deploy` / `npm run deploy:sandbox` | Deploy. Run `npx wrangler whoami` first (rule 8). |
@@ -85,4 +106,7 @@ Notes:
 - `astro dev` runs in the background when it detects a coding agent. Stop it with
   `npx astro dev stop`. Playwright uses `astro dev --ignore-lock` to keep it in the foreground.
 - No Astro sessions and no Images binding (`astro.config.mjs`). Sign-in sessions go in D1.
-- `migrations/0001_init.sql` has a stand-in `users` table. Phase 1 swaps it for Better Auth's.
+- `migrations/0002_auth.sql` replaced the stand-in `users` table with Better Auth's tables.
+- Forms post to Astro pages and work without JavaScript. Astro's origin check blocks cross-site posts.
+- The Publish preview runs on the sandbox (`/_preview`) via `postMessage`; the main site never
+  serves user code as a page, not even for a preview.

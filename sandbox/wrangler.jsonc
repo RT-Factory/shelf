@@ -7,5 +7,6 @@
   "compatibility_date": "2026-12-09",
   "observability": { "enabled": true },
   // Same bucket as the main site. Read only in code. No D1, no cookies, no login (AGENTS.md rule 2).
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "shelf-files" }]
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "shelf-files" }],
+  "vars": { "SITE_URL": "https://shelf.shelf-site.workers.dev" }
 }

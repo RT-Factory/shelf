@@ -1,0 +1,13 @@
+---
+// Shows a time in UTC from the server, then the reader's own time zone once JS runs.
+interface Props { t: number }
+const { t } = Astro.props;
+const iso = new Date(t).toISOString();
+const fallback = new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC';
+---
+<time datetime={iso} data-local>{fallback}</time>
+<script>
+  document.querySelectorAll<HTMLTimeElement>('time[data-local]').forEach((el) => {
+    el.textContent = new Date(el.dateTime).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  });
+</script>

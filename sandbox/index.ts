@@ -1,32 +1,60 @@
-// The usercontent Worker. Serves artefact files only. Never sets cookies.
+// The usercontent Worker. Serves artefact files from R2. Never sets cookies, never reads D1.
 // CSP: docs/business-rules.md §5.
-const CSP = [
-  "default-src 'none'",
-  "script-src https: 'unsafe-inline' 'unsafe-eval'",
-  "style-src https: 'unsafe-inline'",
-  "img-src https: data: blob:",
-  "font-src https: data:",
-  "media-src https: data: blob:",
-  "connect-src 'none'",
-  "form-action 'none'",
-  "base-uri 'none'",
-].join('; ');
 
-const HEADERS = {
-  'Content-Security-Policy': CSP,
+interface Env {
+  FILES: R2Bucket;
+  SITE_URL: string;
+}
+
+const csp = (site: string) =>
+  [
+    "default-src 'none'",
+    "script-src https: 'unsafe-inline' 'unsafe-eval'",
+    "style-src https: 'unsafe-inline'",
+    'img-src https: data: blob:',
+    'font-src https: data:',
+    'media-src https: data: blob:',
+    "connect-src 'none'",
+    "form-action 'none'",
+    "base-uri 'none'",
+    `frame-ancestors ${site}`, // only the main site may frame artefacts
+  ].join('; ');
+
+const headers = (env: Env, type: string) => ({
+  'Content-Security-Policy': csp(env.SITE_URL),
+  'Content-Type': type,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
-};
+  'Cross-Origin-Resource-Policy': 'cross-origin',
+  Vary: 'Sec-Fetch-Dest',
+});
+
+const text = (env: Env, body: string, status = 200) =>
+  new Response(body, { status, headers: headers(env, 'text/plain; charset=utf-8') });
+
+// Path: /<id>/<updated_at>. The second part only busts caches after an edit.
+const ARTEFACT = /^\/([A-Za-z0-9_-]{10,32})\/\d+$/;
 
 export default {
-  async fetch(request: Request): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    // ponytail: Phase 0 only serves fixed pages. Phase 1 adds GET /<id>/<updated_at> from R2.
-    if (url.pathname === '/_test') {
-      return new Response(TEST_PAGE, { headers: { ...HEADERS, 'Content-Type': 'text/html; charset=utf-8' } });
-    }
-    return new Response('Hello from the Shelf sandbox', {
-      headers: { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' },
+    if (request.method !== 'GET' && request.method !== 'HEAD') return text(env, 'Method not allowed', 405);
+
+    if (url.pathname === '/_test') return new Response(TEST_PAGE, { headers: headers(env, 'text/html; charset=utf-8') });
+    if (url.pathname === '/_preview')
+      return new Response(PREVIEW_PAGE(env.SITE_URL), { headers: headers(env, 'text/html; charset=utf-8') });
+
+    const m = ARTEFACT.exec(url.pathname);
+    if (!m) return text(env, 'Hello from the Shelf sandbox');
+
+    // §5: never the sandbox URL as a top page. Browsers send Sec-Fetch-Dest; old ones are let through.
+    if (request.headers.get('Sec-Fetch-Dest') === 'document')
+      return text(env, `Open this on ${env.SITE_URL}/a/${m[1]}`, 403);
+
+    const obj = await env.FILES.get(`a/${m[1]}/page.html`);
+    if (!obj) return text(env, 'This artefact is gone.', 404);
+    return new Response(obj.body, {
+      headers: { ...headers(env, 'text/html; charset=utf-8'), 'Cache-Control': 'public, max-age=31536000, immutable' },
     });
   },
 };
@@ -38,4 +66,15 @@ const TEST_PAGE = `<!doctype html><meta charset="utf-8"><title>Sandbox test</tit
   let result;
   try { result = 'read:' + parent.document.title; } catch (e) { result = 'blocked'; }
   document.getElementById('out').textContent = result;
+</script>`;
+
+// Publish preview: the main site posts the unsaved code here, so it runs on this domain, not the
+// main one (AGENTS.md rule 1). The parent reloads this frame for each new version.
+const PREVIEW_PAGE = (site: string) => `<!doctype html><meta charset="utf-8"><title>Preview</title>
+<script>
+  addEventListener('message', (e) => {
+    if (e.origin !== ${JSON.stringify(site)} || typeof e.data?.previewHtml !== 'string') return;
+    document.open(); document.write(e.data.previewHtml); document.close();
+  }, { once: true });
+  parent.postMessage({ previewReady: true }, ${JSON.stringify(site)});
 </script>`;

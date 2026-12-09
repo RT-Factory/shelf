@@ -10,3 +10,21 @@ export async function signIn(page: Page, email = `t${Date.now()}${Math.random().
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   return email;
 }
+
+export interface PublishInput { title?: string; description?: string; content: string; kind?: string; ai?: string }
+
+/** Fills the Publish form and submits. Returns the artefact id, or null if the page stayed on /publish. */
+export async function publish(page: Page, p: PublishInput) {
+  await page.goto('/publish');
+  await page.getByLabel('Code', { exact: true }).fill(p.content);
+  await page.getByLabel('Title').fill(p.title ?? 'Test artefact');
+  await page.getByLabel('What does it do?').fill(p.description ?? 'A small thing for the tests.');
+  await page.getByLabel(p.ai ?? 'Claude', { exact: true }).check();
+  await page.getByLabel('Kind', { exact: true }).selectOption(p.kind ?? 'tool');
+  await page.getByLabel(/I made this/).check();
+  await expect(page.locator('[name="cf-turnstile-response"]')).toHaveValue(/.+/, { timeout: 15_000 });
+  await page.getByRole('button', { name: /Publish to Shelf|Save changes/ }).click();
+  await page.waitForLoadState();
+  const m = /\/a\/([\w-]+)$/.exec(new URL(page.url()).pathname);
+  return m ? m[1] : null;
+}

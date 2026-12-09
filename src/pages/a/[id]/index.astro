@@ -1,0 +1,130 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Frame from '../../../components/Frame.astro';
+import SaveButton from '../../../components/SaveButton.astro';
+import { KINDS, MADE_WITH, formatNumber } from '../../../lib/rules';
+import { db, getArtefact, isGone } from '../../../lib/db';
+
+const a = await getArtefact(Astro.params.id!);
+if (isGone(a)) return Astro.rewrite('/404-artefact');
+const art = a!;
+const user = Astro.locals.user;
+const own = user?.id === art.owner_id;
+
+let saved = false;
+if (user && !own) {
+  // §8: opening a saved artefact updates "Last used".
+  const r = await db()
+    .prepare(`UPDATE saves SET last_used_at = ? WHERE user_id = ? AND artefact_id = ? RETURNING 1`)
+    .bind(Date.now(), user.id, art.id)
+    .first();
+  saved = !!r;
+}
+
+const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const added = day(art.created_at) + (art.updated_at > art.created_at ? `, updated ${day(art.updated_at)}` : '');
+---
+<Base title={art.title}>
+  <div class="wrap page">
+    <a href="/" class="back">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>All artefacts
+    </a>
+    <div class="cols">
+      <section aria-label="Artefact" class="main">
+        <div class="mat">
+          <Frame a={art} class="frame" />
+        </div>
+        <div class="under">
+          <span class="safe">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+            Runs in a safe box. It can’t see your account or your files.
+          </span>
+          <span class="tools">
+            <a href={`/a/${art.id}/full`} class="btn link sm">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>Full screen</a>
+            <a href={`/a/${art.id}/code`} class="btn link sm">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" /></svg>See the code</a>
+          </span>
+        </div>
+      </section>
+      <aside class="side">
+        <div class="card info">
+          <h1>{art.title}</h1>
+          <div class="by">by {art.owner_id ? <a href={`/u/${art.owner_id}`}>{art.owner_name}</a> : 'Unknown maker'}</div>
+          <dl>
+            <dt>Made with</dt><dd>{MADE_WITH[art.made_with]}</dd>
+            <dt>Kind</dt><dd>{KINDS[art.kind]} · {art.format === 'html' ? 'HTML' : 'Markdown'}</dd>
+            <dt>Added</dt><dd>{added}</dd>
+            <dt>Number</dt><dd>{formatNumber(art.number)}</dd>
+          </dl>
+          <p class="desc">{art.description}</p>
+        </div>
+        <div class="acts">
+          {!own && <SaveButton id={art.id} title={art.title} saved={saved} size="lg" />}
+          <button type="button" class="btn outline" id="copy" data-url={new URL(`/a/${art.id}`, Astro.url).href} hidden>Copy link</button>
+          <p class="copied" id="copied" role="status"></p>
+          {own && (
+            <div class="row">
+              <a class="btn outline" href={`/publish?edit=${art.id}`}>Edit</a>
+              <button type="button" class="btn outline danger-text" popovertarget="confirm-delete">Delete</button>
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  {own && (
+    <div id="confirm-delete" popover class="card dialog" role="dialog" aria-labelledby="del-h">
+      <h2 id="del-h">Delete {art.title}? This can't be undone.</h2>
+      <p>People who saved it will see that it was removed.</p>
+      <form method="post" action={`/a/${art.id}/delete`} class="row">
+        <button class="btn danger">Delete</button>
+        <button type="button" class="btn outline" popovertarget="confirm-delete" popovertargetaction="hide">Keep it</button>
+      </form>
+    </div>
+  )}
+</Base>
+
+<script>
+  const btn = document.getElementById('copy') as HTMLButtonElement | null;
+  if (btn && navigator.clipboard) {
+    btn.hidden = false;
+    btn.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(btn.dataset.url!);
+      document.getElementById('copied')!.textContent = 'Link copied.';
+    });
+  }
+</script>
+
+<style>
+  .back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; text-decoration: none; min-height: 44px; }
+  .cols { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; padding-top: 12px; }
+  .main { flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .mat { background: var(--mat); padding: 20px; border-radius: var(--r-mat); box-shadow: var(--shadow); }
+  .mat :global(.frame) { display: block; width: 100%; aspect-ratio: 4 / 3; border: 0; border-radius: var(--r-preview); background: #fff; }
+  .under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 14px; color: var(--muted); }
+  .safe { display: inline-flex; align-items: center; gap: 8px; }
+  .safe svg { color: var(--room); }
+  .tools { display: flex; gap: 8px; }
+  .tools .btn { color: var(--ink); gap: 6px; }
+  .side { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+  .info { padding: 24px; display: flex; flex-direction: column; gap: 6px; border-radius: var(--r-mat); }
+  h1 { font-size: 34px; line-height: 1.05; letter-spacing: -0.03em; font-weight: 800; overflow-wrap: anywhere; }
+  .by { font-size: 16px; color: var(--muted); }
+  .by a { font-weight: 700; }
+  dl { margin: 14px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 14px; }
+  dt { color: var(--muted-2); }
+  dd { margin: 0; font-weight: 600; }
+  .desc { margin: 14px 0 0; font-size: 15px; line-height: 1.55; color: var(--ink-2); overflow-wrap: anywhere; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .acts :global(.btn.lg) { width: 100%; }
+  .copied { margin: 0; font-size: 14px; color: var(--room); min-height: 1em; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .row > * { flex: 1; }
+  .danger-text { color: var(--danger); }
+  .dialog { border: 0; max-width: 440px; padding: 32px; border-radius: var(--r-dialog); box-shadow: var(--shadow-hover); }
+  .dialog::backdrop { background: rgba(22, 25, 23, .45); }
+  .dialog h2 { font-size: 22px; font-weight: 800; }
+  .dialog p { color: var(--muted); }
+</style>

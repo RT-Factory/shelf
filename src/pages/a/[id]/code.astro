@@ -1,0 +1,27 @@
+---
+// §5: source as plain text. Astro escapes it; it never runs here.
+import Base from '../../../layouts/Base.astro';
+import { getArtefact, isGone, readSource } from '../../../lib/db';
+
+const a = await getArtefact(Astro.params.id!);
+if (isGone(a)) return Astro.rewrite('/404-artefact');
+const source = (await readSource(a!)) ?? '';
+---
+<Base title={`Code of ${a!.title}`}>
+  <div class="wrap page">
+    <a href={`/a/${a!.id}`} class="back">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>Back to {a!.title}
+    </a>
+    <h1>The code of {a!.title}</h1>
+    <p class="muted">{a!.format === 'html' ? 'HTML' : 'Markdown'}. You can copy it and change it with your own AI.</p>
+    <pre tabindex="0" aria-label="Code"><code>{source}</code></pre>
+  </div>
+</Base>
+<style>
+  .back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; text-decoration: none; min-height: 44px; }
+  h1 { font-size: 34px; font-weight: 800; margin-top: 8px; overflow-wrap: anywhere; }
+  pre {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 16px; overflow: auto;
+    font: 13px/1.6 var(--mono); max-height: 75vh; white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+</style>

@@ -7,8 +7,8 @@ import '@fontsource/schibsted-grotesk/800.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
 
-interface Props { title: string }
-const { title } = Astro.props;
+interface Props { title: string; room?: boolean }
+const { title, room = false } = Astro.props;
 const path = Astro.url.pathname;
 const user = Astro.locals.user;
 const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
@@ -23,6 +23,7 @@ const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).t
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    <div class:list={[{ band: room }]}>
     <header class="site-header">
       <div class="wrap bar">
         <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Shelf</a>
@@ -43,6 +44,8 @@ const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).t
         )}
       </div>
     </header>
+    <slot name="band" />
+    </div>
     <main id="main" tabindex="-1">
       <slot />
     </main>
@@ -80,6 +83,16 @@ const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).t
     width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
     background: var(--room-tint); color: var(--room); font-weight: 700; text-decoration: none;
   }
+  /* Dashboard "green room" (DESIGN.md): the band holds the header too. */
+  .band { background: var(--band); color: var(--band-ink); }
+  .band .site-header { border-color: transparent; }
+  .band .brand { color: var(--band-ink); }
+  .band .mark { border-color: var(--band-ink); box-shadow: inset 0 -7px 0 var(--band-accent); }
+  .band nav a { color: var(--band-muted); }
+  .band nav a[aria-current='page'] { background: var(--band-tint); color: var(--band-ink); }
+  .band .publish { background: var(--band-ink); color: var(--band); }
+  .band :global(.btn.link) { color: var(--band-ink); }
+  .band :global(.btn.link:hover) { background: var(--band-tint); }
   .site-footer { border-top: 1px solid var(--line); }
   .site-footer .bar {
     display: flex; flex-wrap: wrap; gap: 12px 24px; padding-block: 24px; font-size: 14px; color: var(--muted);

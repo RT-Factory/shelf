@@ -1,0 +1,30 @@
+---
+// Add to dashboard / On your dashboard (§8). Plain form post; works without JavaScript.
+interface Props { id: string; title: string; saved: boolean; size?: 'sm' | 'lg' }
+const { id, title, saved, size = 'sm' } = Astro.props;
+const user = Astro.locals.user;
+const here = Astro.url.pathname + Astro.url.search;
+const cls = `btn ${size === 'lg' ? 'lg' : 'sm'} ${saved ? 'selected' : size === 'lg' ? 'primary' : 'outline'}`;
+---
+{user ? (
+  <form method="post" action={`/a/${id}/save`} class="save-form">
+    <input type="hidden" name="next" value={here} />
+    <input type="hidden" name="saved" value={saved ? '0' : '1'} />
+    <button class={cls} aria-pressed={saved ? 'true' : 'false'} aria-label={saved ? `${title} is on your dashboard. Remove it` : `Add ${title} to your dashboard`}>
+      {saved ? (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+      ) : (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      )}
+      {saved ? 'On your dashboard' : 'Add to dashboard'}
+    </button>
+  </form>
+) : (
+  <a class={cls} href={`/signin?next=${encodeURIComponent(here)}`}>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    Add to dashboard
+  </a>
+)}
+<style>
+  .save-form { display: contents; }
+</style>

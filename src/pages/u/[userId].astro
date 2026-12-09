@@ -1,0 +1,54 @@
+---
+import Base from '../../layouts/Base.astro';
+import Plate from '../../components/Plate.astro';
+import { db, listArtefacts, savedIds } from '../../lib/db';
+
+const maker = await db()
+  .prepare(`SELECT id, name, "createdAt" AS created FROM users WHERE id = ?`)
+  .bind(Astro.params.userId!)
+  .first<{ id: string; name: string; created: string | number }>();
+if (!maker) return new Response('Not found', { status: 404 });
+
+// ponytail: first 96 only; add "Show more" when someone publishes that many.
+const { items } = await listArtefacts({ sort: 'new', ownerId: maker.id, limit: 96 });
+const saved = await savedIds(Astro.locals.user?.id, items.map((a) => a.id));
+const votes = items.reduce((n, a) => n + a.vote_count, 0);
+const initials = maker.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+const joined = new Date(maker.created).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const isMe = Astro.locals.user?.id === maker.id;
+---
+<Base title={maker.name}>
+  <div class="wrap page">
+    <section class="head">
+      <span class="avatar" aria-hidden="true">{initials}</span>
+      <div class="who">
+        <h1>{maker.name}</h1>
+        <p class="joined">Joined {joined}</p>
+      </div>
+      <dl class="stats">
+        <div><dt>Published</dt><dd>{items.length}</dd></div>
+        <div><dt>Votes</dt><dd>{votes}</dd></div>
+      </dl>
+    </section>
+    <h2>{isMe ? 'Your artefacts' : `Artefacts by ${maker.name}`}</h2>
+    {items.length === 0 ? (
+      <p class="muted">{isMe ? 'You have not published anything yet.' : 'Nothing published yet.'}</p>
+    ) : (
+      <div class="grid">{items.map((a) => <Plate a={a} saved={saved.has(a.id)} />)}</div>
+    )}
+  </div>
+</Base>
+
+<style>
+  .page { padding-top: 56px; padding-bottom: 80px; }
+  .head { display: flex; flex-wrap: wrap; gap: 24px 32px; align-items: center; padding-bottom: 40px; border-bottom: 1px solid var(--line); }
+  .avatar { width: 96px; height: 96px; border-radius: 50%; background: var(--room-tint); color: var(--room); display: grid; place-items: center; font-size: 34px; font-weight: 800; }
+  .who { flex: 1 1 360px; min-width: 0; }
+  h1 { font-size: 44px; letter-spacing: -0.03em; font-weight: 800; overflow-wrap: anywhere; }
+  .joined { margin: 6px 0 0; font-size: 14px; color: var(--muted-2); }
+  .stats { display: flex; gap: 40px; margin: 0; }
+  dt { font-size: 13px; color: var(--muted); }
+  dd { margin: 2px 0 0; font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  h2 { margin: 40px 0 24px; font-size: 26px; font-weight: 800; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 48px 32px; }
+</style>

@@ -1,0 +1,35 @@
+---
+// §5: full screen is still the locked frame on the main site, never the sandbox URL as a top page.
+import '../../../styles/tokens.css';
+import '../../../styles/base.css';
+import Frame from '../../../components/Frame.astro';
+import { getArtefact, isGone } from '../../../lib/db';
+
+const a = await getArtefact(Astro.params.id!);
+if (isGone(a)) return Astro.rewrite('/404-artefact');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{a!.title} · Shelf</title>
+  </head>
+  <body>
+    <div class="bar">
+      <a class="btn link sm" href={`/a/${a!.id}`}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>Back
+      </a>
+      <h1>{a!.title}</h1>
+      <span class="safe">Runs in a safe box.</span>
+    </div>
+    <Frame a={a!} class="full" />
+  </body>
+</html>
+<style>
+  body { height: 100vh; display: flex; flex-direction: column; }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 4px 12px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 16px; font-weight: 700; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .safe { font-size: 13px; color: var(--muted); }
+  .full { flex: 1; width: 100%; border: 0; background: #fff; }
+</style>
