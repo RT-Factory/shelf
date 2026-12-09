@@ -52,7 +52,7 @@ if (Astro.request.method === 'POST') {
 const devLink = import.meta.env.DEV && sentTo ? devLinks.get(sentTo) : undefined;
 const label = { google: 'Continue with Google', github: 'Continue with GitHub' };
 ---
-<Base title={sentTo ? 'Check your email' : 'Sign in'}>
+<Base title={sentTo ? 'Check your email' : 'Sign in'} noindex>
   <div class="wrap page center">
     {sentTo ? (
       <section class="card stack" aria-labelledby="ce">
@@ -119,5 +119,5 @@ const label = { google: 'Continue with Google', github: 'Continue with GitHub' }
   .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
   .small { font-size: 13px; line-height: 1.5; }
   .row { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 8px; }
-  .icon-circle { width: 56px; height: 56px; border-radius: 50%; background: var(--room-tint); color: var(--room); display: grid; place-items: center; }
+  .icon-circle { width: 56px; height: 56px; border-radius: 50%; background: var(--room-tint); color: var(--on-room-tint); display: grid; place-items: center; }
 </style>

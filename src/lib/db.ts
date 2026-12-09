@@ -105,3 +105,34 @@ export async function listArtefacts(q: BrowseQuery): Promise<{ items: Artefact[]
     .all<Artefact>();
   return { items: results.slice(0, q.limit), more: results.length > q.limit };
 }
+
+/** §4: delete an artefact. File goes; row stays as a tombstone so saves show "removed".
+ *  Its votes, comments and reports go too. Saves stay. */
+export async function removeArtefact(id: string) {
+  await deleteFiles(id);
+  await db().batch([
+    db().prepare(`UPDATE artefacts SET deleted_at = ?, vote_count = 0 WHERE id = ?`).bind(Date.now(), id),
+    db().prepare(`DELETE FROM votes WHERE artefact_id = ?`).bind(id),
+    db().prepare(`DELETE FROM reports WHERE target_type = 'comment' AND target_id IN (SELECT id FROM comments WHERE artefact_id = ?)`).bind(id),
+    db().prepare(`DELETE FROM comments WHERE artefact_id = ?`).bind(id),
+    db().prepare(`DELETE FROM reports WHERE target_type = 'artefact' AND target_id = ?`).bind(id),
+  ]);
+}
+
+/** §2: delete an account. Artefacts and comments go with it, votes they gave are removed. */
+export async function deleteAccount(userId: string) {
+  const { results: mine } = await db()
+    .prepare(`SELECT id FROM artefacts WHERE owner_id = ? AND deleted_at IS NULL`)
+    .bind(userId)
+    .all<{ id: string }>();
+  for (const a of mine) await removeArtefact(a.id);
+  const { results: voted } = await db().prepare(`SELECT artefact_id FROM votes WHERE user_id = ?`).bind(userId).all<{ artefact_id: string }>();
+  await db().batch([
+    db().prepare(`DELETE FROM reports WHERE target_type = 'comment' AND target_id IN (SELECT id FROM comments WHERE user_id = ?)`).bind(userId),
+    // Users cascade: sessions, accounts, votes, saves, comments (and their replies), reports they sent.
+    db().prepare(`DELETE FROM users WHERE id = ?`).bind(userId),
+    ...voted.map((v) =>
+      db().prepare(`UPDATE artefacts SET vote_count = (SELECT COUNT(*) FROM votes WHERE artefact_id = ?1) WHERE id = ?1`).bind(v.artefact_id),
+    ),
+  ]);
+}

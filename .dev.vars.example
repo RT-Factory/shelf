@@ -11,3 +11,5 @@ GITHUB_CLIENT_SECRET=
 # Production only (dev shows the link on the page).
 RESEND_API_KEY=
 EMAIL_FROM=
+# Cloudflare Web Analytics site token. Public; set in wrangler.jsonc vars for production.
+CF_ANALYTICS_TOKEN=

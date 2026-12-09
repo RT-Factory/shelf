@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+Astro.response.status = 404;
+---
+<Base title="Page not found" noindex>
+  <div class="wrap page">
+    <section class="card box">
+      <h1>We can’t find that page</h1>
+      <p>The link may be old, or there may be a typo in it.</p>
+      <a href="/" class="btn primary">Go to Browse</a>
+    </section>
+  </div>
+</Base>
+<style>
+  .box { max-width: 560px; margin: 32px auto; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+  h1 { font-size: 28px; font-weight: 800; }
+  p { margin: 0; color: var(--muted); }
+</style>

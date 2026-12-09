@@ -48,7 +48,7 @@ if (user && !own) {
 const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const added = day(art.created_at) + (art.updated_at > art.created_at ? `, updated ${day(art.updated_at)}` : '');
 ---
-<Base title={art.title}>
+<Base title={art.title} description={`${art.description} Made with ${MADE_WITH[art.made_with]}.`} noindex={art.hidden === 1}>
   <div class="wrap page">
     {art.hidden === 1 && <p class="alert bad">This artefact is hidden. Only admins can see this page. The frame stays empty.</p>}
     <a href="/" class="back">
@@ -242,11 +242,11 @@ const added = day(art.created_at) + (art.updated_at > art.created_at ? `, update
   .none { padding: 20px 0; margin: 0; }
   .comment { display: flex; gap: 14px; padding: 20px 0; border-bottom: 1px solid var(--line); }
   .reply-item { padding: 16px 0 0; border: 0; }
-  .avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--room-tint); color: var(--room); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--room-tint); color: var(--on-room-tint); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
   .body { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
   .who { font-size: 14px; }
   .when { color: var(--muted-2); }
-  .maker { margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--room); background: var(--room-tint); border-radius: 999px; padding: 2px 8px; }
+  .maker { margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--on-room-tint); background: var(--room-tint); border-radius: 999px; padding: 2px 8px; }
   .text { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
   .tools { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
   .tools summary, .tools > a { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--muted); font-weight: 600; text-decoration: none; }

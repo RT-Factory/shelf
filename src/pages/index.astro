@@ -25,6 +25,7 @@ const filtered = !!(kind || ai);
 ---
 <Base title="Browse">
   <div class="wrap page">
+    {p.get('deleted') === '1' && <p class="alert" role="status">Your account is deleted. Thank you for being here.</p>}
     <section class="hero">
       <div>
         <h1>Small tools people made with AI. Use them. Keep the good ones.</h1>

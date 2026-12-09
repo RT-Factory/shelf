@@ -27,6 +27,7 @@ const headers = (env: Env, type: string) => ({
   'Referrer-Policy': 'no-referrer',
   'Cross-Origin-Resource-Policy': 'cross-origin',
   Vary: 'Sec-Fetch-Dest',
+  'X-Robots-Tag': 'noindex, nofollow', // artefacts are found through the main site, never here
 });
 
 const text = (env: Env, body: string, status = 200) =>
@@ -40,6 +41,7 @@ export default {
     const url = new URL(request.url);
     if (request.method !== 'GET' && request.method !== 'HEAD') return text(env, 'Method not allowed', 405);
 
+    if (url.pathname === '/robots.txt') return text(env, 'User-agent: *\nDisallow: /\n');
     if (url.pathname === '/_test') return new Response(TEST_PAGE, { headers: headers(env, 'text/html; charset=utf-8') });
     if (url.pathname === '/_preview')
       return new Response(PREVIEW_PAGE(env.SITE_URL), { headers: headers(env, 'text/html; charset=utf-8') });

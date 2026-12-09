@@ -1,0 +1,36 @@
+---
+import Prose from '../layouts/Prose.astro';
+---
+<Prose title="How it stays safe" description="Every artefact on Shelf runs in a locked box. It can’t see your account or your files.">
+  <p>Every artefact on Shelf runs in a safe box. It can’t see your account or your files.</p>
+
+  <h2>A separate address</h2>
+  <p>
+    Artefacts are not served from this site. They come from a second address that has no sign-in and no cookies.
+    So even a bad artefact can’t read your account.
+  </p>
+
+  <h2>A locked frame</h2>
+  <p>Each artefact runs inside a locked frame. It can run its own code and use its own forms, but it can’t:</p>
+  <ul>
+    <li>read or change this page,</li>
+    <li>open pop-up windows,</li>
+    <li>move you to another page,</li>
+    <li>call other websites or read what is on them,</li>
+    <li>post its forms anywhere.</li>
+  </ul>
+  <p>This is also why artefacts that talk to an AI while running don’t work here yet.</p>
+  <p>
+    Artefacts can still load pictures, styles and code libraries from the web. So never type a password or private
+    details into an artefact.
+  </p>
+
+  <h2>Markdown is cleaned</h2>
+  <p>Markdown documents are turned into plain web pages on our side, with every script removed.</p>
+
+  <h2>You can always see the code</h2>
+  <p>Every artefact has a “See the code” link. The code is shown as text and never runs on this site.</p>
+
+  <h2>See something wrong?</h2>
+  <p>Use “Report this artefact” on its page. When enough people report it, it is hidden at once until an admin looks at it.</p>
+</Prose>

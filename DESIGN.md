@@ -57,6 +57,8 @@ Dark theme.
 | `room` | `#8FD0B2` (text on it: `#0E2A20`) |
 | `room-tint` | `#2C5E4D` |
 | `segment` | `#262B27` |
+| `danger` | `#FF9B8A` (text on it: `#2A0D08`), tint `#4A1F18`. Added in Phase 3 for contrast. |
+| text on `room-tint` | `#ECEFEB` (avatars, badges). Added in Phase 3 for contrast. |
 
 Artefact previews keep their own colours in both themes. That is the point of the gallery.
 

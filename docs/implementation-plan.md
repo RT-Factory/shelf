@@ -202,15 +202,20 @@ hidden; admin Show again → back in Browse.
 
 ## Phase 3 — finish and launch
 
-- [ ] Every empty and error state from `Web-States.dc.html`. Change the daily-limit text to the
+- [x] Every empty and error state from `Web-States.dc.html`. Change the daily-limit text to the
       rolling 24-hour rule ("You can publish again at 14:20").
-- [ ] Dark theme check on every page.
-- [ ] Settings: display name, theme, delete account.
-- [ ] Rules, privacy and safety pages.
-- [ ] SEO: titles, descriptions, share tags, sitemap, `robots.txt` (sandbox domain: `Disallow: /`).
-- [ ] Analytics without personal data.
-- [ ] Accessibility pass (keyboard only, screen reader, contrast).
-- [ ] Lighthouse 90+ on Browse and an artefact page.
+      ("Artefact crashed" is not built: the main site can't see errors inside the frame without
+      adding a script to the maker's page. Decide later if it is worth it.)
+- [x] Dark theme check on every page (axe contrast in dark, `tests/a11y.spec.ts`).
+- [x] Settings: display name, theme, delete account.
+- [x] Rules, privacy and safety pages.
+- [x] SEO: titles, descriptions, share tags, sitemap, `robots.txt` (sandbox domain: `Disallow: /`).
+- [ ] Analytics without personal data. (Code done: Cloudflare Web Analytics loads when
+      `CF_ANALYTICS_TOKEN` is set. The site token must be made in the dashboard.)
+- [ ] Accessibility pass (keyboard only, screen reader, contrast). (axe passes on every page in
+      light and dark. A manual keyboard and screen reader pass is still to do.)
+- [x] Lighthouse 90+ on Browse and an artefact page. (100 in all four, mobile and desktop, on a
+      local production build. Check again on the real domain with a full Browse page.)
 - [ ] Choose the name, buy both domains, move off `workers.dev`.
 - [ ] Seed about 50 good artefacts before telling anyone.
 

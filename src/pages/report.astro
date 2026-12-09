@@ -15,7 +15,7 @@ const target =
   type === 'artefact'
     ? await db().prepare(`SELECT id, title, id AS artefact_id FROM artefacts WHERE id = ? AND deleted_at IS NULL AND hidden = 0`).bind(id).first<{ id: string; title: string; artefact_id: string }>()
     : await db().prepare(`SELECT c.id, a.title, c.artefact_id FROM comments c JOIN artefacts a ON a.id = c.artefact_id WHERE c.id = ? AND c.hidden = 0`).bind(id).first<{ id: string; title: string; artefact_id: string }>();
-if (!target) return new Response('Not found', { status: 404 });
+if (!target) return Astro.rewrite('/404');
 const back = `/a/${target.artefact_id}${type === 'comment' ? `#c-${target.id}` : ''}`;
 
 let error = '';
@@ -36,7 +36,7 @@ if (Astro.request.method === 'POST') {
 }
 const heading = type === 'artefact' ? `Report “${target.title}”` : 'Report a comment';
 ---
-<Base title={heading}>
+<Base title={heading} noindex>
   <div class="wrap page">
     <section class="card box" role="region" aria-labelledby="rt">
       {sent ? (

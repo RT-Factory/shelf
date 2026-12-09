@@ -1,0 +1,37 @@
+---
+import Prose from '../layouts/Prose.astro';
+import { RULES } from '../lib/rules';
+---
+<Prose title="Rules" description="What you can share on Shelf, and what happens if something breaks the rules.">
+  <p>Shelf is for small things you made with AI: tools, games, charts, lessons and notes. Keep it kind and safe.</p>
+
+  <h2>What you can publish</h2>
+  <ul>
+    <li>Something you made, with Claude, ChatGPT, Gemini or another AI.</li>
+    <li>An HTML page or a Markdown document, up to 1 MB.</li>
+    <li>Up to {RULES.publishesPerDay} artefacts in any 24 hours. Edits do not count.</li>
+  </ul>
+
+  <h2>What you must not publish</h2>
+  <ul>
+    <li>Passwords, keys or private details. Not yours, not anyone else’s.</li>
+    <li>Anything that tries to trick people, like a fake login box.</li>
+    <li>Spam or ads.</li>
+    <li>Rude, hateful or harmful content.</li>
+    <li>Work copied from someone else.</li>
+  </ul>
+
+  <h2>Comments</h2>
+  <ul>
+    <li>Be kind. Say what you liked, or what could be better.</li>
+    <li>Up to {RULES.comment.max.toLocaleString('en')} characters, and up to {RULES.commentsPerDay} comments in any 24 hours.</li>
+    <li>Links in comments are shown as text. They are not clickable.</li>
+  </ul>
+
+  <h2>Reports and hiding</h2>
+  <p>
+    Anyone with an account can report an artefact or a comment. The maker never sees who reported it.
+    When {RULES.autoHideReports} different people report the same item, it is hidden at once until an admin looks at it.
+    Admins can hide anything that breaks these rules, and can show it again if it was a mistake.
+  </p>
+</Prose>

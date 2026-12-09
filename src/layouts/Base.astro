@@ -6,20 +6,46 @@ import '@fontsource/schibsted-grotesk/700.css';
 import '@fontsource/schibsted-grotesk/800.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
+import { env } from 'cloudflare:workers';
+import { SITE_URL } from '../lib/site';
 
-interface Props { title: string; room?: boolean }
-const { title, room = false } = Astro.props;
+interface Props { title: string; room?: boolean; description?: string; noindex?: boolean }
+const {
+  title,
+  room = false,
+  description = 'Small tools people made with AI. Use them. Keep the good ones.',
+  noindex = false,
+} = Astro.props;
+// Theme: the device setting, unless the user picked one in Settings (cookie).
+const theme = Astro.cookies.get('theme')?.value;
+const dataTheme = theme === 'light' || theme === 'dark' ? theme : undefined;
+const canonical = new URL(Astro.url.pathname, SITE_URL).href;
+const fullTitle = `${title} · Shelf`;
 const path = Astro.url.pathname;
 const user = Astro.locals.user;
 const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme={dataTheme}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <title>{title} · Shelf</title>
+    <meta name="color-scheme" content={dataTheme ?? 'light dark'} />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta property="og:site_name" content="Shelf" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    {/* Cloudflare Web Analytics: no cookies, no personal data (business rules §12). */}
+    {env.CF_ANALYTICS_TOKEN && !import.meta.env.DEV && (
+      <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: env.CF_ANALYTICS_TOKEN })}></script>
+    )}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -37,7 +63,7 @@ const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).t
         </a>
         {user ? (
           <div class="me">
-            <a class="avatar" href={`/u/${user.id}`} aria-label="Your profile">{initials}</a>
+            <a class="avatar" href={`/u/${user.id}`} aria-label={`${initials}, your profile`}>{initials}</a>
             <form method="post" action="/signout"><button class="btn link">Sign out</button></form>
           </div>
         ) : (
@@ -56,6 +82,7 @@ const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).t
         <a href="/safety">How it stays safe</a>
         <a href="/rules">Rules</a>
         <a href="/privacy">Privacy</a>
+        {user && <a href="/settings">Settings</a>}
       </div>
     </footer>
     <script>
@@ -97,7 +124,7 @@ const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).t
   .me form { margin: 0; }
   .avatar {
     width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
-    background: var(--room-tint); color: var(--room); font-weight: 700; text-decoration: none;
+    background: var(--room-tint); color: var(--on-room-tint); font-weight: 700; text-decoration: none;
   }
   /* Dashboard "green room" (DESIGN.md): the band holds the header too. */
   .band { background: var(--band); color: var(--band-ink); }

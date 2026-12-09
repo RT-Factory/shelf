@@ -7,7 +7,7 @@ import { ago } from '../../lib/time';
 
 const user = Astro.locals.user;
 if (!user) return Astro.redirect('/signin?next=/admin/reports');
-if (!isAdmin(user)) return new Response('Not found', { status: 404 });
+if (!isAdmin(user)) return Astro.rewrite('/404');
 
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
@@ -68,7 +68,7 @@ const keep = (extra: Record<string, string>) => {
   return `/admin/reports${q.size ? `?${q}` : ''}`;
 };
 ---
-<Base title="Reports">
+<Base title="Reports" noindex>
   <div class="wrap page">
     <h1>Reports</h1>
     <p class="sub">Hide anything that breaks the rules. Hidden items leave Browse and every dashboard.</p>

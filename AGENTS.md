@@ -33,7 +33,8 @@ Read this file for every task. Open a document when its subject is in scope.
 - 2026-12-09: Phase 1 built, tested locally and deployed. Live sign-in: GitHub only (Google and
   email not set up yet). Migration 0002 applied to the live database.
 - 2026-12-09: Phase 2 built, tested locally and deployed.
-- Next step: Phase 3 in `docs/implementation-plan.md`.
+- 2026-12-09: Phase 3 code done and tested locally, not deployed. Open: analytics token, manual
+  keyboard and screen reader pass, the name and domains, seeding artefacts.
 
 Update this list when a phase starts or ends.
 
@@ -84,6 +85,7 @@ Local values go in `.dev.vars` (never committed). Production: `npx wrangler secr
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | Bot check on publish and email sign-in. Widget "Shelf", set 2026-12-09: site key in `wrangler.jsonc`, secret set in production. Add the real domain to the widget when it exists. | Publishing is refused (fails closed). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in | Button hidden. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | GitHub sign-in | Button hidden. |
+| `CF_ANALYTICS_TOKEN` | Cloudflare Web Analytics (public token, put it in `wrangler.jsonc` vars) | No analytics. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email links in production | Email form hidden. Dev shows the link on the page. |
 
 OAuth callback URLs: `<site>/api/auth/callback/google` and `<site>/api/auth/callback/github`.

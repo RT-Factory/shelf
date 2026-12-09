@@ -1,0 +1,123 @@
+---
+// Settings: display name (§2), theme, delete account (§2).
+import Base from '../layouts/Base.astro';
+import { auth } from '../lib/auth';
+import { deleteAccount } from '../lib/db';
+import { RULES } from '../lib/rules';
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/signin?next=/settings');
+
+let name = user.name;
+let nameError = '';
+let saved = '';
+const theme = Astro.cookies.get('theme')?.value ?? 'device';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+  const forward = (res: Response, location: string) => {
+    const out = new Response(null, { status: 303, headers: { Location: location } });
+    for (const c of res.headers.getSetCookie()) out.headers.append('Set-Cookie', c);
+    return out;
+  };
+
+  if (action === 'name') {
+    name = String(form.get('name') ?? '').trim().replace(/\s+/g, ' ');
+    if (name.length < RULES.displayName.min || name.length > RULES.displayName.max)
+      nameError = `Use ${RULES.displayName.min} to ${RULES.displayName.max} characters.`;
+    else {
+      // Through Better Auth, so the session cookie gets the new name too.
+      const res = await auth.api.updateUser({ body: { name }, headers: Astro.request.headers, asResponse: true });
+      return forward(res, '/settings?saved=name');
+    }
+    Astro.response.status = 400;
+  } else if (action === 'theme') {
+    const t = String(form.get('theme'));
+    if (t === 'light' || t === 'dark') Astro.cookies.set('theme', t, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax', secure: !import.meta.env.DEV });
+    else Astro.cookies.delete('theme', { path: '/' });
+    return Astro.redirect('/settings?saved=theme', 303);
+  } else if (action === 'delete') {
+    if (String(form.get('confirm') ?? '').trim().toLowerCase() !== 'delete') {
+      Astro.response.status = 400;
+    } else {
+      const res = await auth.api.signOut({ headers: Astro.request.headers, asResponse: true });
+      await deleteAccount(user.id);
+      return forward(res, '/?deleted=1');
+    }
+  }
+}
+saved = Astro.url.searchParams.get('saved') ?? '';
+const THEMES = { device: 'Same as my device', light: 'Light', dark: 'Dark' };
+---
+<Base title="Settings" noindex>
+  <div class="wrap page">
+    <h1>Settings</h1>
+
+    <section class="card sec" aria-labelledby="name-h">
+      <h2 id="name-h">Your name</h2>
+      <p class="muted">Other people see this on your artefacts and comments. They never see your email.</p>
+      <form method="post" class="stack" novalidate>
+        <input type="hidden" name="action" value="name" />
+        <div class="field">
+          <label for="name">Display name</label>
+          <input id="name" name="name" class="input" value={name} maxlength={RULES.displayName.max} required autocomplete="nickname"
+            aria-invalid={nameError ? 'true' : undefined} aria-describedby={nameError ? 'name-err' : 'name-help'} />
+          {nameError ? <p id="name-err" class="error">{nameError}</p> : <p id="name-help" class="help">{RULES.displayName.min} to {RULES.displayName.max} characters.</p>}
+        </div>
+        <div class="row">
+          <button class="btn primary">Save name</button>
+          {saved === 'name' && <span role="status" class="ok">Saved.</span>}
+        </div>
+      </form>
+    </section>
+
+    <section class="card sec" aria-labelledby="theme-h">
+      <h2 id="theme-h">Theme</h2>
+      <form method="post" class="stack">
+        <input type="hidden" name="action" value="theme" />
+        <fieldset>
+          <legend class="visually-hidden">Theme</legend>
+          {Object.entries(THEMES).map(([k, l]) => (
+            <label class="opt"><input type="radio" name="theme" value={k} checked={theme === k} />{l}</label>
+          ))}
+        </fieldset>
+        <div class="row">
+          <button class="btn primary">Save theme</button>
+          {saved === 'theme' && <span role="status" class="ok">Saved.</span>}
+        </div>
+      </form>
+    </section>
+
+    <section class="card sec danger-zone" aria-labelledby="del-h">
+      <h2 id="del-h">Delete your account</h2>
+      <p>This deletes your account, everything you published and every comment you wrote. Votes you gave are removed.
+        People who saved your artefacts will see that they were removed. This can't be undone.</p>
+      <form method="post" class="stack" novalidate>
+        <input type="hidden" name="action" value="delete" />
+        <div class="field">
+          <label for="confirm">Type <b>delete</b> to confirm</label>
+          <input id="confirm" name="confirm" class="input narrow" autocomplete="off" required
+            aria-invalid={Astro.response.status === 400 && !nameError ? 'true' : undefined} />
+          {Astro.response.status === 400 && !nameError && <p class="error" role="alert">Type the word delete, then press the button again.</p>}
+        </div>
+        <div><button class="btn danger">Delete my account</button></div>
+      </form>
+    </section>
+  </div>
+</Base>
+<style>
+  h1 { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 28px; }
+  .sec { max-width: 640px; padding: 32px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+  h2 { font-size: 22px; font-weight: 800; }
+  p { margin: 0; }
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .ok { color: var(--room); font-weight: 600; }
+  fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .opt { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-control); cursor: pointer; }
+  .opt:has(:checked) { border-color: var(--room); background: var(--room-tint); font-weight: 600; }
+  .opt input { accent-color: var(--room); width: 18px; height: 18px; margin: 0; }
+  .narrow { max-width: 240px; }
+  .danger-zone h2 { color: var(--danger); }
+</style>

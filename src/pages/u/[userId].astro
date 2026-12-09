@@ -7,7 +7,7 @@ const maker = await db()
   .prepare(`SELECT id, name, "createdAt" AS created FROM users WHERE id = ?`)
   .bind(Astro.params.userId!)
   .first<{ id: string; name: string; created: string | number }>();
-if (!maker) return new Response('Not found', { status: 404 });
+if (!maker) return Astro.rewrite('/404');
 
 // ponytail: first 96 only; add "Show more" when someone publishes that many.
 const { items } = await listArtefacts({ sort: 'new', ownerId: maker.id, limit: 96 });
@@ -18,7 +18,7 @@ const initials = maker.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).t
 const joined = new Date(maker.created).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const isMe = Astro.locals.user?.id === maker.id;
 ---
-<Base title={maker.name}>
+<Base title={maker.name} description={`Artefacts ${maker.name} made with AI, on Shelf.`}>
   <div class="wrap page">
     <section class="head">
       <span class="avatar" aria-hidden="true">{initials}</span>
@@ -43,7 +43,7 @@ const isMe = Astro.locals.user?.id === maker.id;
 <style>
   .page { padding-top: 56px; padding-bottom: 80px; }
   .head { display: flex; flex-wrap: wrap; gap: 24px 32px; align-items: center; padding-bottom: 40px; border-bottom: 1px solid var(--line); }
-  .avatar { width: 96px; height: 96px; border-radius: 50%; background: var(--room-tint); color: var(--room); display: grid; place-items: center; font-size: 34px; font-weight: 800; }
+  .avatar { width: 96px; height: 96px; border-radius: 50%; background: var(--room-tint); color: var(--on-room-tint); display: grid; place-items: center; font-size: 34px; font-weight: 800; }
   .who { flex: 1 1 360px; min-width: 0; }
   h1 { font-size: 44px; letter-spacing: -0.03em; font-weight: 800; overflow-wrap: anywhere; }
   .joined { margin: 6px 0 0; font-size: 14px; color: var(--muted-2); }
