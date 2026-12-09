@@ -1,0 +1,61 @@
+/* Design tokens from DESIGN.md. Light by default, dark follows the device.
+   A user choice sets data-theme="light|dark" on <html> (Phase 1 settings). */
+:root {
+  --wall: #ECEEEA;
+  --mat: #FFFFFF;
+  --card: #FFFFFF;
+  --ink: #161917;
+  --ink-2: #2E3330;
+  --muted: #3F4541;
+  --muted-2: #555B57;
+  --line: #D3D7D2;
+  --field-line: #C9CEC8;
+  --room: #1D4A3B;
+  --room-hover: #163A2E;
+  --on-room: #FFFFFF;
+  --room-tint: #DDE8E2;
+  --segment: #DDE3DD;
+  --danger: #8A2A1B;
+  --danger-tint: #F6DED9;
+  --warn-tint: #F7EBD6;
+  --warn-ink: #4A3500;
+  --warn-line: #E2C48E;
+
+  --shadow: 0 1px 2px rgba(22, 25, 23, .08);
+  --shadow-hover: 0 10px 24px rgba(22, 25, 23, .12);
+
+  --r-mat: 4px;
+  --r-preview: 2px;
+  --r-control: 10px;
+  --r-card: 8px;
+  --r-dialog: 12px;
+
+  --max: 1280px;
+  --pad: 32px;
+
+  --font: 'Schibsted Grotesk', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  color-scheme: light;
+}
+
+@media (max-width: 600px) { :root { --pad: 20px; } }
+
+/* ponytail: dark values live twice (media query + data-theme) because CSS has no mixin. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --wall: #151816; --mat: #23282A; --card: #1F2320;
+    --ink: #ECEFEB; --ink-2: #ECEFEB; --muted: #B8C0BA; --muted-2: #A9B1AB;
+    --line: #2E3430; --field-line: #3A413C;
+    --room: #8FD0B2; --room-hover: #A6DCC3; --on-room: #0E2A20;
+    --room-tint: #2C5E4D; --segment: #262B27;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --wall: #151816; --mat: #23282A; --card: #1F2320;
+  --ink: #ECEFEB; --ink-2: #ECEFEB; --muted: #B8C0BA; --muted-2: #A9B1AB;
+  --line: #2E3430; --field-line: #3A413C;
+  --room: #8FD0B2; --room-hover: #A6DCC3; --on-room: #0E2A20;
+  --room-tint: #2C5E4D; --segment: #262B27;
+  color-scheme: dark;
+}

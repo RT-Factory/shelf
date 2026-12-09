@@ -1,0 +1,32 @@
+{
+  "name": "shelf",
+  "scripts": {
+    "dev": "wrangler types && astro dev",
+    "build": "wrangler types && astro check && astro build",
+    "preview": "astro build && wrangler dev --port 4321",
+    "deploy": "astro build && wrangler deploy",
+    "dev:sandbox": "wrangler dev -c sandbox/wrangler.jsonc --port 8788",
+    "deploy:sandbox": "wrangler deploy -c sandbox/wrangler.jsonc",
+    "db:migrate": "wrangler d1 migrations apply shelf-db --local",
+    "test": "playwright test"
+  },
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.4.10",
+    "@fontsource/schibsted-grotesk": "^5.3.1",
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.65.2",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.172.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261201.1": true,
+    "workerd@1.20261207.1": true,
+    "fsevents@2.3.3": true
+  }
+}

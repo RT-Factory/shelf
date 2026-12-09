@@ -144,12 +144,13 @@ It sends no cookies and sets `Cache-Control: public, max-age=31536000, immutable
 
 - [ ] Sign in to the **Shelf Cloudflare account** (separate from other projects): `npx wrangler login`, then
       `npx wrangler whoami` to confirm. Turn on R2 in the dashboard (it may ask for a card).
-- [ ] Create the Astro project with the Cloudflare adapter; TypeScript strict.
+- [x] Create the Astro project with the Cloudflare adapter; TypeScript strict.
 - [ ] Create D1 database, R2 bucket, and the `sandbox/` Worker. Bind them in wrangler configs.
-- [ ] `tokens.css` from `DESIGN.md` (light + dark), self-hosted Schibsted Grotesk.
-- [ ] Base layout: header, footer, skip link, theme from device.
-- [ ] Migration 0001 with the tables above.
-- [ ] Add dev, test and deploy commands to `AGENTS.md`.
+      (Worker and bindings done; D1 and R2 not yet created on the account.)
+- [x] `tokens.css` from `DESIGN.md` (light + dark), self-hosted Schibsted Grotesk.
+- [x] Base layout: header, footer, skip link, theme from device.
+- [x] Migration 0001 with the tables above.
+- [x] Add dev, test and deploy commands to `AGENTS.md`.
 - [ ] Deploy both Workers to `workers.dev` and see "Hello" on each.
 
 **Check:** `npm run dev` serves the main site and the sandbox locally; both deploy; a test page

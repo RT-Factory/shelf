@@ -1,0 +1,13 @@
+---
+// Kept forever: the Playwright safety test loads this page (tests/sandbox.spec.ts).
+import { env } from 'cloudflare:workers';
+import Base from '../layouts/Base.astro';
+const src = `${env.SANDBOX_ORIGIN}/_test`;
+---
+<Base title="Sandbox test">
+  <div class="wrap">
+    <h1>Sandbox test</h1>
+    <!-- AGENTS.md rule 1: never add allow-same-origin, allow-top-navigation or allow-popups. -->
+    <iframe title="Sandbox test frame" src={src} sandbox="allow-scripts allow-forms" width="400" height="120"></iframe>
+  </div>
+</Base>

@@ -27,8 +27,9 @@ Read this file for every task. Open a document when its subject is in scope.
 
 ## Status
 
-- 2026-12-09: plan, designs and documents done. No code yet.
-- Next step: Phase 0 in `docs/implementation-plan.md` (set up the project).
+- 2026-12-09: plan, designs and documents done.
+- 2026-12-09: Phase 0 started. Local setup done and tested. Not yet done: create D1 and R2 on
+  the Shelf account, put the real `database_id` and `SANDBOX_ORIGIN` in `wrangler.jsonc`, deploy.
 
 Update this list when a phase starts or ends.
 
@@ -59,6 +60,24 @@ Update this list when a phase starts or ends.
 - Update this file and the matching document in the same change when a rule, the stack or a
   phase status changes.
 
+## Versions (set 2026-12-09)
+
+Node 26, Astro 7.4, @astrojs/cloudflare 14.4, Wrangler 4.172, Playwright 1.65.
+TypeScript stays on 6.x: `astro check` does not support TypeScript 7 yet.
+
 ## Commands
 
-None yet. Phase 0 adds them here (dev server, tests, deploy).
+| Command | What it does |
+|---|---|
+| `npm run dev` | Main site on http://localhost:4321 |
+| `npm run dev:sandbox` | Sandbox Worker on http://localhost:8788 |
+| `npm run db:migrate` | Apply `migrations/` to the local D1 |
+| `npm test` | Playwright. Starts both dev servers itself. |
+| `npm run build` | Types, `astro check`, build |
+| `npm run deploy` / `npm run deploy:sandbox` | Deploy. Run `npx wrangler whoami` first (rule 8). |
+
+Notes:
+- `astro dev` runs in the background when it detects a coding agent. Stop it with
+  `npx astro dev stop`. Playwright uses `astro dev --ignore-lock` to keep it in the foreground.
+- No Astro sessions and no Images binding (`astro.config.mjs`). Sign-in sessions go in D1.
+- `migrations/0001_init.sql` has a stand-in `users` table. Phase 1 swaps it for Better Auth's.
