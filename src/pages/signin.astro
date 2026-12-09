@@ -1,0 +1,123 @@
+---
+import Base from '../layouts/Base.astro';
+import Turnstile from '../components/Turnstile.astro';
+import { auth, socialProviders } from '../lib/auth';
+import { emailReady, devLinks } from '../lib/email';
+import { checkTurnstile } from '../lib/turnstile';
+import { safeNext } from '../lib/site';
+
+const next = safeNext(Astro.url.searchParams.get('next'));
+if (Astro.locals.user) return Astro.redirect(next);
+
+let sentTo = '';
+let error = '';
+let email = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const provider = form.get('provider');
+  if (provider === 'google' || provider === 'github') {
+    if (!socialProviders.includes(provider)) return new Response('Not set up', { status: 400 });
+    const res = await auth.api.signInSocial({
+      body: { provider, callbackURL: next },
+      headers: Astro.request.headers,
+      asResponse: true,
+    });
+    const { url } = (await res.json()) as { url: string };
+    const out = new Response(null, { status: 303, headers: { Location: url } });
+    for (const c of res.headers.getSetCookie()) out.headers.append('Set-Cookie', c);
+    return out;
+  }
+
+  email = String(form.get('email') ?? '').trim();
+  if (!emailReady()) error = 'Email sign-in is not ready yet. Use Google or GitHub.';
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) error = 'Type an email like you@example.com.';
+  else if (!(await checkTurnstile(form.get('cf-turnstile-response'), Astro.request.headers.get('CF-Connecting-IP'))))
+    error = 'We could not check you are a person. Wait a moment, then try again.';
+  else {
+    try {
+      await auth.api.signInMagicLink({
+        // New accounts get a neutral name; they change it in settings. Emails are never shown (§2).
+        body: { email, name: `Maker ${crypto.getRandomValues(new Uint16Array(1))[0] % 9000 + 1000}`, callbackURL: next },
+        headers: Astro.request.headers,
+      });
+      sentTo = email;
+    } catch {
+      error = 'We could not send the email. Try again in a minute.';
+    }
+  }
+  if (error) Astro.response.status = 400;
+}
+
+const devLink = import.meta.env.DEV && sentTo ? devLinks.get(sentTo) : undefined;
+const label = { google: 'Continue with Google', github: 'Continue with GitHub' };
+---
+<Base title={sentTo ? 'Check your email' : 'Sign in'}>
+  <div class="wrap page center">
+    {sentTo ? (
+      <section class="card stack" aria-labelledby="ce">
+        <div class="icon-circle" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>
+        </div>
+        <h1 id="ce" class="h2">Check your email</h1>
+        <p class="lead">We sent a sign-in link to <b>{sentTo}</b>. Open it on this device. The link works for 15 minutes.</p>
+        <p class="muted">Nothing there? Look in spam, or wait a minute.</p>
+        {devLink && <p class="alert">Dev only: <a href={devLink}>open the sign-in link</a></p>}
+        <form method="post" class="stack">
+          <input type="hidden" name="email" value={sentTo} />
+          <Turnstile />
+          <div class="row">
+            <button class="btn outline">Send it again</button>
+            <a class="btn link" href={`/signin?next=${encodeURIComponent(next)}`}>Use a different email</a>
+          </div>
+        </form>
+      </section>
+    ) : (
+      <section class="card stack" aria-labelledby="si">
+        <h1 id="si">Sign in to Shelf</h1>
+        <p class="lead muted">You need an account to publish, vote, comment and keep a dashboard. Browsing is free without one.</p>
+        {socialProviders.length > 0 && (
+          <form method="post" class="stack">
+            {socialProviders.map((p) => (
+              <button class="btn outline lg" name="provider" value={p}>{label[p]}</button>
+            ))}
+          </form>
+        )}
+        {emailReady() && (
+          <>
+            {socialProviders.length > 0 && <div class="or">or use your email</div>}
+            <form method="post" class="stack" novalidate>
+              <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" class="input lg" autocomplete="email" required
+                  placeholder="you@example.com" value={email}
+                  aria-invalid={error ? 'true' : undefined} aria-describedby={error ? 'email-error' : undefined} />
+                {error && <p id="email-error" class="error">{error}</p>}
+              </div>
+              <Turnstile />
+              <button class="btn primary lg">Email me a sign-in link</button>
+            </form>
+          </>
+        )}
+        {!emailReady() && socialProviders.length === 0 && <p class="alert">Sign-in is not set up yet. Come back soon.</p>}
+        <p class="small muted">No password needed. By signing in you agree to the <a href="/rules">rules</a> and <a href="/privacy">privacy policy</a>.</p>
+      </section>
+    )}
+  </div>
+</Base>
+
+<style>
+  .center { display: flex; justify-content: center; }
+  .card { flex: 0 1 440px; }
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; }
+  .h2 { font-size: 28px; }
+  .lead { margin: 0; font-size: 16px; line-height: 1.55; }
+  p { margin: 0; }
+  .input.lg { min-height: 52px; }
+  .or { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--muted-2); padding: 6px 0; }
+  .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .small { font-size: 13px; line-height: 1.5; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 8px; }
+  .icon-circle { width: 56px; height: 56px; border-radius: 50%; background: var(--room-tint); color: var(--room); display: grid; place-items: center; }
+</style>

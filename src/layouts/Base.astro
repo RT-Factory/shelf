@@ -10,6 +10,8 @@ import '../styles/base.css';
 interface Props { title: string }
 const { title } = Astro.props;
 const path = Astro.url.pathname;
+const user = Astro.locals.user;
+const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 ---
 <!doctype html>
 <html lang="en">
@@ -31,6 +33,14 @@ const path = Astro.url.pathname;
         <a class="btn primary publish" href="/publish">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Publish
         </a>
+        {user ? (
+          <div class="me">
+            <a class="avatar" href={`/u/${user.id}`} aria-label="Your profile">{initials}</a>
+            <form method="post" action="/signout"><button class="btn link">Sign out</button></form>
+          </div>
+        ) : (
+          <a class="btn outline" href={`/signin?next=${encodeURIComponent(path + Astro.url.search)}`}>Sign in</a>
+        )}
       </div>
     </header>
     <main id="main" tabindex="-1">
@@ -64,6 +74,12 @@ const path = Astro.url.pathname;
     color: var(--muted); font-weight: 500; font-size: 15px; text-decoration: none;
   }
   nav a[aria-current='page'] { background: var(--segment); color: var(--ink); font-weight: 600; }
+  .me { display: flex; align-items: center; gap: 4px; }
+  .me form { margin: 0; }
+  .avatar {
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--room-tint); color: var(--room); font-weight: 700; text-decoration: none;
+  }
   .site-footer { border-top: 1px solid var(--line); }
   .site-footer .bar {
     display: flex; flex-wrap: wrap; gap: 12px 24px; padding-block: 24px; font-size: 14px; color: var(--muted);

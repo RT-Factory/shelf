@@ -1,0 +1,13 @@
+# Copy to .dev.vars for local dev. Real values for production: `npx wrangler secret put NAME`.
+BETTER_AUTH_SECRET=dev-only-secret-change-me-at-least-32-chars
+# Cloudflare's always-pass test keys. Production needs real keys from the Turnstile dashboard.
+TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+# Optional. Leave empty to hide the button.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+# Production only (dev shows the link on the page).
+RESEND_API_KEY=
+EMAIL_FROM=

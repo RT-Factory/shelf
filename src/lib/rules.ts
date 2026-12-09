@@ -1,0 +1,63 @@
+// Every (tunable) number from docs/business-rules.md. Change it here and there in one commit.
+export const RULES = {
+  emailLinkMinutes: 15, // §2
+  displayName: { min: 2, max: 40 }, // §2
+  maxBytes: 1024 * 1024, // §3: 1 MB of text
+  title: { min: 3, max: 60 }, // §3
+  description: { min: 10, max: 280 }, // §3
+  publishesPerDay: 5, // §3
+  updatedBadgeDays: 7, // §4
+  pageSize: 24, // §6
+  comment: { min: 1, max: 1000 }, // §9
+  commentsPerDay: 30, // §9
+  reportNoteMax: 500, // §10
+  autoHideReports: 5, // §10
+} as const;
+
+export const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const KINDS = { tool: 'Tool', game: 'Game', chart: 'Chart', learning: 'Learning', notes: 'Notes' } as const;
+export const KIND_PLURAL = { tool: 'Tools', game: 'Games', chart: 'Charts', learning: 'Learning', notes: 'Notes' } as const;
+export const MADE_WITH = { claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', other: 'Other' } as const;
+export type Kind = keyof typeof KINDS;
+export type MadeWith = keyof typeof MADE_WITH;
+export type Format = 'html' | 'markdown';
+
+export const isKind = (v: unknown): v is Kind => typeof v === 'string' && v in KINDS;
+export const isMadeWith = (v: unknown): v is MadeWith => typeof v === 'string' && v in MADE_WITH;
+
+/** §3: `<!doctype` or `<html` at the start, or a .html/.htm file, is HTML. Everything else is Markdown. */
+export function detectFormat(content: string, fileName?: string): Format {
+  if (fileName && /\.html?$/i.test(fileName)) return 'html';
+  return /^\s*<(!doctype|html)/i.test(content) ? 'html' : 'markdown';
+}
+
+/** "No. 0042" */
+export const formatNumber = (n: number) => `No. ${String(n).padStart(4, '0')}`;
+
+export interface ArtefactInput {
+  title: string;
+  description: string;
+  kind: string;
+  madeWith: string;
+  format: string;
+  content: string;
+}
+
+/** Field errors in plain English, keyed by field name. Empty object means valid. */
+export function validateArtefact(a: ArtefactInput): Record<string, string> {
+  const e: Record<string, string> = {};
+  const t = a.title.trim();
+  const d = a.description.trim();
+  if (t.length < RULES.title.min || t.length > RULES.title.max)
+    e.title = `Give it a title of ${RULES.title.min} to ${RULES.title.max} characters.`;
+  if (d.length < RULES.description.min || d.length > RULES.description.max)
+    e.description = `Say what it does in ${RULES.description.min} to ${RULES.description.max} characters.`;
+  if (!isKind(a.kind)) e.kind = 'Pick what kind of thing it is.';
+  if (!isMadeWith(a.madeWith)) e.madeWith = 'Pick which AI made it.';
+  if (a.format !== 'html' && a.format !== 'markdown') e.format = 'Pick HTML or Markdown.';
+  if (!a.content.trim()) e.content = 'Paste your code or upload a file.';
+  else if (new TextEncoder().encode(a.content).length > RULES.maxBytes)
+    e.content = 'This is bigger than 1 MB. Make it smaller, then try again.';
+  return e;
+}

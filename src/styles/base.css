@@ -40,3 +40,47 @@ a { color: var(--room); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---- Shared components (DESIGN.md "Components") ---- */
+h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
+.page { padding-block: 32px 64px; }
+.card {
+  background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 40px;
+}
+@media (max-width: 600px) { .card { padding: 24px; } }
+
+button { font: inherit; }
+.btn { font-size: 16px; min-height: 48px; justify-content: center; }
+.btn.lg { min-height: 52px; }
+.btn.outline { background: var(--card); border-color: var(--field-line); color: var(--ink); }
+.btn.outline:hover { background: var(--wall); }
+.btn.link { background: transparent; color: var(--room); font-weight: 600; }
+.btn.link:hover { background: var(--room-tint); }
+.btn.danger { background: var(--danger); color: #fff; }
+.btn.selected { background: var(--room-tint); border-color: var(--room-tint); color: var(--ink); }
+.btn[disabled] { opacity: .6; cursor: not-allowed; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > label, .field > legend, .label { font-size: 15px; font-weight: 700; color: var(--ink); }
+.input, .textarea, .select {
+  font: inherit; font-size: 16px; color: var(--ink); background: var(--card);
+  border: 1px solid var(--field-line); border-radius: var(--r-control); padding: 0 14px; min-height: 48px; width: 100%;
+}
+.textarea { padding: 12px 14px; min-height: 120px; resize: vertical; line-height: 1.5; }
+.textarea.code { font-family: var(--mono); font-size: 13px; min-height: 260px; }
+.help { font-size: 14px; color: var(--muted); margin: 0; }
+.error {
+  display: flex; gap: 6px; align-items: flex-start; font-size: 14px; color: var(--danger); margin: 0; font-weight: 600;
+}
+.error::before {
+  content: ''; flex: none; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%;
+  background: var(--danger); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 100 20 10 10 0 000-20zm-1 5h2v7h-2zm0 9h2v2h-2z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+[aria-invalid='true'] { border-color: var(--danger); }
+.alert {
+  border-radius: var(--r-control); padding: 14px 16px; font-size: 15px;
+  background: var(--warn-tint); color: var(--warn-ink); border: 1px solid var(--warn-line);
+}
+.alert.bad { background: var(--danger-tint); color: var(--danger); border-color: transparent; font-weight: 600; }
+.muted { color: var(--muted); }
+.tabular { font-variant-numeric: tabular-nums; }

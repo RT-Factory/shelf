@@ -16,7 +16,8 @@
   ],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "shelf-files" }],
   "vars": {
-    // Where artefact frames load from. `npm run dev` uses http://localhost:8788 instead (src/lib/sandbox.ts).
+    // `npm run dev` uses localhost for both instead (src/lib/site.ts).
+    "SITE_URL": "https://shelf.shelf-site.workers.dev",
     "SANDBOX_ORIGIN": "https://shelf-usercontent.shelf-site.workers.dev"
   }
 }

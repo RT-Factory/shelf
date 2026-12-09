@@ -16,12 +16,17 @@
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",
     "@fontsource/schibsted-grotesk": "^5.3.1",
-    "astro": "^7.4.14"
+    "astro": "^7.4.14",
+    "better-auth": "^1.7.30",
+    "marked": "^18.4.1",
+    "sanitize-html": "^2.18.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@playwright/test": "^1.65.2",
+    "@types/sanitize-html": "^2.16.2",
     "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
     "wrangler": "^4.172.1"
   },
   "allowScripts": {
