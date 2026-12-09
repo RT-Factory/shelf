@@ -16,7 +16,7 @@
   ],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "shelf-files" }],
   "vars": {
-    // Where artefact frames load from. Change to the real workers.dev / usercontent URL in production.
-    "SANDBOX_ORIGIN": "http://localhost:8788"
+    // Where artefact frames load from. `npm run dev` uses http://localhost:8788 instead (src/lib/sandbox.ts).
+    "SANDBOX_ORIGIN": "https://shelf-usercontent.shelf-site.workers.dev"
   }
 }

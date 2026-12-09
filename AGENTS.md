@@ -28,8 +28,9 @@ Read this file for every task. Open a document when its subject is in scope.
 ## Status
 
 - 2026-12-09: plan, designs and documents done.
-- 2026-12-09: Phase 0 started. Local setup done and tested. Not yet done: create D1 and R2 on
-  the Shelf account, put the real `database_id` and `SANDBOX_ORIGIN` in `wrangler.jsonc`, deploy.
+- 2026-12-09: Phase 0 done. Live: https://shelf.shelf-site.workers.dev (main) and
+  https://shelf-usercontent.shelf-site.workers.dev (sandbox).
+- Next step: Phase 1 in `docs/implementation-plan.md`.
 
 Update this list when a phase starts or ends.
 
@@ -73,10 +74,14 @@ TypeScript stays on 6.x: `astro check` does not support TypeScript 7 yet.
 | `npm run dev:sandbox` | Sandbox Worker on http://localhost:8788 |
 | `npm run db:migrate` | Apply `migrations/` to the local D1 |
 | `npm test` | Playwright. Starts both dev servers itself. |
+| `npm run test:live` | The same tests against the deployed Workers. Run after every deploy. |
 | `npm run build` | Types, `astro check`, build |
 | `npm run deploy` / `npm run deploy:sandbox` | Deploy. Run `npx wrangler whoami` first (rule 8). |
 
 Notes:
+- Shelf account: `2e1e20aea7bac7d9fdbfd29a0d52cc9d`, workers.dev subdomain `shelf-site`. Both
+  `wrangler.jsonc` files pin `account_id`, so a deploy to the wrong account fails.
+- D1 migrations on the live database: `npx wrangler d1 migrations apply shelf-db --remote`.
 - `astro dev` runs in the background when it detects a coding agent. Stop it with
   `npx astro dev stop`. Playwright uses `astro dev --ignore-lock` to keep it in the foreground.
 - No Astro sessions and no Images binding (`astro.config.mjs`). Sign-in sessions go in D1.

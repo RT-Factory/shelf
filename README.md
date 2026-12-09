@@ -5,4 +5,4 @@ on their own dashboard.
 
 Start with `AGENTS.md`. It links every other document.
 
-Status: Phase 0 (project setup). Website first, apps later.
+Status: Phase 0 done (project set up, nothing to use yet). Website first, apps later.

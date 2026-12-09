@@ -8,7 +8,8 @@
     "dev:sandbox": "wrangler dev -c sandbox/wrangler.jsonc --port 8788",
     "deploy:sandbox": "wrangler deploy -c sandbox/wrangler.jsonc",
     "db:migrate": "wrangler d1 migrations apply shelf-db --local",
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:live": "SITE_URL=https://shelf.shelf-site.workers.dev SANDBOX_URL=https://shelf-usercontent.shelf-site.workers.dev playwright test"
   },
   "type": "module",
   "private": true,

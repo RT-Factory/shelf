@@ -1,8 +1,8 @@
 ---
 // Kept forever: the Playwright safety test loads this page (tests/sandbox.spec.ts).
-import { env } from 'cloudflare:workers';
 import Base from '../layouts/Base.astro';
-const src = `${env.SANDBOX_ORIGIN}/_test`;
+import { SANDBOX_ORIGIN } from '../lib/sandbox';
+const src = `${SANDBOX_ORIGIN}/_test`;
 ---
 <Base title="Sandbox test">
   <div class="wrap">

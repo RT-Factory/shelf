@@ -7,7 +7,7 @@ test('main site says hello', async ({ page }) => {
 });
 
 test('sandbox says hello', async ({ request }) => {
-  const res = await request.get('http://localhost:8788/');
+  const res = await request.get(process.env.SANDBOX_URL + '/');
   expect(await res.text()).toContain('Hello');
   expect(res.headers()['set-cookie']).toBeUndefined();
   expect(res.headers()['content-security-policy']).toContain("connect-src 'none'");
