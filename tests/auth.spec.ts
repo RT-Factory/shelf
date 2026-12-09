@@ -6,7 +6,7 @@ test.skip(!!process.env.SITE_URL, 'Email sign-in link is only shown in dev');
 test('email link signs in, then out', async ({ page }) => {
   await signIn(page);
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
 });
 
 test('bad email shows a fix', async ({ page }) => {

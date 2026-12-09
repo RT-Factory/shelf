@@ -12,7 +12,8 @@ const ai = isMadeWith(p.get('ai')) ? (p.get('ai') as keyof typeof MADE_WITH) : u
 const page = Math.min(Math.max(1, Number(p.get('page')) || 1), 20);
 
 const { items, more } = await listArtefacts({ sort, kind, ai, limit: RULES.pageSize * page });
-const saved = await savedIds(Astro.locals.user?.id, items.map((a) => a.id));
+const ids = items.map((a) => a.id);
+const [saved, voted] = await Promise.all([savedIds(Astro.locals.user?.id, ids), savedIds(Astro.locals.user?.id, ids, 'votes')]);
 
 const url = (change: Record<string, string | undefined>) => {
   const q = new URLSearchParams({ ...(sort === 'top' && { sort }), ...(kind && { kind }), ...(ai && { ai }) });
@@ -74,7 +75,7 @@ const filtered = !!(kind || ai);
     ) : (
       <div class="grid">
         {items.map((a, i) => (
-          <div id={`item-${i + 1}`}><Plate a={a} saved={saved.has(a.id)} /></div>
+          <div id={`item-${i + 1}`}><Plate a={a} saved={saved.has(a.id)} voted={voted.has(a.id)} /></div>
         ))}
       </div>
     )}

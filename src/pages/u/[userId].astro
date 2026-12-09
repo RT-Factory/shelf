@@ -11,7 +11,8 @@ if (!maker) return new Response('Not found', { status: 404 });
 
 // ponytail: first 96 only; add "Show more" when someone publishes that many.
 const { items } = await listArtefacts({ sort: 'new', ownerId: maker.id, limit: 96 });
-const saved = await savedIds(Astro.locals.user?.id, items.map((a) => a.id));
+const ids = items.map((a) => a.id);
+const [saved, voted] = await Promise.all([savedIds(Astro.locals.user?.id, ids), savedIds(Astro.locals.user?.id, ids, 'votes')]);
 const votes = items.reduce((n, a) => n + a.vote_count, 0);
 const initials = maker.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 const joined = new Date(maker.created).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -34,7 +35,7 @@ const isMe = Astro.locals.user?.id === maker.id;
     {items.length === 0 ? (
       <p class="muted">{isMe ? 'You have not published anything yet.' : 'Nothing published yet.'}</p>
     ) : (
-      <div class="grid">{items.map((a) => <Plate a={a} saved={saved.has(a.id)} />)}</div>
+      <div class="grid">{items.map((a) => <Plate a={a} saved={saved.has(a.id)} voted={voted.has(a.id)} />)}</div>
     )}
   </div>
 </Base>

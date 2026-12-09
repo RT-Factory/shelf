@@ -1,0 +1,92 @@
+---
+// §10: report an artefact or a comment. A page shaped like the dialog in Web-Report; works without JS.
+import Base from '../layouts/Base.astro';
+import { db } from '../lib/db';
+import { REASONS, isReason, report } from '../lib/community';
+import { RULES } from '../lib/rules';
+
+const q = Astro.url.searchParams;
+const type = q.get('type') === 'comment' ? 'comment' : 'artefact';
+const id = q.get('id') ?? '';
+const user = Astro.locals.user;
+if (!user) return Astro.redirect(`/signin?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`);
+
+const target =
+  type === 'artefact'
+    ? await db().prepare(`SELECT id, title, id AS artefact_id FROM artefacts WHERE id = ? AND deleted_at IS NULL AND hidden = 0`).bind(id).first<{ id: string; title: string; artefact_id: string }>()
+    : await db().prepare(`SELECT c.id, a.title, c.artefact_id FROM comments c JOIN artefacts a ON a.id = c.artefact_id WHERE c.id = ? AND c.hidden = 0`).bind(id).first<{ id: string; title: string; artefact_id: string }>();
+if (!target) return new Response('Not found', { status: 404 });
+const back = `/a/${target.artefact_id}${type === 'comment' ? `#c-${target.id}` : ''}`;
+
+let error = '';
+let sent = false;
+let reason = '';
+let note = '';
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  reason = String(form.get('reason') ?? '');
+  note = String(form.get('note') ?? '');
+  if (!isReason(reason)) error = 'Pick what is wrong with it.';
+  else if (note.length > RULES.reportNoteMax) error = `Keep the note under ${RULES.reportNoteMax} characters.`;
+  else {
+    await report(user.id, type, target.id, reason, note);
+    sent = true;
+  }
+  if (error) Astro.response.status = 400;
+}
+const heading = type === 'artefact' ? `Report “${target.title}”` : 'Report a comment';
+---
+<Base title={heading}>
+  <div class="wrap page">
+    <section class="card box" role="region" aria-labelledby="rt">
+      {sent ? (
+        <>
+          <h1 id="rt">Thank you</h1>
+          <p>We got your report. An admin will look at it. The maker won’t see who sent it.</p>
+          <a class="btn primary" href={back}>Go back</a>
+        </>
+      ) : (
+        <form method="post" class="stack" novalidate>
+          <div class="top">
+            <h1 id="rt">{heading}</h1>
+            <a href={back} class="close" aria-label="Close">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </a>
+          </div>
+          {type === 'comment' && <p class="muted">On “{target.title}”.</p>}
+          <fieldset aria-describedby={error ? 'r-err' : undefined}>
+            <legend>What is wrong with it?</legend>
+            {Object.entries(REASONS).map(([k, label]) => (
+              <label class="opt"><input type="radio" name="reason" value={k} checked={reason === k} required />{label}</label>
+            ))}
+          </fieldset>
+          {error && <p id="r-err" class="error" role="alert">{error}</p>}
+          <label for="note" class="label">Tell us more <span class="muted opt-l">(optional)</span></label>
+          <textarea id="note" name="note" class="textarea" rows="3" maxlength={RULES.reportNoteMax}>{note}</textarea>
+          <p class="muted small">The maker won’t see who sent this.</p>
+          <div class="acts">
+            <a href={back} class="btn outline">Cancel</a>
+            <button class="btn danger">Send report</button>
+          </div>
+        </form>
+      )}
+    </section>
+  </div>
+</Base>
+<style>
+  .box { max-width: 520px; margin: 24px auto; padding: 32px; border-radius: var(--r-dialog); display: flex; flex-direction: column; gap: 16px; }
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  h1 { font-size: 26px; font-weight: 800; overflow-wrap: anywhere; }
+  p { margin: 0; }
+  .close { flex: none; width: 44px; height: 44px; border-radius: 8px; display: grid; place-items: center; color: var(--ink); }
+  .close:hover { background: var(--wall); }
+  fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  legend { font-size: 15px; color: var(--muted); padding-bottom: 8px; }
+  .opt { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-control); font-size: 15px; cursor: pointer; }
+  .opt:has(:checked) { border-color: var(--room); background: var(--room-tint); font-weight: 600; }
+  .opt input { accent-color: var(--room); width: 18px; height: 18px; margin: 0; flex: none; }
+  .opt-l { font-weight: 400; }
+  .small { font-size: 14px; }
+  .acts { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
+</style>

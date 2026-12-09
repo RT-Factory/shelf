@@ -52,7 +52,7 @@ export default {
       return text(env, `Open this on ${env.SITE_URL}/a/${m[1]}`, 403);
 
     const obj = await env.FILES.get(`a/${m[1]}/page.html`);
-    if (!obj) return text(env, 'This artefact is gone.', 404);
+    if (!obj || obj.customMetadata?.hidden) return text(env, 'This artefact is gone.', 404);
     return new Response(obj.body, {
       headers: { ...headers(env, 'text/html; charset=utf-8'), 'Cache-Control': 'public, max-age=31536000, immutable' },
     });

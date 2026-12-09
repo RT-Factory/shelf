@@ -2,17 +2,41 @@
 import Base from '../../../layouts/Base.astro';
 import Frame from '../../../components/Frame.astro';
 import SaveButton from '../../../components/SaveButton.astro';
-import { KINDS, MADE_WITH, formatNumber } from '../../../lib/rules';
-import { db, getArtefact, isGone } from '../../../lib/db';
+import VoteButton from '../../../components/VoteButton.astro';
+import { KINDS, MADE_WITH, RULES, formatNumber } from '../../../lib/rules';
+import { db, getArtefact, isAdmin, isGone } from '../../../lib/db';
+import { addComment, listComments } from '../../../lib/community';
+import { ago } from '../../../lib/time';
 
 const a = await getArtefact(Astro.params.id!);
-if (isGone(a)) return Astro.rewrite('/404-artefact');
-const art = a!;
 const user = Astro.locals.user;
+// Admins can look at hidden artefacts from the reports page. Deleted ones are gone for everyone.
+if (!a || a.deleted_at || (a.hidden && !isAdmin(user))) return Astro.rewrite('/404-artefact');
+const art = a;
 const own = user?.id === art.owner_id;
 
+// Comments (§9): post, reply, delete own. Plain form posts back to this page.
+let commentError = '';
+let draft = '';
+if (Astro.request.method === 'POST') {
+  if (!user) return Astro.redirect(`/signin?next=${encodeURIComponent(Astro.url.pathname)}`, 303);
+  const form = await Astro.request.formData();
+  if (form.get('action') === 'delete-comment') {
+    await db().prepare(`DELETE FROM comments WHERE id = ? AND user_id = ?`).bind(String(form.get('comment')), user.id).run();
+    return Astro.redirect(`/a/${art.id}#comments`, 303);
+  }
+  draft = String(form.get('body') ?? '');
+  const replyTo = form.get('replyTo') ? String(form.get('replyTo')) : null;
+  commentError = (await addComment(user.id, art.id, draft, replyTo)) ?? '';
+  if (!commentError) return Astro.redirect(`/a/${art.id}#comments`, 303);
+  Astro.response.status = 400;
+}
+const comments = await listComments(art.id);
+
 let saved = false;
+let voted = false;
 if (user && !own) {
+  voted = !!(await db().prepare(`SELECT 1 FROM votes WHERE user_id = ? AND artefact_id = ?`).bind(user.id, art.id).first());
   // §8: opening a saved artefact updates "Last used".
   const r = await db()
     .prepare(`UPDATE saves SET last_used_at = ? WHERE user_id = ? AND artefact_id = ? RETURNING 1`)
@@ -26,6 +50,7 @@ const added = day(art.created_at) + (art.updated_at > art.created_at ? `, update
 ---
 <Base title={art.title}>
   <div class="wrap page">
+    {art.hidden === 1 && <p class="alert bad">This artefact is hidden. Only admins can see this page. The frame stays empty.</p>}
     <a href="/" class="back">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>All artefacts
     </a>
@@ -61,7 +86,10 @@ const added = day(art.created_at) + (art.updated_at > art.created_at ? `, update
         </div>
         <div class="acts">
           {!own && <SaveButton id={art.id} title={art.title} saved={saved} size="lg" />}
-          <button type="button" class="btn outline" id="copy" data-url={new URL(`/a/${art.id}`, Astro.url).href} hidden>Copy link</button>
+          <div class="row">
+            <VoteButton id={art.id} title={art.title} count={art.vote_count} voted={voted} own={own} size="lg" />
+            <button type="button" class="btn outline" id="copy" data-url={new URL(`/a/${art.id}`, Astro.url).href} hidden>Copy link</button>
+          </div>
           <p class="copied" id="copied" role="status"></p>
           {own && (
             <div class="row">
@@ -69,9 +97,89 @@ const added = day(art.created_at) + (art.updated_at > art.created_at ? `, update
               <button type="button" class="btn outline danger-text" popovertarget="confirm-delete">Delete</button>
             </div>
           )}
+          {!own && (
+            <a class="report" href={`/report?type=artefact&id=${art.id}`}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5" /></svg>Report this artefact</a>
+          )}
         </div>
       </aside>
     </div>
+
+    <section id="comments" aria-labelledby="ch" class="comments">
+      <h2 id="ch">Comments <span class="count">{comments.count}</span></h2>
+      {user ? (
+        <form method="post" class="new" action={`/a/${art.id}#comments`}>
+          <label for="c">Add a comment</label>
+          <textarea id="c" name="body" class="textarea" rows="3" maxlength={RULES.comment.max} required
+            placeholder="Say what you liked, or what could be better"
+            aria-invalid={commentError ? 'true' : undefined} aria-describedby={commentError ? 'c-err' : undefined}>{draft}</textarea>
+          {commentError && <p id="c-err" class="error" role="alert">{commentError}</p>}
+          <button class="btn primary sm">Post comment</button>
+        </form>
+      ) : (
+        <p class="new signin"><a href={`/signin?next=${encodeURIComponent(`/a/${art.id}#comments`)}`}>Sign in</a> to comment.</p>
+      )}
+      {comments.threads.length === 0 && <p class="muted none">No comments yet.</p>}
+      {comments.threads.map((c) => (
+        <article class="comment" id={`c-${c.id}`}>
+          <span class="avatar" aria-hidden="true">{c.user_name.slice(0, 2).toUpperCase()}</span>
+          <div class="body">
+            <div class="who"><b>{c.user_name}</b>{c.user_id === art.owner_id && <span class="maker">Maker</span>} <span class="when">· {ago(c.created_at)}</span></div>
+            <p class="text">{c.body}</p>
+            <div class="tools">
+              {user && (
+                <details>
+                  <summary>Reply</summary>
+                  <form method="post" action={`/a/${art.id}#c-${c.id}`} class="reply">
+                    <input type="hidden" name="replyTo" value={c.id} />
+                    <label for={`r-${c.id}`} class="visually-hidden">Reply to {c.user_name}</label>
+                    <textarea id={`r-${c.id}`} name="body" class="textarea" rows="2" maxlength={RULES.comment.max} required></textarea>
+                    <button class="btn primary sm">Post reply</button>
+                  </form>
+                </details>
+              )}
+              {user?.id === c.user_id ? (
+                <details>
+                  <summary>Delete</summary>
+                  <form method="post" class="confirm">
+                    <input type="hidden" name="action" value="delete-comment" />
+                    <input type="hidden" name="comment" value={c.id} />
+                    <span>Delete this comment{c.replies.length > 0 && ' and its replies'}?</span>
+                    <button class="btn danger sm">Delete</button>
+                  </form>
+                </details>
+              ) : (
+                <a href={`/report?type=comment&id=${c.id}`}>Report</a>
+              )}
+            </div>
+            {c.replies.map((r) => (
+              <article class="comment reply-item" id={`c-${r.id}`}>
+                <span class="avatar" aria-hidden="true">{r.user_name.slice(0, 2).toUpperCase()}</span>
+                <div class="body">
+                  <div class="who"><b>{r.user_name}</b>{r.user_id === art.owner_id && <span class="maker">Maker</span>} <span class="when">· {ago(r.created_at)}</span></div>
+                  <p class="text">{r.body}</p>
+                  <div class="tools">
+                    {user?.id === r.user_id ? (
+                      <details>
+                        <summary>Delete</summary>
+                        <form method="post" class="confirm">
+                          <input type="hidden" name="action" value="delete-comment" />
+                          <input type="hidden" name="comment" value={r.id} />
+                          <span>Delete this reply?</span>
+                          <button class="btn danger sm">Delete</button>
+                        </form>
+                      </details>
+                    ) : (
+                      <a href={`/report?type=comment&id=${r.id}`}>Report</a>
+                    )}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </article>
+      ))}
+    </section>
   </div>
 
   {own && (
@@ -118,11 +226,34 @@ const added = day(art.created_at) + (art.updated_at > art.created_at ? `, update
   dd { margin: 0; font-weight: 600; }
   .desc { margin: 14px 0 0; font-size: 15px; line-height: 1.55; color: var(--ink-2); overflow-wrap: anywhere; }
   .acts { display: flex; flex-direction: column; gap: 10px; }
-  .acts :global(.btn.lg) { width: 100%; }
+  .acts > :global(form > .btn.lg), .acts > :global(a.btn.lg) { width: 100%; }
   .copied { margin: 0; font-size: 14px; color: var(--room); min-height: 1em; }
   .row { display: flex; flex-wrap: wrap; gap: 10px; }
   .row > * { flex: 1; }
   .danger-text { color: var(--danger); }
+  .report { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--danger); }
+  .comments { max-width: 760px; padding-top: 56px; }
+  .comments h2 { margin: 0 0 20px; font-size: 26px; font-weight: 800; }
+  .count { color: var(--muted-2); font-weight: 600; }
+  .new { display: flex; flex-direction: column; gap: 10px; padding-bottom: 24px; border-bottom: 1px solid var(--line); margin: 0; }
+  .new.signin { display: block; }
+  .new label { font-size: 14px; font-weight: 600; }
+  .new .btn { align-self: flex-end; }
+  .none { padding: 20px 0; margin: 0; }
+  .comment { display: flex; gap: 14px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+  .reply-item { padding: 16px 0 0; border: 0; }
+  .avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--room-tint); color: var(--room); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .body { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+  .who { font-size: 14px; }
+  .when { color: var(--muted-2); }
+  .maker { margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--room); background: var(--room-tint); border-radius: 999px; padding: 2px 8px; }
+  .text { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .tools { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
+  .tools summary, .tools > a { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--muted); font-weight: 600; text-decoration: none; }
+  .tools details[open] { flex-basis: 100%; }
+  .reply, .confirm { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 8px; }
+  .confirm { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 14px; }
+  .reply .btn { align-self: flex-start; }
   .dialog { border: 0; max-width: 440px; padding: 32px; border-radius: var(--r-dialog); box-shadow: var(--shadow-hover); }
   .dialog::backdrop { background: rgba(22, 25, 23, .45); }
   .dialog h2 { font-size: 22px; font-weight: 800; }

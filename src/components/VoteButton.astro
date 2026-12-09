@@ -1,0 +1,25 @@
+---
+// §7: one vote per person, press again to remove. Makers see the count, not the button.
+interface Props { id: string; title: string; count: number; voted: boolean; own: boolean; size?: 'sm' | 'lg' }
+const { id, title, count, voted, own, size = 'sm' } = Astro.props;
+const user = Astro.locals.user;
+const here = Astro.url.pathname + Astro.url.search;
+const votes = `${count} ${count === 1 ? 'vote' : 'votes'}`;
+const cls = `btn ${size} vote ${voted ? 'on' : 'outline'}`;
+const icon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4l9 12H3z"/></svg>';
+---
+{own ? (
+  <span class={`btn ${size} vote static`}><Fragment set:html={icon} />{votes}</span>
+) : user ? (
+  <form method="post" action={`/a/${id}/vote`} id={`vote-${id}`} data-swap class="swap-form">
+    <input type="hidden" name="next" value={`${here}#p-${id}`} />
+    <input type="hidden" name="voted" value={voted ? '0' : '1'} />
+    <button class={cls} aria-pressed={voted ? 'true' : 'false'} aria-label={voted ? `Remove your vote for ${title}, ${votes}` : `Vote for ${title}, ${votes}`}>
+      <Fragment set:html={icon} />{count}{size === 'lg' && voted && ' · Voted'}
+    </button>
+  </form>
+) : (
+  <a class={cls} href={`/signin?next=${encodeURIComponent(here)}`} aria-label={`Sign in to vote for ${title}, ${votes}`}>
+    <Fragment set:html={icon} />{count}
+  </a>
+)}

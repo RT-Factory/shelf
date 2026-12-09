@@ -1,0 +1,171 @@
+---
+// §11: open reports grouped by item, with main reason and count. Hide, Dismiss, Show again.
+import Base from '../../layouts/Base.astro';
+import { db, isAdmin } from '../../lib/db';
+import { REASONS, adminAction, type Reason } from '../../lib/community';
+import { ago } from '../../lib/time';
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/signin?next=/admin/reports');
+if (!isAdmin(user)) return new Response('Not found', { status: 404 });
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = String(form.get('action'));
+  const type = form.get('type') === 'comment' ? 'comment' : 'artefact';
+  if (action === 'hide' || action === 'dismiss' || action === 'show') await adminAction(user.id, action, type, String(form.get('id')));
+  return Astro.redirect(Astro.url.pathname + Astro.url.search, 303);
+}
+
+const done = Astro.url.searchParams.get('tab') === 'done';
+const show = Astro.url.searchParams.get('show');
+const typeFilter = show === 'artefact' || show === 'comment' ? show : null;
+
+interface Row {
+  target_type: 'artefact' | 'comment';
+  target_id: string;
+  n: number;
+  first: number;
+  reason: Reason;
+  status: string;
+  title: string | null;
+  owner: string | null;
+  artefact_id: string | null;
+  hidden: number | null;
+}
+// Main reason = the most common one among this item's reports.
+const { results: rows } = await db()
+  .prepare(
+    `WITH g AS (
+       SELECT target_type, target_id, COUNT(*) AS n, MIN(created_at) AS first, MAX(status) AS status,
+         (SELECT reason FROM reports r2 WHERE r2.target_type = r.target_type AND r2.target_id = r.target_id
+          GROUP BY reason ORDER BY COUNT(*) DESC LIMIT 1) AS reason
+       FROM reports r WHERE ${done ? `status != 'open'` : `status = 'open'`} ${typeFilter ? 'AND target_type = ?1' : ''}
+       GROUP BY target_type, target_id)
+     SELECT g.*,
+       CASE g.target_type WHEN 'artefact' THEN a.title ELSE substr(c.body, 1, 80) END AS title,
+       CASE g.target_type WHEN 'artefact' THEN ua.name ELSE uc.name END AS owner,
+       CASE g.target_type WHEN 'artefact' THEN a.id ELSE c.artefact_id END AS artefact_id,
+       CASE g.target_type WHEN 'artefact' THEN a.hidden ELSE c.hidden END AS hidden,
+       ca.title AS on_title
+     FROM g
+     LEFT JOIN artefacts a ON g.target_type = 'artefact' AND a.id = g.target_id
+     LEFT JOIN users ua ON ua.id = a.owner_id
+     LEFT JOIN comments c ON g.target_type = 'comment' AND c.id = g.target_id
+     LEFT JOIN users uc ON uc.id = c.user_id
+     LEFT JOIN artefacts ca ON ca.id = c.artefact_id
+     ORDER BY g.n DESC, g.first ASC LIMIT 200`,
+  )
+  .bind(...(typeFilter ? [typeFilter] : []))
+  .all<Row & { on_title: string | null }>();
+
+const counts = await db()
+  .prepare(`SELECT SUM(status = 'open') AS open, SUM(status != 'open') AS done FROM (SELECT DISTINCT target_type, target_id, status FROM reports)`)
+  .first<{ open: number | null; done: number | null }>();
+const tag = (r: Reason) => (r === 'trick' || r === 'rude' ? 'red' : r === 'spam' ? 'amber' : 'grey');
+const keep = (extra: Record<string, string>) => {
+  const q = new URLSearchParams({ ...(done && { tab: 'done' }), ...(typeFilter && { show: typeFilter }), ...extra });
+  return `/admin/reports${q.size ? `?${q}` : ''}`;
+};
+---
+<Base title="Reports">
+  <div class="wrap page">
+    <h1>Reports</h1>
+    <p class="sub">Hide anything that breaks the rules. Hidden items leave Browse and every dashboard.</p>
+    <div class="bar">
+      <nav class="segmented" aria-label="Report status">
+        <a href="/admin/reports" aria-current={!done ? 'page' : undefined}>Open {counts?.open ?? 0}</a>
+        <a href="/admin/reports?tab=done" aria-current={done ? 'page' : undefined}>Done {counts?.done ?? 0}</a>
+      </nav>
+      <form method="get" class="filter">
+        {done && <input type="hidden" name="tab" value="done" />}
+        <label for="show">Show</label>
+        <select id="show" name="show" class="select">
+          <option value="">Artefacts and comments</option>
+          <option value="artefact" selected={typeFilter === 'artefact'}>Artefacts</option>
+          <option value="comment" selected={typeFilter === 'comment'}>Comments</option>
+        </select>
+        <button class="btn outline sm">Show</button>
+      </form>
+    </div>
+
+    {rows.length === 0 ? (
+      <p class="card empty">{done ? 'Nothing here yet.' : 'No open reports. All clear.'}</p>
+    ) : (
+      <div class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col">Main reason</th>
+              <th scope="col" class="num">Reports</th>
+              <th scope="col">First report</th>
+              <th scope="col" class="num">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr>
+                <td>
+                  <div class="t">{r.title ?? 'Already removed'}</div>
+                  <div class="m">
+                    {r.target_type === 'artefact' ? 'Artefact' : `Comment on ${r.on_title ?? '…'}`} · by {r.owner ?? 'unknown'}
+                    {r.hidden === 1 && <> · <b>Hidden</b></>}
+                  </div>
+                </td>
+                <td><span class={`tag ${tag(r.reason)}`}>{REASONS[r.reason]}</span></td>
+                <td class="num">{r.n}</td>
+                <td class="muted">{ago(r.first)}</td>
+                <td class="num acts">
+                  {r.artefact_id && <a class="btn link sm" href={`/a/${r.artefact_id}${r.target_type === 'comment' ? `#c-${r.target_id}` : ''}`}>Look</a>}
+                  <form method="post" action={keep({})}>
+                    <input type="hidden" name="type" value={r.target_type} />
+                    <input type="hidden" name="id" value={r.target_id} />
+                    {done ? (
+                      r.hidden === 1 && <button class="btn outline sm" name="action" value="show">Show again</button>
+                    ) : (
+                      <>
+                        <button class="btn outline sm" name="action" value="dismiss">Dismiss</button>
+                        <button class="btn danger sm" name="action" value="hide">Hide</button>
+                      </>
+                    )}
+                  </form>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+    <p class="hint">Hidden by mistake? Find it under Done and press Show again.</p>
+  </div>
+</Base>
+<style>
+  h1 { font-size: 40px; letter-spacing: -0.03em; font-weight: 800; }
+  .sub { margin: 8px 0 0; font-size: 16px; color: var(--muted); }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 28px 0 16px; }
+  .segmented { display: inline-flex; background: var(--segment); border-radius: var(--r-control); padding: 3px; }
+  .segmented a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 14px; color: var(--muted); text-decoration: none; }
+  .segmented [aria-current] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: var(--shadow); }
+  .filter { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .filter .select { min-height: 44px; width: auto; font-size: 14px; }
+  .empty { padding: 32px; margin: 0; color: var(--muted); }
+  .table-wrap { padding: 0; overflow-x: auto; border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 900px; }
+  th { text-align: left; color: var(--muted); font-size: 13px; font-weight: 600; padding: 14px 12px; border-bottom: 1px solid var(--line); }
+  td { padding: 16px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th:first-child, td:first-child { padding-left: 20px; }
+  th:last-child, td:last-child { padding-right: 20px; }
+  .t { font-weight: 700; overflow-wrap: anywhere; }
+  .m { font-size: 13px; color: var(--muted-2); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  th.num { font-weight: 600; }
+  .acts { white-space: nowrap; font-weight: 400; }
+  .acts form { display: inline-flex; gap: 4px; margin-left: 4px; }
+  .acts .btn.link { color: var(--ink); }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 4px 10px; }
+  .tag.red { background: var(--danger-tint); color: var(--danger); }
+  .tag.amber { background: var(--warn-tint); color: var(--warn-ink); }
+  .tag.grey { background: var(--segment); color: var(--ink-2); }
+  .hint { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+</style>

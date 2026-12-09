@@ -30,6 +30,8 @@ export const LIVE = `a.hidden = 0 AND a.deleted_at IS NULL`;
 export const getArtefact = (id: string) =>
   db().prepare(`${SELECT} WHERE a.id = ?`).bind(id).first<Artefact>();
 
+export const isAdmin = (u: { role?: unknown } | null | undefined) => u?.role === 'admin';
+
 export const isGone = (a: Artefact | null) => !a || a.hidden === 1 || a.deleted_at !== null;
 
 /** 12 url-safe random characters (72 bits). */
@@ -60,6 +62,16 @@ export async function putFiles(id: string, format: Format, content: string, titl
   else await env.FILES.delete(`a/${id}/source.md`); // an edit may switch Markdown to HTML
 }
 
+/** Admin hide (§11): the sandbox refuses files marked hidden. R2 can't edit metadata in place, so re-put. */
+export async function setFileHidden(id: string, hidden: boolean) {
+  const obj = await env.FILES.get(pageKey(id));
+  if (!obj) return;
+  await env.FILES.put(pageKey(id), await obj.arrayBuffer(), {
+    httpMetadata: obj.httpMetadata,
+    customMetadata: hidden ? { hidden: '1' } : {},
+  });
+}
+
 export const deleteFiles = (id: string) => env.FILES.delete([pageKey(id), `a/${id}/source.md`]);
 
 export async function readSource(a: Artefact) {
@@ -67,11 +79,11 @@ export async function readSource(a: Artefact) {
   return obj ? obj.text() : null;
 }
 
-/** Ids from `ids` that this user has saved. */
-export async function savedIds(userId: string | undefined, ids: string[]): Promise<Set<string>> {
+/** Ids from `ids` that this user has saved (or voted for, with table 'votes'). */
+export async function savedIds(userId: string | undefined, ids: string[], table: 'saves' | 'votes' = 'saves'): Promise<Set<string>> {
   if (!userId || ids.length === 0) return new Set();
   const { results } = await db()
-    .prepare(`SELECT artefact_id FROM saves WHERE user_id = ? AND artefact_id IN (${ids.map(() => '?').join(',')})`)
+    .prepare(`SELECT artefact_id FROM ${table} WHERE user_id = ? AND artefact_id IN (${ids.map(() => '?').join(',')})`)
     .bind(userId, ...ids)
     .all<{ artefact_id: string }>();
   return new Set(results.map((r) => r.artefact_id));

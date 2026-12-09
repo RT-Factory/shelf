@@ -7,8 +7,8 @@ const here = Astro.url.pathname + Astro.url.search;
 const cls = `btn ${size === 'lg' ? 'lg' : 'sm'} ${saved ? 'selected' : size === 'lg' ? 'primary' : 'outline'}`;
 ---
 {user ? (
-  <form method="post" action={`/a/${id}/save`} class="save-form">
-    <input type="hidden" name="next" value={here} />
+  <form method="post" action={`/a/${id}/save`} id={`save-${id}`} data-swap class="swap-form">
+    <input type="hidden" name="next" value={`${here}#p-${id}`} />
     <input type="hidden" name="saved" value={saved ? '0' : '1'} />
     <button class={cls} aria-pressed={saved ? 'true' : 'false'} aria-label={saved ? `${title} is on your dashboard. Remove it` : `Add ${title} to your dashboard`}>
       {saved ? (
@@ -25,6 +25,3 @@ const cls = `btn ${size === 'lg' ? 'lg' : 'sm'} ${saved ? 'selected' : size === 
     Add to dashboard
   </a>
 )}
-<style>
-  .save-form { display: contents; }
-</style>

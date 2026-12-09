@@ -136,14 +136,15 @@ No extra table needed.
 | `POST /publish`, `POST /publish?edit=[id]` | Publish and edit. Plain form posts, work without JavaScript. |
 | `POST /a/[id]/save`, `POST /a/[id]/delete` | Save toggle (`saved=1|0`), maker delete. |
 | `POST /api/preview` | Markdown preview for Publish. Returns JSON, never an HTML page. |
-| `POST/DELETE /api/artefacts/[id]/vote` | Vote toggle. |
-| `POST /api/artefacts/[id]/comments`, `DELETE /api/comments/[id]` | Comments. |
-| `POST /api/reports` | Report. |
-| `POST /api/admin/[action]` | Hide, dismiss, show again. |
+| `POST /a/[id]/vote` | Vote toggle (`voted=1|0`). Vote and save swap in place with a little JS. |
+| `POST /a/[id]` | Comment, reply (`replyTo`), delete own comment (`action=delete-comment`). |
+| `/report?type=artefact|comment&id=` | Report page, shaped like the dialog design. |
+| `/admin/reports`, `POST` same page | Admin: Hide, Dismiss, Show again. Logged in `admin_log`. |
 
 Sandbox Worker: `GET /<id>/<updated_at>` → reads `a/<id>/page.html`, sends HTML with the CSP from
 `docs/business-rules.md` §5. The `updated_at` part busts caches after an edit.
 It sends no cookies and sets `Cache-Control: public, max-age=31536000, immutable`.
+Files hidden by an admin carry R2 metadata `hidden=1` and get a 404.
 It also sends `frame-ancestors <main site>` and refuses top-level visits (`Sec-Fetch-Dest: document`).
 `GET /_preview` is the Publish preview: the main site posts the unsaved code to it.
 `GET /_test` is the page the Playwright safety test frames.
@@ -189,12 +190,12 @@ on the main site embeds the sandbox frame and the frame **cannot** read `parent.
 
 ## Phase 2 — community
 
-- [ ] Votes (toggle, not on own work, count kept in step).
-- [ ] Comments with one level of replies, delete own, daily limit, "Maker" tag.
-- [ ] Report dialog for artefacts and comments; one report per user per item.
-- [ ] Auto-hide at 5 reporters.
-- [ ] Admin reports page: Hide, Dismiss, Show again; admin log.
-- [ ] Hidden items leave Browse, profile and search; dashboards show removed tile.
+- [x] Votes (toggle, not on own work, count kept in step).
+- [x] Comments with one level of replies, delete own, daily limit, "Maker" tag.
+- [x] Report dialog for artefacts and comments; one report per user per item.
+- [x] Auto-hide at 5 reporters.
+- [x] Admin reports page: Hide, Dismiss, Show again; admin log.
+- [x] Hidden items leave Browse, profile and search; dashboards show removed tile.
 
 **Check:** vote twice → count goes up once; 31st comment in 24 hours refused; 5 reporters →
 hidden; admin Show again → back in Browse.

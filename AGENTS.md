@@ -32,7 +32,8 @@ Read this file for every task. Open a document when its subject is in scope.
   https://shelf-usercontent.shelf-site.workers.dev (sandbox).
 - 2026-12-09: Phase 1 built, tested locally and deployed. Live sign-in: GitHub only (Google and
   email not set up yet). Migration 0002 applied to the live database.
-- Next step: Phase 2 in `docs/implementation-plan.md`.
+- 2026-12-09: Phase 2 built and tested locally. Not deployed yet (deploy sandbox first, then main).
+- Next step: deploy Phase 2, then Phase 3 in `docs/implementation-plan.md`.
 
 Update this list when a phase starts or ends.
 
@@ -107,6 +108,8 @@ Notes:
 - `astro dev` runs in the background when it detects a coding agent. Stop it with
   `npx astro dev stop`. Playwright uses `astro dev --ignore-lock` to keep it in the foreground.
 - No Astro sessions and no Images binding (`astro.config.mjs`). Sign-in sessions go in D1.
+- Make someone admin: `npx wrangler d1 execute shelf-db --remote --command "UPDATE users SET role='admin' WHERE email='…'"`.
+  The role shows after their next sign-in (session cookie cache is 5 minutes).
 - `migrations/0002_auth.sql` replaced the stand-in `users` table with Better Auth's tables.
 - Forms post to Astro pages and work without JavaScript. Astro's origin check blocks cross-site posts.
 - The Publish preview runs on the sandbox (`/_preview`) via `postMessage`; the main site never
