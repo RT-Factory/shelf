@@ -32,8 +32,8 @@ Read this file for every task. Open a document when its subject is in scope.
   https://shelf-usercontent.shelf-site.workers.dev (sandbox).
 - 2026-12-09: Phase 1 built, tested locally and deployed. Live sign-in: GitHub only (Google and
   email not set up yet). Migration 0002 applied to the live database.
-- 2026-12-09: Phase 2 built and tested locally. Not deployed yet (deploy sandbox first, then main).
-- Next step: deploy Phase 2, then Phase 3 in `docs/implementation-plan.md`.
+- 2026-12-09: Phase 2 built, tested locally and deployed.
+- Next step: Phase 3 in `docs/implementation-plan.md`.
 
 Update this list when a phase starts or ends.
 
