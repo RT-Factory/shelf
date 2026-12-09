@@ -2,6 +2,8 @@
   "$schema": "../node_modules/wrangler/config-schema.json",
   "name": "shelf-usercontent",
   "main": "index.ts",
+  // Shelf Cloudflare account (AGENTS.md rule 8). Wrangler refuses to deploy anywhere else.
+  "account_id": "2e1e20aea7bac7d9fdbfd29a0d52cc9d",
   "compatibility_date": "2026-12-09",
   "observability": { "enabled": true },
   // Same bucket as the main site. Read only in code. No D1, no cookies, no login (AGENTS.md rule 2).

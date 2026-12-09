@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "shelf",
+  // Shelf Cloudflare account (AGENTS.md rule 8). Wrangler refuses to deploy anywhere else.
+  "account_id": "2e1e20aea7bac7d9fdbfd29a0d52cc9d",
   "compatibility_date": "2026-12-09",
   "upload_source_maps": true,
   "observability": { "enabled": true },
@@ -8,8 +10,7 @@
     {
       "binding": "DB",
       "database_name": "shelf-db",
-      // ponytail: placeholder until `wrangler d1 create shelf-db` runs on the Shelf account. Local dev ignores it.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "3b9fd4e4-a373-4eff-8da8-b2d5ea0a5c63",
       "migrations_dir": "migrations"
     }
   ],
