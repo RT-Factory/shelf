@@ -1,0 +1,30 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-09T10:00:00Z"},"title":"Artefact sharing — screen designs","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1440,"h":1960,"title":"Web · Browse","expand":"fill"},
+"Web-Artefact.dc.html":{"x":1520,"y":0,"w":1440,"h":1900,"title":"Web · Artefact","expand":"fill"},
+"Web-Publish.dc.html":{"x":3040,"y":0,"w":1440,"h":1300,"title":"Web · Publish","expand":"fill"},
+"Web-Dashboard.dc.html":{"x":0,"y":2100,"w":1440,"h":1300,"title":"Web · Dashboard","expand":"fill"},
+"Web-SignIn.dc.html":{"x":1520,"y":2100,"w":1440,"h":900,"title":"Web · Sign in","expand":"fill"},
+"Web-Profile.dc.html":{"x":3040,"y":2100,"w":1440,"h":1200,"title":"Web · Maker profile","expand":"fill"},
+"Web-Report.dc.html":{"x":0,"y":3520,"w":1440,"h":900,"title":"Web · Report dialog","expand":"fill"},
+"Web-Admin.dc.html":{"x":1520,"y":3520,"w":1440,"h":1000,"title":"Web · Admin","expand":"fill"},
+"Web-States.dc.html":{"x":3040,"y":3520,"w":1440,"h":1100,"title":"Web · Empty and error states","expand":"fill"},
+"Web-Browse-Dark.dc.html":{"x":0,"y":4740,"w":1440,"h":1960,"title":"Web · Browse (dark)","expand":"fill"},
+"App-Browse.dc.html":{"x":4700,"y":0,"w":390,"h":844,"title":"App · Browse"},
+"App-Artefact.dc.html":{"x":5170,"y":0,"w":390,"h":844,"title":"App · Artefact"},
+"App-Run.dc.html":{"x":5640,"y":0,"w":390,"h":844,"title":"App · Using an artefact"},
+"App-Comments.dc.html":{"x":6110,"y":0,"w":390,"h":844,"title":"App · Comments"},
+"App-Report.dc.html":{"x":6580,"y":0,"w":390,"h":844,"title":"App · Report sheet"},
+"App-Publish.dc.html":{"x":4700,"y":964,"w":390,"h":844,"title":"App · Publish"},
+"App-Dashboard.dc.html":{"x":5170,"y":964,"w":390,"h":844,"title":"App · Dashboard"},
+"App-SignIn.dc.html":{"x":5640,"y":964,"w":390,"h":844,"title":"App · Sign in"},
+"App-Profile.dc.html":{"x":6110,"y":964,"w":390,"h":844,"title":"App · Profile"},
+"App-Browse-Dark.dc.html":{"x":6580,"y":964,"w":390,"h":844,"title":"App · Browse (dark)"}
+},
+"order":["Main.dc.html","Web-Artefact.dc.html","Web-Publish.dc.html","Web-Dashboard.dc.html","Web-SignIn.dc.html","Web-Profile.dc.html","Web-Report.dc.html","Web-Admin.dc.html","Web-States.dc.html","Web-Browse-Dark.dc.html","App-Browse.dc.html","App-Artefact.dc.html","App-Run.dc.html","App-Comments.dc.html","App-Report.dc.html","App-Publish.dc.html","App-Dashboard.dc.html","App-SignIn.dc.html","App-Profile.dc.html","App-Browse-Dark.dc.html"],
+"notes":{
+"webTitle":{"x":0,"y":-320,"text":"Website","kind":"title1","maxW":4480},
+"appTitle":{"x":4700,"y":-320,"text":"Android and iOS app","kind":"title1","maxW":2270},
+"about":{"x":4700,"y":1960,"w":420,"text":"Working name \"Shelf\" is a placeholder. All artefacts, makers and numbers are made-up samples. Direction: gallery wall. Every preview sits on the same white mat at 4:3, with a museum-style label and a number.","fill":"gray"}
+},
+"designSystems":[]}

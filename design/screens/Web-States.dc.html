@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shelf — Empty and error states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEEEA}
+a{color:#1D4A3B}a:hover{color:#123328}
+.btn{transition:background .15s,transform .1s}.btn:active{transform:translateY(1px)}
+.primary:hover{background:#163A2E}.ghost:hover{background:#E1E5E0}
+:focus-visible{outline:2px solid #1D4A3B;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100%; background: #ECEEEA; color: #161917; font-family: 'Schibsted Grotesk', system-ui, sans-serif">
+  <main style="max-width: 1280px; margin: 0 auto; padding: 56px 32px 80px">
+    <h1 style="margin: 0 0 32px; font-size: 40px; letter-spacing: -0.03em; font-weight: 800">Empty and error states</h1>
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 32px">
+
+      <section aria-labelledby="s1" style="background: #FFFFFF; border-radius: 8px; padding: 32px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 1px 2px rgba(22,25,23,.08)">
+        <div aria-hidden="true" style="display: flex; gap: 12px"><span style="width: 96px; aspect-ratio: 4 / 3; border: 2px dashed #B9BFB8; border-radius: 4px"></span><span style="width: 96px; aspect-ratio: 4 / 3; border: 2px dashed #D3D7D2; border-radius: 4px"></span></div>
+        <h2 id="s1" style="margin: 0; font-size: 24px; letter-spacing: -0.02em; font-weight: 800">Your dashboard is empty</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #2E3330">Find something you like and press Add to dashboard. It will wait here for you.</p>
+        <a href="Main.dc.html" class="btn primary" style="align-self: flex-start; display: inline-flex; align-items: center; height: 48px; padding: 0 20px; border-radius: 10px; background: #1D4A3B; color: #FFFFFF; font-weight: 700; text-decoration: none">Browse artefacts</a>
+      </section>
+
+      <section aria-labelledby="s2" style="background: #FFFFFF; border-radius: 8px; padding: 32px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 1px 2px rgba(22,25,23,.08)">
+        <div aria-hidden="true" style="width: 96px; aspect-ratio: 4 / 3; border-radius: 4px; background: #E3E6E2; display: grid; place-items: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#6B716D" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M6 6l12 12"></path></svg></div>
+        <h2 id="s2" style="margin: 0; font-size: 24px; letter-spacing: -0.02em; font-weight: 800">This artefact is gone</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #2E3330">Its maker removed it, or it broke our rules. The link no longer works.</p>
+        <a href="Main.dc.html" class="btn ghost" style="align-self: flex-start; display: inline-flex; align-items: center; height: 48px; padding: 0 20px; border-radius: 10px; border: 1px solid #C9CEC8; color: #161917; font-weight: 700; text-decoration: none">See other artefacts</a>
+      </section>
+
+      <section aria-labelledby="s3" style="background: #FFFFFF; border-radius: 8px; padding: 32px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 2px rgba(22,25,23,.08)">
+        <h2 id="s3" style="margin: 0 0 6px; font-size: 24px; letter-spacing: -0.02em; font-weight: 800">Publish: file too big</h2>
+        <label for="up" style="font-size: 15px; font-weight: 700">Your file</label>
+        <div id="up" style="border: 2px solid #8A2A1B; border-radius: 10px; padding: 14px 16px; display: flex; justify-content: space-between; gap: 12px; font-size: 15px; background: #FDF6F4"><span style="font-weight: 600">space-game.html</span><span style="font-variant-numeric: tabular-nums; color: #7A2416; font-weight: 700">3.4 MB</span></div>
+        <p role="alert" style="margin: 0; display: flex; gap: 8px; font-size: 14px; line-height: 1.5; color: #7A2416"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex: none; margin-top: 1px" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5v.5"></path></svg>Files can be up to 1 MB. Big pictures inside the code are often the cause. Ask your AI to make them smaller, then try again.</p>
+        <button class="btn ghost" style="align-self: flex-start; margin-top: 6px; height: 48px; padding: 0 20px; border: 1px solid #C9CEC8; border-radius: 10px; background: #FFFFFF; font: inherit; font-weight: 700; color: #161917">Choose another file</button>
+      </section>
+
+      <section aria-labelledby="s4" style="background: #FFFFFF; border-radius: 8px; padding: 32px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 1px 2px rgba(22,25,23,.08)">
+        <h2 id="s4" style="margin: 0; font-size: 24px; letter-spacing: -0.02em; font-weight: 800">No results for “weather radar”</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #2E3330">Try fewer words, or clear the filters. Or make it yourself with your AI and share it here.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button class="btn ghost" style="height: 48px; padding: 0 20px; border: 1px solid #C9CEC8; border-radius: 10px; background: #FFFFFF; font: inherit; font-weight: 700; color: #161917">Clear filters</button>
+          <a href="Web-Publish.dc.html" class="btn primary" style="display: inline-flex; align-items: center; height: 48px; padding: 0 20px; border-radius: 10px; background: #1D4A3B; color: #FFFFFF; font-weight: 700; text-decoration: none">Publish one</a>
+        </div>
+      </section>
+
+      <section aria-labelledby="s5" style="background: #FFFFFF; border-radius: 8px; padding: 32px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 1px 2px rgba(22,25,23,.08)">
+        <h2 id="s5" style="margin: 0; font-size: 24px; letter-spacing: -0.02em; font-weight: 800">You’ve published 5 today</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #2E3330">That’s the daily limit. It keeps Shelf free of spam. You can publish again tomorrow at 00:00 your time.</p>
+        <a href="Web-Dashboard.dc.html" style="font-weight: 700; font-size: 15px; min-height: 44px; display: inline-flex; align-items: center">Go to my dashboard</a>
+      </section>
+
+      <section aria-labelledby="s6" style="background: #FFFFFF; border-radius: 8px; padding: 32px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 1px 2px rgba(22,25,23,.08)">
+        <div aria-hidden="true" style="aspect-ratio: 16 / 7; border-radius: 4px; background: #F4F5F3; border: 1px solid #E1E4E0; display: grid; place-items: center; font-size: 14px; color: #3F4541; font-weight: 600">This artefact stopped working</div>
+        <h2 id="s6" style="margin: 0; font-size: 24px; letter-spacing: -0.02em; font-weight: 800">Artefact crashed</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #2E3330">Something inside it went wrong. Your account is safe. Try again, or tell the maker.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button class="btn primary" style="height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: #1D4A3B; font: inherit; font-weight: 700; color: #FFFFFF">Reload it</button>
+          <a href="Web-Report.dc.html" class="btn ghost" style="display: inline-flex; align-items: center; height: 48px; padding: 0 20px; border-radius: 10px; border: 1px solid #C9CEC8; color: #161917; font-weight: 700; text-decoration: none">Tell the maker</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shelf app — Report</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; background: #ECEEEA; color: #161917; font-family: 'Schibsted Grotesk', system-ui, sans-serif; overflow: hidden">
+  <div aria-hidden="true" style="padding: 76px 20px 0; display: flex; flex-direction: column; gap: 16px">
+    <div style="background: #FFFFFF; padding: 12px; border-radius: 4px"><div style="aspect-ratio: 4 / 3; background: #FFF1EA; border-radius: 2px"></div></div>
+    <div style="height: 30px; width: 50%; background: #D3D7D2; border-radius: 6px"></div>
+  </div>
+  <div style="position: absolute; inset: 0; background: rgba(22,25,23,.5)"></div>
+  <section role="dialog" aria-modal="true" aria-labelledby="rh" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-radius: 20px 20px 0 0; padding: 10px 20px 28px; display: flex; flex-direction: column; gap: 12px">
+    <span aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #C9CEC8"></span>
+    <h1 id="rh" style="margin: 6px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em">Report “Tip Split”</h1>
+    <p style="margin: 0; font-size: 14px; color: #3F4541">What is wrong with it? The maker won’t see who sent this.</p>
+    <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column">
+      <legend style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Reason</legend>
+      <sc-for list="{{reasons}}" as="r" hint-placeholder-count="6">
+        <label style="display: flex; align-items: center; gap: 14px; min-height: 52px; border-bottom: 1px solid #EEF0ED; font-size: 16px"><input type="radio" name="rr" checked="{{r.on}}" style="accent-color: #1D4A3B; width: 22px; height: 22px; margin: 0; flex: none">{{r.label}}</label>
+      </sc-for>
+    </fieldset>
+    <button style="margin-top: 8px; height: 52px; border: 0; border-radius: 12px; background: #8A2A1B; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 700">Send report</button>
+    <a href="App-Artefact.dc.html" style="display: grid; place-items: center; height: 48px; font-size: 16px; font-weight: 600; color: #161917; text-decoration: none">Cancel</a>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const list = ['Spam or ads', 'Tries to trick people', 'Rude, hateful or harmful', 'Copied from someone else', 'It doesn’t work', 'Something else'];
+    return { reasons: list.map((label, i) => ({ label, on: i === 1 })) };
+  }
+}
+</script>
+</body>
+</html>

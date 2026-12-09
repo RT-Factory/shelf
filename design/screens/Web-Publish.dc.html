@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shelf — Publish</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEEEA}
+a{color:#1D4A3B}a:hover{color:#123328}
+.btn{transition:background .15s,transform .1s}.btn:active{transform:translateY(1px)}
+.ghost:hover{background:#E1E5E0}.primary:hover{background:#163A2E}
+:focus-visible{outline:2px solid #1D4A3B;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100%; background: #ECEEEA; color: #161917; font-family: 'Schibsted Grotesk', system-ui, sans-serif">
+  <header style="border-bottom: 1px solid #D3D7D2">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 16px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #161917; font-weight: 800; font-size: 22px; letter-spacing: -0.02em"><span style="width: 22px; height: 22px; border: 2.5px solid #161917; border-radius: 3px; box-sizing: border-box; display: inline-block; box-shadow: inset 0 -7px 0 #1D4A3B"></span>Shelf</a>
+      <nav aria-label="Main" style="display: flex; gap: 4px; flex: 1">
+        <a href="Main.dc.html" style="padding: 10px 14px; border-radius: 8px; font-weight: 500; font-size: 15px; color: #3F4541; text-decoration: none">Browse</a>
+        <a href="Web-Dashboard.dc.html" style="padding: 10px 14px; border-radius: 8px; font-weight: 500; font-size: 15px; color: #3F4541; text-decoration: none">My dashboard</a>
+      </nav>
+      <a href="Web-Profile.dc.html" aria-label="Your profile" style="width: 40px; height: 40px; border-radius: 50%; background: #C6D6CD; color: #1D4A3B; display: grid; place-items: center; font-weight: 700; text-decoration: none">SM</a>
+    </div>
+  </header>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 48px 32px 80px">
+    <h1 style="margin: 0; font-size: 44px; letter-spacing: -0.03em; font-weight: 800">Publish an artefact</h1>
+    <p style="margin: 10px 0 0; font-size: 17px; color: #3F4541; max-width: 620px; line-height: 1.5">Copy the code from your AI chat and paste it here. HTML or Markdown, up to 1 MB.</p>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; padding-top: 36px">
+      <form style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+          <legend style="font-size: 15px; font-weight: 700; padding: 0 0 10px">Your code</legend>
+          <div role="tablist" aria-label="How to add code" style="display: inline-flex; align-self: flex-start; background: #DDE3DD; border-radius: 10px; padding: 3px">
+            <button type="button" role="tab" aria-selected="true" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: #FFFFFF; font: inherit; font-weight: 700; font-size: 14px; color: #161917; box-shadow: 0 1px 2px rgba(0,0,0,.08)">Paste</button>
+            <button type="button" role="tab" aria-selected="false" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-weight: 600; font-size: 14px; color: #3F4541">Upload a file</button>
+          </div>
+          <label for="code" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Code</label>
+          <textarea id="code" rows="12" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 1.6; border: 1px solid #C9CEC8; border-radius: 10px; padding: 14px 16px; background: #FFFFFF; color: #2E3330; resize: vertical">&lt;!doctype html&gt;
+&lt;html&gt;
+&lt;head&gt;&lt;title&gt;Tip Split&lt;/title&gt;
+&lt;style&gt; body { font-family: sans-serif; background: #fff1ea } &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;Tip Split&lt;/h1&gt;
+  &lt;label&gt;Bill &lt;input id="bill" value="64"&gt;&lt;/label&gt;
+  ...</textarea>
+          <div style="display: flex; justify-content: space-between; font-size: 13px; color: #3F4541"><span>Found: HTML page</span><span style="font-variant-numeric: tabular-nums">4.2 KB of 1 MB</span></div>
+        </fieldset>
+
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <label for="t" style="font-size: 15px; font-weight: 700">Title</label>
+          <input id="t" value="Tip Split" style="height: 48px; border: 1px solid #C9CEC8; border-radius: 10px; padding: 0 14px; font: inherit; font-size: 16px; background: #FFFFFF; color: #161917">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <label for="d" style="font-size: 15px; font-weight: 700">What does it do?</label>
+          <textarea id="d" rows="3" style="font: inherit; font-size: 15px; line-height: 1.5; border: 1px solid #C9CEC8; border-radius: 10px; padding: 12px 14px; background: #FFFFFF; color: #161917; resize: vertical">Split a restaurant bill with friends. Pick a tip, set how many people, and see what each person pays.</textarea>
+          <span style="font-size: 13px; color: #3F4541">One or two short sentences. 101 of 280 letters.</span>
+        </div>
+
+        <fieldset style="border: 0; margin: 0; padding: 0">
+          <legend style="font-size: 15px; font-weight: 700; padding-bottom: 10px">Made with</legend>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{ais}}" as="a" hint-placeholder-count="4">
+              <label style="{{a.style}}"><input type="radio" name="ai" checked="{{a.on}}" style="accent-color: #1D4A3B; width: 18px; height: 18px; margin: 0">{{a.label}}</label>
+            </sc-for>
+          </div>
+        </fieldset>
+
+        <div style="display: flex; flex-direction: column; gap: 8px; max-width: 320px">
+          <label for="k" style="font-size: 15px; font-weight: 700">Kind</label>
+          <select id="k" style="height: 48px; border: 1px solid #C9CEC8; border-radius: 10px; padding: 0 12px; font: inherit; font-size: 16px; background: #FFFFFF; color: #161917"><option>Tool</option><option>Game</option><option>Chart</option><option>Learning</option><option>Notes</option></select>
+        </div>
+
+        <label style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.5; color: #2E3330">
+          <input type="checkbox" checked style="accent-color: #1D4A3B; width: 20px; height: 20px; margin: 2px 0 0; flex: none">
+          <span>I made this, and it has no passwords, keys or private details in it. I agree to the <a href="#">rules</a>.</span>
+        </label>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 4px">
+          <a href="Web-Artefact.dc.html" class="btn primary" style="display: inline-flex; align-items: center; height: 52px; padding: 0 26px; border-radius: 10px; background: #1D4A3B; color: #FFFFFF; font-weight: 700; font-size: 16px; text-decoration: none">Publish to Shelf</a>
+          <a href="Main.dc.html" class="btn ghost" style="display: inline-flex; align-items: center; height: 52px; padding: 0 20px; border-radius: 10px; border: 1px solid #C9CEC8; color: #161917; font-weight: 600; font-size: 16px; text-decoration: none">Cancel</a>
+        </div>
+      </form>
+
+      <aside aria-label="Preview" style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 700">Preview</h2>
+        <div style="background: #FFFFFF; padding: 14px; border-radius: 4px; box-shadow: 0 1px 2px rgba(22,25,23,.08)">
+          <div style="aspect-ratio: 4 / 3; background: #FFF1EA; border-radius: 2px; box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+            <div style="font-size: 22px; font-weight: 800; color: #3B1A0E">Tip Split</div>
+            <div style="height: 34px; border: 1px solid #F0C3AE; border-radius: 8px; background: #FFFFFF"></div>
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><div style="height: 30px; border-radius: 8px; background: #FFFFFF"></div><div style="height: 30px; border-radius: 8px; background: #E4572E"></div><div style="height: 30px; border-radius: 8px; background: #FFFFFF"></div><div style="height: 30px; border-radius: 8px; background: #FFFFFF"></div></div>
+            <div style="margin-top: auto; background: #E4572E; color: #FFFFFF; border-radius: 10px; padding: 10px 14px; font-weight: 800; font-size: 20px; text-align: right">$18.40</div>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 3px; padding: 4px 2px 0">
+          <span style="font-weight: 700; font-size: 18px">Tip Split</span>
+          <span style="font-size: 14px; color: #3F4541">You · Made with Claude</span>
+          <span style="font-size: 13px; color: #555B57">Tool · Number given when published</span>
+        </div>
+        <div style="display: flex; gap: 12px; padding: 14px 16px; background: #F7EBD6; border: 1px solid #E2C48E; border-radius: 10px; font-size: 14px; line-height: 1.5; color: #4A3500">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex: none; margin-top: 1px" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5v.5"></path></svg>
+          <span>Artefacts that talk to an AI while running don’t work here yet. Calculators, games, charts and notes all work.</span>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const on = 'display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid #1D4A3B; border-radius: 10px; background: #DDE8E2; font-size: 15px; font-weight: 700; color: #1D4A3B';
+    const off = 'display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid #C9CEC8; border-radius: 10px; background: #FFFFFF; font-size: 15px; font-weight: 600; color: #161917';
+    return { ais: ['Claude', 'ChatGPT', 'Gemini', 'Other'].map((label, i) => ({ label, on: i === 0, style: i === 0 ? on : off })) };
+  }
+}
+</script>
+</body>
+</html>

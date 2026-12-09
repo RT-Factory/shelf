@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shelf app — Sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#1D4A3B}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #ECEEEA; color: #161917; font-family: 'Schibsted Grotesk', system-ui, sans-serif; display: flex; flex-direction: column; padding: 40px 24px 32px; gap: 12px; overflow: hidden">
+  <a href="App-Browse.dc.html" style="align-self: flex-end; display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: none">Not now</a>
+  <div aria-hidden="true" style="display: flex; gap: 10px; padding: 24px 0 8px">
+    <div style="flex: 1; background: #FFFFFF; padding: 8px; border-radius: 3px; box-shadow: 0 1px 2px rgba(22,25,23,.08)"><div style="aspect-ratio: 4 / 3; background: #FFF1EA; display: grid; place-items: center"><span style="width: 50%; height: 26%; border-radius: 3px; background: #E4572E"></span></div></div>
+    <div style="flex: 1; background: #FFFFFF; padding: 8px; border-radius: 3px; box-shadow: 0 1px 2px rgba(22,25,23,.08)"><div style="aspect-ratio: 4 / 3; background: #1B2259; display: grid; place-items: center"><span style="width: 18%; aspect-ratio: 1; border-radius: 50%; background: #FFD166"></span></div></div>
+    <div style="flex: 1; background: #FFFFFF; padding: 8px; border-radius: 3px; box-shadow: 0 1px 2px rgba(22,25,23,.08)"><div style="aspect-ratio: 4 / 3; background: #E6F4F1; display: flex; align-items: flex-end; gap: 3px; padding: 6px; box-sizing: border-box"><span style="flex: 1; height: 40%; background: #6CC1B5"></span><span style="flex: 1; height: 80%; background: #1F7A70"></span><span style="flex: 1; height: 55%; background: #6CC1B5"></span></div></div>
+  </div>
+  <h1 style="margin: 8px 0 0; font-size: 32px; line-height: 1.05; letter-spacing: -0.03em; font-weight: 800">Keep the tools you like in one place</h1>
+  <p style="margin: 0 0 12px; font-size: 16px; line-height: 1.5; color: #3F4541">Sign in to save artefacts, vote, comment and publish your own.</p>
+  <button style="height: 52px; border: 1px solid #C9CEC8; border-radius: 12px; background: #FFFFFF; font: inherit; font-size: 16px; font-weight: 700; color: #161917">Continue with Google</button>
+  <button style="height: 52px; border: 1px solid #C9CEC8; border-radius: 12px; background: #FFFFFF; font: inherit; font-size: 16px; font-weight: 700; color: #161917">Continue with GitHub</button>
+  <button style="height: 52px; border: 0; border-radius: 12px; background: #1D4A3B; font: inherit; font-size: 16px; font-weight: 700; color: #FFFFFF">Email me a sign-in link</button>
+  <p style="margin: auto 0 0; font-size: 13px; line-height: 1.5; color: #3F4541; text-align: center">No password needed. See the <a href="#">rules</a> and <a href="#">privacy policy</a>.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shelf — Browse, dark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#151816}
+a{color:#8FD0B2}a:hover{color:#B5E3CC}
+::selection{background:#8FD0B2;color:#0E2A20}
+.plate .mat{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+.plate:hover .mat{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.45)}
+.btn{transition:background .15s,transform .1s}.btn:active{transform:translateY(1px)}
+.ghost:hover{background:#262B27}.primary:hover{background:#A6DCC3}
+:focus-visible{outline:2px solid #8FD0B2;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100%; background: #151816; color: #ECEFEB; font-family: 'Schibsted Grotesk', system-ui, sans-serif">
+  <header style="border-bottom: 1px solid #2E3430">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 16px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #ECEFEB; font-weight: 800; font-size: 22px; letter-spacing: -0.02em"><span style="width: 22px; height: 22px; border: 2.5px solid #ECEFEB; border-radius: 3px; box-sizing: border-box; display: inline-block; box-shadow: inset 0 -7px 0 #8FD0B2"></span>Shelf</a>
+      <nav aria-label="Main" style="display: flex; gap: 4px">
+        <a href="Main.dc.html" aria-current="page" style="padding: 10px 14px; border-radius: 8px; font-weight: 600; font-size: 15px; color: #ECEFEB; text-decoration: none; background: #262B27">Browse</a>
+        <a href="Web-Dashboard.dc.html" style="padding: 10px 14px; border-radius: 8px; font-weight: 500; font-size: 15px; color: #A9B1AB; text-decoration: none">My dashboard</a>
+      </nav>
+      <div style="flex: 1 1 260px; min-width: 0">
+        <label for="qd" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search artefacts</label>
+        <div style="display: flex; align-items: center; gap: 8px; background: #1F2320; border: 1px solid #3A413C; border-radius: 10px; padding: 0 12px; height: 44px; max-width: 420px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A9B1AB" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+          <input id="qd" type="search" placeholder="Search tools, games, charts" style="border: 0; outline: 0; font: inherit; font-size: 15px; flex: 1; min-width: 0; background: transparent; color: #ECEFEB">
+        </div>
+      </div>
+      <a href="Web-Publish.dc.html" class="btn primary" style="display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 10px; background: #8FD0B2; color: #0E2A20; font-weight: 700; font-size: 15px; text-decoration: none">Publish</a>
+      <a href="Web-Profile.dc.html" aria-label="Your profile" style="width: 40px; height: 40px; border-radius: 50%; background: #2C5E4D; color: #DDF2E8; display: grid; place-items: center; font-weight: 700; text-decoration: none">SM</a>
+    </div>
+  </header>
+  <main style="max-width: 1280px; margin: 0 auto; padding: 56px 32px 80px">
+    <section style="padding-bottom: 40px; max-width: 720px">
+      <h1 style="margin: 0; font-size: 52px; line-height: 1.04; letter-spacing: -0.03em; font-weight: 800; text-wrap: balance">Small tools people made with AI. Use them. Keep the good ones.</h1>
+      <p style="margin: 18px 0 0; font-size: 18px; line-height: 1.5; color: #B8C0BA; max-width: 560px">Made with Claude, ChatGPT, Gemini and more. Every one runs right here. Add the ones you like to your dashboard.</p>
+    </section>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 0; border-top: 1px solid #2E3430; border-bottom: 1px solid #2E3430">
+      <div role="tablist" aria-label="Sort" style="display: inline-flex; background: #262B27; border-radius: 10px; padding: 3px">
+        <button role="tab" aria-selected="false" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-weight: 600; font-size: 14px; color: #B8C0BA">Newest</button>
+        <button role="tab" aria-selected="true" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: #3A413C; font: inherit; font-weight: 700; font-size: 14px; color: #ECEFEB">Top voted</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 400px">
+        <sc-for list="{{kinds}}" as="k" hint-placeholder-count="6"><button class="btn ghost" aria-pressed="{{k.on}}" style="{{k.style}}">{{k.label}}</button></sc-for>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 48px 32px; padding-top: 40px">
+      <sc-for list="{{items}}" as="item" hint-placeholder-count="9">
+        <article class="plate" style="display: flex; flex-direction: column">
+          <a href="Web-Artefact.dc.html" class="mat" aria-label="Open {{item.title}}" style="display: block; background: #23282A; padding: 14px; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.4)">
+            <div style="aspect-ratio: 4 / 3; border-radius: 2px; background: {{item.bg}}; box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+              <div style="font-size: 20px; font-weight: 800; color: {{item.ink}}">{{item.title}}</div>
+              <div style="height: 28px; border-radius: 8px; background: {{item.chip}}"></div>
+              <div style="height: 28px; border-radius: 8px; background: {{item.chip}}; width: 64%"></div>
+              <div style="margin-top: auto; height: 40px; border-radius: 10px; background: {{item.color}}"></div>
+            </div>
+          </a>
+          <div style="padding: 16px 2px 0; display: flex; flex-direction: column; gap: 3px">
+            <a href="Web-Artefact.dc.html" style="font-weight: 700; font-size: 18px; color: #ECEFEB; text-decoration: none">{{item.title}}</a>
+            <div style="font-size: 14px; color: #B8C0BA">{{item.maker}} · Made with {{item.ai}}</div>
+            <div style="font-size: 13px; color: #A9B1AB; font-variant-numeric: tabular-nums">{{item.kind}} · No. {{item.no}}</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; padding-top: 12px">
+            <button class="btn ghost" aria-label="Vote for {{item.title}}" style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid #3A413C; border-radius: 8px; background: transparent; color: #ECEFEB; font: inherit; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4l9 12H3z"></path></svg>{{item.votes}}</button>
+            <button class="btn ghost" style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid #3A413C; border-radius: 8px; background: transparent; color: #ECEFEB; font: inherit; font-size: 14px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add to dashboard</button>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const on = 'height: 40px; padding: 0 14px; border: 1px solid #ECEFEB; border-radius: 999px; background: #ECEFEB; color: #151816; font: inherit; font-size: 14px; font-weight: 700';
+    const off = 'height: 40px; padding: 0 14px; border: 1px solid #3A413C; border-radius: 999px; background: transparent; color: #ECEFEB; font: inherit; font-size: 14px; font-weight: 600';
+    const kinds = ['All', 'Tools', 'Games', 'Charts', 'Learning', 'Notes'].map((label, i) => ({ label, on: i === 0 ? 'true' : 'false', style: i === 0 ? on : off }));
+    const items = [
+      ['Tip Split', 'Ana K.', 'Claude', 'Tool', '0412', 214, '#FFF1EA', '#E4572E', '#3B1A0E', '#FFFFFF'],
+      ['Moon Maze', 'Ravi P.', 'ChatGPT', 'Game', '0398', 188, '#1B2259', '#FFD166', '#E5E9FF', '#2D3A8C'],
+      ['Rain This Week', 'Lena M.', 'Gemini', 'Chart', '0405', 132, '#E6F4F1', '#2A9D8F', '#0F3B36', '#FFFFFF'],
+      ['Morning Habits', 'Tom B.', 'Claude', 'Tool', '0421', 97, '#FDF0D5', '#F2A541', '#3D2A00', '#FFFFFF'],
+      ['Why Bread Rises', 'Sofia R.', 'Claude', 'Learning', '0377', 76, '#F6EBDD', '#8C5A3C', '#4A2E1F', '#FFFFFF'],
+      ['French Flashcards', 'Kenji O.', 'ChatGPT', 'Learning', '0430', 64, '#FBE4DC', '#C8553D', '#5A1E10', '#FFFFFF'],
+      ['Focus Timer', 'Maya S.', 'Gemini', 'Tool', '0388', 59, '#F1F7F2', '#3B7A57', '#1E4D33', '#FFFFFF'],
+      ['Colour Mixer', 'Joe D.', 'Claude', 'Tool', '0415', 41, '#FFFFFF', '#E76F51', '#264653', '#E9EEF0'],
+      ['Pocket Budget', 'Priya N.', 'Other AI', 'Chart', '0433', 23, '#EEF5F8', '#2F6690', '#1C3D54', '#FFFFFF']
+    ].map(([title, maker, ai, kind, no, votes, bg, color, ink, chip]) => ({ title, maker, ai, kind, no, votes, bg, color, ink, chip }));
+    return { kinds, items };
+  }
+}
+</script>
+</body>
+</html>

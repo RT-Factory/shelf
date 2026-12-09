@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shelf — Report</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEEEA}
+a{color:#1D4A3B}
+.btn{transition:background .15s,transform .1s}.btn:active{transform:translateY(1px)}
+.ghost:hover{background:#F3F5F2}.danger:hover{background:#7A2416}
+.opt:hover{background:#F5F6F4}
+:focus-visible{outline:2px solid #1D4A3B;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100%; position: relative; background: #ECEEEA; font-family: 'Schibsted Grotesk', system-ui, sans-serif; color: #161917; overflow: hidden">
+  <div aria-hidden="true" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px; display: flex; gap: 40px">
+    <div style="flex: 2; aspect-ratio: 4 / 3; background: #FFFFFF; border-radius: 4px"></div>
+    <div style="flex: 1; height: 360px; background: #FFFFFF; border-radius: 4px"></div>
+  </div>
+  <div style="position: absolute; inset: 0; background: rgba(22,25,23,.55); display: grid; place-items: center; padding: 32px">
+    <div role="dialog" aria-modal="true" aria-labelledby="rt" style="width: 100%; max-width: 520px; background: #FFFFFF; border-radius: 12px; padding: 32px; box-shadow: 0 24px 60px rgba(0,0,0,.3); display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px">
+        <h1 id="rt" style="margin: 0; font-size: 26px; letter-spacing: -0.02em; font-weight: 800">Report “Tip Split”</h1>
+        <button aria-label="Close" class="btn ghost" style="flex: none; width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#161917" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+        <legend style="font-size: 15px; color: #3F4541; padding-bottom: 8px">What is wrong with it?</legend>
+        <sc-for list="{{reasons}}" as="r" hint-placeholder-count="6">
+          <label class="opt" style="{{r.style}}"><input type="radio" name="reason" checked="{{r.on}}" style="accent-color: #1D4A3B; width: 18px; height: 18px; margin: 0; flex: none">{{r.label}}</label>
+        </sc-for>
+      </fieldset>
+      <label for="more" style="font-size: 15px; font-weight: 700">Tell us more <span style="font-weight: 400; color: #3F4541">(optional)</span></label>
+      <textarea id="more" rows="3" style="font: inherit; font-size: 15px; border: 1px solid #C9CEC8; border-radius: 10px; padding: 12px 14px; resize: vertical; color: #161917">It shows a fake login box after you press 15%.</textarea>
+      <p style="margin: 0; font-size: 14px; color: #3F4541">The maker won’t see who sent this.</p>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px">
+        <button class="btn ghost" style="height: 48px; padding: 0 18px; border: 1px solid #C9CEC8; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600; color: #161917">Cancel</button>
+        <button class="btn danger" style="height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: #8A2A1B; font: inherit; font-size: 15px; font-weight: 700; color: #FFFFFF">Send report</button>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const on = 'display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 1px solid #1D4A3B; border-radius: 10px; background: #F0F5F2; font-size: 15px; font-weight: 600';
+    const off = 'display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 1px solid #E1E4E0; border-radius: 10px; font-size: 15px';
+    const list = ['Spam or ads', 'Tries to trick people, like asking for passwords', 'Rude, hateful or harmful', 'Copied from someone else', 'It doesn’t work', 'Something else'];
+    return { reasons: list.map((label, i) => ({ label, on: i === 1, style: i === 1 ? on : off })) };
+  }
+}
+</script>
+</body>
+</html>

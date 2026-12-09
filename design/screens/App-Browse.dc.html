@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shelf app — Browse</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#1D4A3B}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #ECEEEA; color: #161917; font-family: 'Schibsted Grotesk', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <header style="padding: 20px 20px 8px; display: flex; align-items: center; gap: 12px">
+    <span style="display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 22px; letter-spacing: -0.02em; flex: 1"><span style="width: 20px; height: 20px; border: 2.5px solid #161917; border-radius: 3px; box-sizing: border-box; display: inline-block; box-shadow: inset 0 -6px 0 #1D4A3B"></span>Shelf</span>
+    <button aria-label="Search" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: #DDE3DD; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#161917" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg></button>
+  </header>
+  <div style="padding: 4px 20px 12px; display: flex; flex-direction: column; gap: 12px">
+    <div role="tablist" aria-label="Sort" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #DDE3DD; border-radius: 10px; padding: 3px">
+      <button role="tab" aria-selected="true" style="height: 40px; border: 0; border-radius: 8px; background: #FFFFFF; font: inherit; font-weight: 700; font-size: 14px; color: #161917; box-shadow: 0 1px 2px rgba(0,0,0,.08)">Newest</button>
+      <button role="tab" aria-selected="false" style="height: 40px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-weight: 600; font-size: 14px; color: #3F4541">Top voted</button>
+    </div>
+    <div style="display: flex; gap: 8px; overflow: hidden; margin-right: -20px">
+      <button aria-pressed="true" style="flex: none; height: 40px; padding: 0 14px; border: 1px solid #161917; border-radius: 999px; background: #161917; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 700">All</button>
+      <button aria-pressed="false" style="flex: none; height: 40px; padding: 0 14px; border: 1px solid #C9CEC8; border-radius: 999px; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #161917">Tools</button>
+      <button aria-pressed="false" style="flex: none; height: 40px; padding: 0 14px; border: 1px solid #C9CEC8; border-radius: 999px; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #161917">Games</button>
+      <button aria-pressed="false" style="flex: none; height: 40px; padding: 0 14px; border: 1px solid #C9CEC8; border-radius: 999px; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #161917">Charts</button>
+      <button aria-pressed="false" style="flex: none; height: 40px; padding: 0 14px; border: 1px solid #C9CEC8; border-radius: 999px; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #161917">Learning</button>
+    </div>
+  </div>
+  <main style="flex: 1; min-height: 0; overflow: hidden; padding: 8px 20px 0; display: flex; flex-direction: column; gap: 28px">
+    <article style="display: flex; flex-direction: column">
+      <a href="App-Artefact.dc.html" aria-label="Open Tip Split" style="display: block; background: #FFFFFF; padding: 12px; border-radius: 4px; box-shadow: 0 1px 2px rgba(22,25,23,.08)">
+        <div style="aspect-ratio: 4 / 3; background: #FFF1EA; border-radius: 2px; box-sizing: border-box; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+          <div style="background: #E4572E; color: #FFFFFF; border-radius: 8px; padding: 10px 12px; font-weight: 700; font-size: 20px">$18.40 each</div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; flex: 1">
+            <sc-for list="{{keys}}" as="key" hint-placeholder-count="12"><div style="background: #FFFFFF; border-radius: 6px; display: grid; place-items: center; font-weight: 600; font-size: 14px; color: #5B2A1A">{{key}}</div></sc-for>
+          </div>
+        </div>
+      </a>
+      <div style="display: flex; align-items: flex-start; gap: 12px; padding-top: 12px">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-weight: 700; font-size: 18px">Tip Split</span>
+          <span style="font-size: 14px; color: #3F4541">Ana K. · Made with Claude</span>
+          <span style="font-size: 13px; color: #555B57">Tool · No. 0412</span>
+        </div>
+        <button aria-label="Vote, 214 votes" aria-pressed="true" style="flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: #1D4A3B; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 700"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4l9 12H3z"></path></svg>214</button>
+        <button aria-label="Saved to dashboard" aria-pressed="true" style="flex: none; width: 44px; height: 44px; border: 1px solid #1D4A3B; border-radius: 10px; background: #DDE8E2; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D4A3B" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></button>
+      </div>
+    </article>
+    <article style="display: flex; flex-direction: column">
+      <a href="App-Artefact.dc.html" aria-label="Open Moon Maze" style="display: block; background: #FFFFFF; padding: 12px; border-radius: 4px; box-shadow: 0 1px 2px rgba(22,25,23,.08)">
+        <div style="aspect-ratio: 4 / 3; border-radius: 2px; overflow: hidden">
+          <svg viewBox="0 0 160 120" width="100%" height="100%" aria-hidden="true"><rect width="160" height="120" fill="#1B2259"></rect><g fill="none" stroke="#B9C4FF" stroke-width="3" stroke-linecap="square"><path d="M20 20h120v80H20zM40 20v60h40M60 40h60M100 40v40M120 60v40M40 100V80M80 60v20h20"></path></g><circle cx="30" cy="90" r="5" fill="#FFD166"></circle><circle cx="130" cy="30" r="9" fill="#F4F1DE"></circle></svg>
+        </div>
+      </a>
+    </article>
+  </main>
+  <nav aria-label="Main" style="flex: none; height: 80px; background: #FFFFFF; border-top: 1px solid #D3D7D2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+      <a href="{{t.href}}" aria-current="{{t.cur}}" style="{{t.style}}">
+        <span style="{{t.pill}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg></span>{{t.label}}
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = 0;
+    const defs = [
+      ['Browse', 'App-Browse.dc.html', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+      ['Dashboard', 'App-Dashboard.dc.html', 'M5 3h14v18l-7-4-7 4z'],
+      ['Publish', 'App-Publish.dc.html', 'M12 5v14M5 12h14'],
+      ['Profile', 'App-Profile.dc.html', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6']
+    ];
+    const tabs = defs.map(([label, href, icon], i) => ({
+      label, href, icon, cur: i === active ? 'page' : 'false',
+      style: 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; font-size: 12px; font-weight: ' + (i === active ? '700; color: #1D4A3B' : '600; color: #3F4541'),
+      pill: 'display: grid; place-items: center; width: 56px; height: 30px; border-radius: 999px; background: ' + (i === active ? '#DDE8E2' : 'transparent')
+    }));
+    return { tabs, keys: ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−'] };
+  }
+}
+</script>
+</body>
+</html>

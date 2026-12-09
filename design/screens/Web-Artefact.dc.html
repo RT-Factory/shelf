@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shelf — Tip Split</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEEEA}
+a{color:#1D4A3B}a:hover{color:#123328}
+.btn{transition:background .15s,transform .1s}.btn:active{transform:translateY(1px)}
+.ghost:hover{background:#E1E5E0}.primary:hover{background:#163A2E}
+:focus-visible{outline:2px solid #1D4A3B;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100%; background: #ECEEEA; color: #161917; font-family: 'Schibsted Grotesk', system-ui, sans-serif">
+  <header style="border-bottom: 1px solid #D3D7D2">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 16px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #161917; font-weight: 800; font-size: 22px; letter-spacing: -0.02em"><span style="width: 22px; height: 22px; border: 2.5px solid #161917; border-radius: 3px; box-sizing: border-box; display: inline-block; box-shadow: inset 0 -7px 0 #1D4A3B"></span>Shelf</a>
+      <nav aria-label="Main" style="display: flex; gap: 4px; flex: 1">
+        <a href="Main.dc.html" style="padding: 10px 14px; border-radius: 8px; font-weight: 500; font-size: 15px; color: #3F4541; text-decoration: none">Browse</a>
+        <a href="Web-Dashboard.dc.html" style="padding: 10px 14px; border-radius: 8px; font-weight: 500; font-size: 15px; color: #3F4541; text-decoration: none">My dashboard</a>
+      </nav>
+      <a href="Web-Publish.dc.html" class="btn primary" style="display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 10px; background: #1D4A3B; color: #FFFFFF; font-weight: 700; font-size: 15px; text-decoration: none">Publish</a>
+      <a href="Web-Profile.dc.html" aria-label="Your profile" style="width: 40px; height: 40px; border-radius: 50%; background: #C6D6CD; color: #1D4A3B; display: grid; place-items: center; font-weight: 700; text-decoration: none">SM</a>
+    </div>
+  </header>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 32px 32px 80px">
+    <a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; text-decoration: none; min-height: 44px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>All artefacts
+    </a>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; padding-top: 12px">
+      <section aria-label="Artefact" style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <div style="background: #FFFFFF; padding: 20px; border-radius: 4px; box-shadow: 0 1px 2px rgba(22,25,23,.08)">
+          <div style="aspect-ratio: 4 / 3; background: #FFF1EA; border-radius: 2px; display: grid; place-items: center">
+            <div style="width: min(420px, 80%); display: flex; flex-direction: column; gap: 14px; color: #3B1A0E">
+              <div style="font-size: 30px; font-weight: 800; letter-spacing: -0.02em">Tip Split</div>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Bill
+                <input value="$64.00" style="height: 48px; border: 1px solid #F0C3AE; border-radius: 10px; padding: 0 14px; font: inherit; font-size: 18px; background: #FFFFFF; color: #3B1A0E">
+              </label>
+              <div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Tip
+                <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+                  <button style="height: 44px; border: 1px solid #F0C3AE; border-radius: 10px; background: #FFFFFF; font: inherit; font-weight: 700; color: #3B1A0E">10%</button>
+                  <button style="height: 44px; border: 1px solid #E4572E; border-radius: 10px; background: #E4572E; font: inherit; font-weight: 700; color: #FFFFFF">15%</button>
+                  <button style="height: 44px; border: 1px solid #F0C3AE; border-radius: 10px; background: #FFFFFF; font: inherit; font-weight: 700; color: #3B1A0E">20%</button>
+                  <button style="height: 44px; border: 1px solid #F0C3AE; border-radius: 10px; background: #FFFFFF; font: inherit; font-weight: 700; color: #3B1A0E">25%</button>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 600">People
+                <div style="display: flex; align-items: center; gap: 12px"><button aria-label="Fewer people" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #F0C3AE; background: #FFFFFF; font: inherit; font-size: 20px; color: #3B1A0E">−</button><span style="font-size: 20px; font-weight: 800; min-width: 20px; text-align: center">4</span><button aria-label="More people" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #F0C3AE; background: #FFFFFF; font: inherit; font-size: 20px; color: #3B1A0E">+</button></div>
+              </div>
+              <div style="background: #E4572E; color: #FFFFFF; border-radius: 12px; padding: 16px 18px; display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600">Each person pays</span><span style="font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums">$18.40</span></div>
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 14px; color: #3F4541">
+          <span style="display: inline-flex; align-items: center; gap: 8px">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1D4A3B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+            Runs in a safe box. It can’t see your account or your files.
+          </span>
+          <span style="display: flex; gap: 8px">
+            <a href="App-Run.dc.html" class="btn ghost" style="display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 8px; font-weight: 600; color: #161917; text-decoration: none">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>Full screen</a>
+            <button class="btn ghost" style="display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-weight: 600; color: #161917">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"></path></svg>See the code</button>
+          </span>
+        </div>
+      </section>
+
+      <aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <div style="background: #FFFFFF; border-radius: 4px; padding: 24px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 1px 2px rgba(22,25,23,.08)">
+          <h1 style="margin: 0; font-size: 34px; line-height: 1.05; letter-spacing: -0.03em; font-weight: 800">Tip Split</h1>
+          <div style="font-size: 16px; color: #3F4541">by <a href="Web-Profile.dc.html" style="font-weight: 700">Ana K.</a></div>
+          <dl style="margin: 14px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 14px">
+            <dt style="color: #555B57">Made with</dt><dd style="margin: 0; font-weight: 600">Claude</dd>
+            <dt style="color: #555B57">Kind</dt><dd style="margin: 0; font-weight: 600">Tool · HTML</dd>
+            <dt style="color: #555B57">Added</dt><dd style="margin: 0; font-weight: 600">2 Dec 2026, updated 6 Dec</dd>
+            <dt style="color: #555B57">Number</dt><dd style="margin: 0; font-weight: 600; font-variant-numeric: tabular-nums">No. 0412</dd>
+          </dl>
+          <p style="margin: 14px 0 0; font-size: 15px; line-height: 1.55; color: #2E3330">Split a restaurant bill with friends. Pick a tip, set how many people, and see what each person pays.</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <button class="btn primary" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border: 0; border-radius: 10px; background: #1D4A3B; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 700">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add to dashboard</button>
+          <div style="display: flex; gap: 10px">
+            <button class="btn ghost" aria-pressed="true" aria-label="Remove your vote, 214 votes" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border: 1px solid #1D4A3B; border-radius: 10px; background: #DDE8E2; font: inherit; font-size: 15px; font-weight: 700; color: #1D4A3B; font-variant-numeric: tabular-nums">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4l9 12H3z"></path></svg>214 · Voted</button>
+            <button class="btn ghost" style="flex: 1; height: 48px; border: 1px solid #C9CEC8; border-radius: 10px; background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: #161917">Copy link</button>
+          </div>
+          <a href="Web-Report.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; font-weight: 600; color: #8A2A1B">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"></path></svg>Report this artefact</a>
+        </div>
+      </aside>
+    </div>
+
+    <section aria-labelledby="ch" style="max-width: 760px; padding-top: 56px">
+      <h2 id="ch" style="margin: 0 0 20px; font-size: 26px; letter-spacing: -0.02em; font-weight: 800">Comments <span style="color: #555B57; font-weight: 600">3</span></h2>
+      <form style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 24px; border-bottom: 1px solid #D3D7D2">
+        <label for="c" style="font-size: 14px; font-weight: 600">Add a comment</label>
+        <textarea id="c" rows="3" placeholder="Say what you liked, or what could be better" style="font: inherit; font-size: 15px; border: 1px solid #C9CEC8; border-radius: 10px; padding: 12px 14px; background: #FFFFFF; resize: vertical; color: #161917"></textarea>
+        <button class="btn primary" type="button" style="align-self: flex-end; height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: #1D4A3B; color: #FFFFFF; font: inherit; font-weight: 700">Post comment</button>
+      </form>
+      <sc-for list="{{comments}}" as="c" hint-placeholder-count="3">
+        <article style="display: flex; gap: 14px; padding: 20px 0; border-bottom: 1px solid #D3D7D2">
+          <span style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: {{c.bg}}; color: #161917; display: grid; place-items: center; font-weight: 700; font-size: 14px">{{c.ini}}</span>
+          <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+            <div style="font-size: 14px"><b>{{c.name}}</b> <span style="color: #555B57">· {{c.when}}</span></div>
+            <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #2E3330">{{c.text}}</p>
+            <div style="display: flex; gap: 16px; font-size: 13px"><button style="min-height: 36px; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: #3F4541">Reply</button><a href="Web-Report.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; color: #3F4541; font-weight: 600; text-decoration: none">Report</a></div>
+          </div>
+        </article>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      comments: [
+        { ini: 'RP', name: 'Ravi P.', when: '2 days ago', bg: '#D6DCF5', text: 'Used this at dinner last night. The big number at the bottom is easy to read across the table.' },
+        { ini: 'LM', name: 'Lena M.', when: '3 days ago', bg: '#CFEAE5', text: 'Could you add a way to round up to the nearest dollar?' },
+        { ini: 'AK', name: 'Ana K.', when: '3 days ago', bg: '#F6D5C8', text: 'Good idea, Lena. Adding a round-up switch this week.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

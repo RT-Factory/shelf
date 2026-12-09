@@ -1,0 +1,151 @@
+# Business rules
+
+Every rule the product follows. The server enforces each one; the browser may also check it to
+give faster feedback. When a rule changes, change it here and in code in the same commit.
+
+Numbers marked **(tunable)** live in one config file so they can change without a code hunt.
+
+## 1. Words we use
+
+| Word | Meaning |
+|---|---|
+| Artefact | One published thing: an HTML page or a Markdown document. |
+| Maker | The person who published it. |
+| Dashboard | A user's private page with **Saved** and **Published by me**. |
+| Save / Add to dashboard | Put someone's artefact on your dashboard. |
+| Hide | Admin action. Takes an artefact or comment off the site. Can be undone. |
+| Delete | Maker action. Removes their own artefact for good. |
+| Number | The artefact's public number, like "No. 0412". |
+
+## 2. Accounts
+
+- Anyone can browse and use artefacts **without an account**.
+- An account is needed to publish, vote, comment, report and save.
+- Sign-in methods: **Google, GitHub, email link**. No passwords.
+- Email links work for **15 minutes** and only once. **(tunable)**
+- One account per email. If someone signs in with Google and later with an email link for the
+  same verified email, it is the same account.
+- Display name comes from the sign-in provider. The user can change it.
+  Display name: 2–40 characters. **(tunable)**
+- Email addresses are **never shown** to other users.
+- A user can delete their account. Their artefacts and comments are deleted with it.
+  Votes they gave are removed. Saves on other people's dashboards then show "removed".
+- Roles: `user` and `admin`. Admins are set by hand in the database. There is no admin sign-up.
+
+## 3. Publishing
+
+- Only signed-in users can publish.
+- Allowed content: **HTML** or **Markdown**. Pasted, or uploaded as `.html`, `.htm` or `.md`.
+- Size: up to **1 MB** of text. **(tunable)**
+- The page detects the type: content starting with `<!doctype` or `<html`, or a `.html` file, is
+  HTML. Everything else is Markdown. The user can change it.
+- Required fields:
+  - Title: 3–60 characters. **(tunable)**
+  - What does it do: 10–280 characters. **(tunable)**
+  - Made with: Claude, ChatGPT, Gemini, or Other.
+  - Kind: Tool, Game, Chart, Learning, or Notes.
+  - Tick box: "I made this, and it has no passwords, keys or private details in it. I agree to
+    the rules."
+- A bot check (Cloudflare Turnstile) runs on publish.
+- **Daily limit: 5 publishes in any 24 hours** per user. **(tunable)** Edits do not count.
+  The limit message says when they can publish again.
+- On publish, the artefact gets the **next number**. Numbers start at 1, show as 4 digits
+  ("No. 0001"), are never reused, and never change.
+- The artefact is public straight away. There is no review before it goes live.
+
+## 4. Editing and deleting (makers)
+
+- Only the maker can edit or delete their artefact.
+- The maker can change: code, title, description, made with, kind.
+- An edit keeps the same number, link, votes, comments and saves. "Updated" date changes.
+- Everyone sees the newest version. There is no version history in version 1.
+- Saved copies on dashboards show "Updated 2 days ago" for **7 days** after an edit. **(tunable)**
+- Delete asks "Delete Tip Split? This can't be undone." Then:
+  - The file is removed from storage.
+  - The artefact page shows "This artefact is gone".
+  - Dashboards that saved it show a removed tile with a Remove button.
+  - Its votes, comments and reports are deleted.
+
+## 5. Running artefacts (safety)
+
+- Artefacts run **only** on the second domain, inside the locked frame. See `AGENTS.md` rule 1.
+- The frame allows scripts and forms. It does **not** allow: reading the main site, opening
+  pop-ups, or moving the main page.
+- The sandbox domain sends a strict Content Security Policy:
+  - Scripts, styles, images and fonts may load from `https:` and inline. (So artefacts can use
+    common libraries from a CDN.)
+  - `connect-src 'none'`: the artefact **cannot send or fetch data**. This blocks data theft
+    and artefacts that call an AI. It is the reason AI artefacts do not work in version 1.
+  - `form-action 'none'`: forms cannot send data anywhere. This blocks fake login forms.
+- Markdown is turned into HTML on the server, with all scripts removed, and served from the
+  sandbox domain the same way.
+- "Full screen" opens the artefact in a full-window frame on the main site. Still the same
+  locked frame. Never the sandbox URL directly as a top page.
+- "See the code" shows the source as plain text. It is never run on the main site.
+
+## 6. Browsing
+
+- **Newest:** newest first.
+- **Top voted:** most votes first; ties go to the newer one.
+- Filters: kind (All, Tools, Games, Charts, Learning, Notes) and made with (Any AI or one AI).
+- 24 artefacts per page, then "Show more". **(tunable)**
+- Hidden and deleted artefacts never appear anywhere.
+
+## 7. Votes
+
+- One vote per user per artefact. Pressing again removes the vote.
+- Makers cannot vote for their own artefact. The button is not shown on their own work.
+- Signed-out users who press Vote go to sign in, then come back.
+
+## 8. Saving (dashboard)
+
+- Any signed-in user can save any artefact that is not their own.
+- Pressing again removes it. The button reads "Add to dashboard" or "On your dashboard".
+- Saved artefacts always show their newest version.
+- Removed or hidden artefacts stay on the dashboard as a removed tile until the user removes it.
+- Dashboard sort: Last used (default), Recently added, A to Z.
+- "Last used" updates when the user opens the artefact.
+- No limit on saves in version 1.
+
+## 9. Comments
+
+- Signed-in users can comment. Plain text only, links are not clickable.
+- Length: 1–1,000 characters. **(tunable)**
+- One level of replies. A reply to a reply goes under the same top comment.
+- Users can delete their own comments. There is no editing in version 1.
+- Limit: **30 comments in any 24 hours** per user. **(tunable)**
+- Newest comments first. The maker's comments show "Maker" next to the name.
+
+## 10. Reports
+
+- Signed-in users can report an artefact or a comment.
+- Reasons: Spam or ads · Tries to trick people, like asking for passwords · Rude, hateful or
+  harmful · Copied from someone else · It doesn't work · Something else.
+- Optional note, up to 500 characters.
+- One report per user per item. A second report replaces the first.
+- The maker never sees who reported.
+- **Auto-hide:** when **5 different users** report the same item, it is hidden at once and waits
+  for an admin. **(tunable)**
+
+## 11. Admin
+
+- Admins see the Reports page: open reports grouped by item, with the main reason and count.
+- Actions:
+  - **Hide:** item leaves the site. The report moves to Done.
+  - **Dismiss:** item stays. The report moves to Done.
+  - **Show again:** undo a hide, from Done.
+- Hidden artefacts: page shows "This artefact is gone"; dashboards show a removed tile.
+- Every admin action is logged: who, what, when.
+- Banning users comes later. For now an admin can hide all of a user's artefacts by hand.
+
+## 12. Privacy
+
+- We store: display name, email, avatar URL, sign-in provider, and what users publish, vote,
+  save, comment and report.
+- Analytics: page views and key actions only, no personal data. (Tool chosen in Phase 3.)
+- Users can delete their account at any time (section 2).
+
+## 13. Things version 1 does not do
+
+Search, tags, forks, version history, React artefacts, artefacts that call an AI, private or
+unlisted artefacts, following makers, notifications, user bans, and the Android and iOS apps.

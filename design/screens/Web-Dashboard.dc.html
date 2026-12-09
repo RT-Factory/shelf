@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shelf — My dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEEEA}
+a{color:#1D4A3B}a:hover{color:#123328}
+.btn{transition:background .15s,transform .1s}.btn:active{transform:translateY(1px)}
+.ghost:hover{background:#E1E5E0}.primary:hover{background:#163A2E}
+.tile{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+.tile:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(22,25,23,.12)}
+:focus-visible{outline:2px solid #1D4A3B;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100%; background: #ECEEEA; color: #161917; font-family: 'Schibsted Grotesk', system-ui, sans-serif">
+  <div style="background: #1D4A3B; color: #FFFFFF">
+    <header>
+      <div style="max-width: 1280px; margin: 0 auto; padding: 16px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+        <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #FFFFFF; font-weight: 800; font-size: 22px; letter-spacing: -0.02em"><span style="width: 22px; height: 22px; border: 2.5px solid #FFFFFF; border-radius: 3px; box-sizing: border-box; display: inline-block; box-shadow: inset 0 -7px 0 #9BD1B8"></span>Shelf</a>
+        <nav aria-label="Main" style="display: flex; gap: 4px; flex: 1">
+          <a href="Main.dc.html" style="padding: 10px 14px; border-radius: 8px; font-weight: 500; font-size: 15px; color: #D5E6DD; text-decoration: none">Browse</a>
+          <a href="Web-Dashboard.dc.html" aria-current="page" style="padding: 10px 14px; border-radius: 8px; font-weight: 600; font-size: 15px; color: #FFFFFF; text-decoration: none; background: #2C5E4D">My dashboard</a>
+        </nav>
+        <a href="Web-Publish.dc.html" class="btn" style="display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 10px; background: #FFFFFF; color: #1D4A3B; font-weight: 700; font-size: 15px; text-decoration: none">Publish</a>
+        <a href="Web-Profile.dc.html" aria-label="Your profile" style="width: 40px; height: 40px; border-radius: 50%; background: #C6D6CD; color: #1D4A3B; display: grid; place-items: center; font-weight: 700; text-decoration: none">SM</a>
+      </div>
+    </header>
+    <div style="max-width: 1280px; margin: 0 auto; padding: 40px 32px 0">
+      <h1 style="margin: 0; font-size: 48px; letter-spacing: -0.03em; font-weight: 800">My dashboard</h1>
+      <p style="margin: 10px 0 0; font-size: 17px; color: #D5E6DD">6 saved, 2 published. Everything here is ready to use.</p>
+      <nav aria-label="Dashboard sections" style="display: flex; gap: 4px; padding-top: 28px">
+        <a href="#saved" aria-current="true" style="padding: 14px 18px; font-weight: 700; font-size: 15px; color: #FFFFFF; text-decoration: none; border-radius: 10px 10px 0 0; background: #ECEEEA; color: #1D4A3B">Saved <span style="font-weight: 600">6</span></a>
+        <a href="#mine" style="padding: 14px 18px; font-weight: 600; font-size: 15px; color: #D5E6DD; text-decoration: none">Published by me <span>2</span></a>
+      </nav>
+    </div>
+  </div>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 32px 32px 80px; display: flex; flex-direction: column; gap: 56px">
+    <section id="saved" aria-label="Saved" style="display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #3F4541">Sort
+          <select style="height: 40px; border: 1px solid #C9CEC8; border-radius: 8px; background: #FFFFFF; font: inherit; font-size: 14px; color: #161917; padding: 0 10px"><option>Last used</option><option>Recently added</option><option>A to Z</option></select>
+        </label>
+        <span style="font-size: 14px; color: #3F4541">Saved artefacts always show their newest version.</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 24px">
+        <sc-for list="{{saved}}" as="s" hint-placeholder-count="6">
+          <article class="tile" style="background: #FFFFFF; border-radius: 6px; padding: 12px; display: flex; gap: 14px; align-items: center; box-shadow: 0 1px 2px rgba(22,25,23,.08)">
+            <div style="flex: none; width: 112px; aspect-ratio: 4 / 3; border-radius: 3px; background: {{s.bg}}; display: grid; place-items: center">
+              <span style="width: 44%; height: 30%; border-radius: 4px; background: {{s.color}}"></span>
+            </div>
+            <div style="min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px">
+              <a href="Web-Artefact.dc.html" style="font-weight: 700; font-size: 16px; color: #161917; text-decoration: none">{{s.title}}</a>
+              <span style="font-size: 13px; color: #3F4541">{{s.maker}} · {{s.ai}}</span>
+              <sc-if value="{{s.updated}}" hint-placeholder-val="{{ false }}"><span style="align-self: flex-start; margin-top: 4px; font-size: 12px; font-weight: 700; color: #1D4A3B; background: #DDE8E2; border-radius: 999px; padding: 3px 9px">Updated 2 days ago</span></sc-if>
+              <sc-if value="{{s.plain}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; color: #555B57; margin-top: 4px">Used {{s.used}}</span></sc-if>
+            </div>
+            <a href="App-Run.dc.html" class="btn primary" aria-label="Open {{s.title}}" style="flex: none; display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 8px; background: #1D4A3B; color: #FFFFFF; font-weight: 700; font-size: 14px; text-decoration: none">Open</a>
+          </article>
+        </sc-for>
+        <article style="background: #F4F5F3; border: 1px dashed #B9BFB8; border-radius: 6px; padding: 12px; display: flex; gap: 14px; align-items: center">
+          <div style="flex: none; width: 112px; aspect-ratio: 4 / 3; border-radius: 3px; background: #E3E6E2; display: grid; place-items: center">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6B716D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M6 6l12 12"></path></svg>
+          </div>
+          <div style="min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-weight: 700; font-size: 16px; color: #3F4541">Star Map Quiz</span>
+            <span style="font-size: 13px; color: #3F4541">Its maker removed it. It can’t be opened.</span>
+          </div>
+          <button class="btn ghost" style="flex: none; height: 40px; padding: 0 12px; border: 1px solid #C9CEC8; border-radius: 8px; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #161917">Remove</button>
+        </article>
+      </div>
+    </section>
+
+    <section id="mine" aria-labelledby="mineh" style="display: flex; flex-direction: column; gap: 20px">
+      <h2 id="mineh" style="margin: 0; font-size: 28px; letter-spacing: -0.02em; font-weight: 800">Published by me</h2>
+      <div style="background: #FFFFFF; border-radius: 6px; box-shadow: 0 1px 2px rgba(22,25,23,.08); overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 720px">
+          <thead><tr style="text-align: left; color: #3F4541; font-size: 13px">
+            <th scope="col" style="padding: 14px 20px; font-weight: 600; border-bottom: 1px solid #E1E4E0">Artefact</th>
+            <th scope="col" style="padding: 14px 12px; font-weight: 600; border-bottom: 1px solid #E1E4E0; text-align: right">Votes</th>
+            <th scope="col" style="padding: 14px 12px; font-weight: 600; border-bottom: 1px solid #E1E4E0; text-align: right">Saved by</th>
+            <th scope="col" style="padding: 14px 12px; font-weight: 600; border-bottom: 1px solid #E1E4E0; text-align: right">Comments</th>
+            <th scope="col" style="padding: 14px 20px; font-weight: 600; border-bottom: 1px solid #E1E4E0; text-align: right">Actions</th>
+          </tr></thead>
+          <tbody>
+            <sc-for list="{{mine}}" as="m" hint-placeholder-count="2">
+              <tr>
+                <td style="padding: 16px 20px; border-bottom: 1px solid #EEF0ED"><a href="Web-Artefact.dc.html" style="font-weight: 700; color: #161917; text-decoration: none">{{m.title}}</a><div style="font-size: 13px; color: #555B57">No. {{m.no}} · {{m.status}}</div></td>
+                <td style="padding: 16px 12px; border-bottom: 1px solid #EEF0ED; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600">{{m.votes}}</td>
+                <td style="padding: 16px 12px; border-bottom: 1px solid #EEF0ED; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600">{{m.saves}}</td>
+                <td style="padding: 16px 12px; border-bottom: 1px solid #EEF0ED; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600">{{m.comments}}</td>
+                <td style="padding: 16px 20px; border-bottom: 1px solid #EEF0ED; text-align: right; white-space: nowrap">
+                  <a href="Web-Publish.dc.html" class="btn ghost" style="display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #C9CEC8; color: #161917; font-weight: 600; font-size: 14px; text-decoration: none">Edit</a>
+                  <button class="btn ghost" style="height: 40px; padding: 0 14px; margin-left: 6px; border: 1px solid #E3B6AD; border-radius: 8px; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #8A2A1B">Delete</button>
+                </td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const saved = [
+      ['Tip Split', 'Ana K.', 'Claude', '#FFF1EA', '#E4572E', true, ''],
+      ['Morning Habits', 'Tom B.', 'Claude', '#FDF0D5', '#F2A541', false, 'today'],
+      ['Rain This Week', 'Lena M.', 'Gemini', '#E6F4F1', '#2A9D8F', false, 'yesterday'],
+      ['Focus Timer', 'Maya S.', 'Gemini', '#F1F7F2', '#3B7A57', false, '3 days ago'],
+      ['Pocket Budget', 'Priya N.', 'Other AI', '#EEF5F8', '#2F6690', false, 'last week']
+    ].map(([title, maker, ai, bg, color, updated, used]) => ({ title, maker, ai, bg, color, updated, plain: !updated, used }));
+    const mine = [
+      { title: 'Packing List Maker', no: '0402', status: 'Public', votes: 38, saves: 12, comments: 4 },
+      { title: 'Times Table Race', no: '0427', status: 'Public', votes: 9, saves: 3, comments: 1 }
+    ];
+    return { saved, mine };
+  }
+}
+</script>
+</body>
+</html>
