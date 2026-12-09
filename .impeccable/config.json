@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/screens/Web-Dashboard.dc.html"
+        ],
+        "createdAt": "2026-12-09T09:23:21.159Z",
+        "reason": "agent triage: flagged wrappers hold padded table cells or centred text; no text touches an edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/screens/Web-Admin.dc.html"
+        ],
+        "createdAt": "2026-12-09T09:23:21.172Z",
+        "reason": "agent triage: flagged wrappers hold padded table cells or centred text; no text touches an edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/screens/Web-Artefact.dc.html"
+        ],
+        "createdAt": "2026-12-09T09:23:21.183Z",
+        "reason": "agent triage: flagged wrappers hold padded table cells or centred text; no text touches an edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/screens/App-Profile.dc.html"
+        ],
+        "createdAt": "2026-12-09T09:23:21.194Z",
+        "reason": "agent triage: flagged wrappers hold padded table cells or centred text; no text touches an edge"
+      }
+    ]
+  }
+}
