@@ -18,6 +18,8 @@
   "vars": {
     // `npm run dev` uses localhost for both instead (src/lib/site.ts).
     "SITE_URL": "https://shelf.shelf-site.workers.dev",
+    // Public Turnstile key (widget "Shelf"). The secret is a Wrangler secret. .dev.vars overrides both locally.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGncbZtnQopb85vx",
     "SANDBOX_ORIGIN": "https://shelf-usercontent.shelf-site.workers.dev"
   }
 }

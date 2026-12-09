@@ -79,7 +79,7 @@ Local values go in `.dev.vars` (never committed). Production: `npx wrangler secr
 | Name | Needed for | Without it |
 |---|---|---|
 | `BETTER_AUTH_SECRET` | Sign-in | Sign-in breaks. |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | Bot check on publish and email sign-in | Publishing is refused (fails closed). |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | Bot check on publish and email sign-in. Widget "Shelf", set 2026-12-09: site key in `wrangler.jsonc`, secret set in production. Add the real domain to the widget when it exists. | Publishing is refused (fails closed). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in | Button hidden. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | GitHub sign-in | Button hidden. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email links in production | Email form hidden. Dev shows the link on the page. |
