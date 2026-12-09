@@ -30,8 +30,9 @@ Read this file for every task. Open a document when its subject is in scope.
 - 2026-12-09: plan, designs and documents done.
 - 2026-12-09: Phase 0 done. Live: https://shelf.shelf-site.workers.dev (main) and
   https://shelf-usercontent.shelf-site.workers.dev (sandbox).
-- 2026-12-09: Phase 1 built and tested locally (`npm test`). Not deployed: needs the keys below.
-- Next step: add the keys, deploy Phase 1, then Phase 2.
+- 2026-12-09: Phase 1 built, tested locally and deployed. Live sign-in: GitHub only (Google and
+  email not set up yet). Migration 0002 applied to the live database.
+- Next step: Phase 2 in `docs/implementation-plan.md`.
 
 Update this list when a phase starts or ends.
 
@@ -97,7 +98,7 @@ OAuth callback URLs: `<site>/api/auth/callback/google` and `<site>/api/auth/call
 | `npm run test:unit` | Vitest only. |
 | `npm run test:live` | The same tests against the deployed Workers. Run after every deploy. |
 | `npm run build` | Types, `astro check`, build |
-| `npm run deploy` / `npm run deploy:sandbox` | Deploy. Run `npx wrangler whoami` first (rule 8). |
+| `npm run deploy` / `npm run deploy:sandbox` | Deploy. Run `npx wrangler whoami` first (rule 8). Deploy the sandbox first when both change. |
 
 Notes:
 - Shelf account: `2e1e20aea7bac7d9fdbfd29a0d52cc9d`, workers.dev subdomain `shelf-site`. Both
