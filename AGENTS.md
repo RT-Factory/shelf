@@ -33,7 +33,7 @@ Read this file for every task. Open a document when its subject is in scope.
 - 2026-12-09: Phase 1 built, tested locally and deployed. Live sign-in: GitHub only (Google and
   email not set up yet). Migration 0002 applied to the live database.
 - 2026-12-09: Phase 2 built, tested locally and deployed.
-- 2026-12-09: Phase 3 code done and tested locally, not deployed. Open: analytics token, manual
+- 2026-12-09: Phase 3 code done, tested and deployed. Open: analytics token, manual
   keyboard and screen reader pass, the name and domains, seeding artefacts.
 
 Update this list when a phase starts or ends.
