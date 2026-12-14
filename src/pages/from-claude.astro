@@ -1,0 +1,53 @@
+---
+import Prose from '../layouts/Prose.astro';
+---
+<Prose title="Made it with Claude? Share it here" description="Bring an artefact you made in Claude to Shelf in a few minutes. See what works here and what doesn’t yet.">
+  <p>
+    You made something in Claude and want more people to use it. Put it on Shelf. People can find it, vote for it,
+    comment on it and add it to their dashboard.
+  </p>
+  <p class="small muted">Shelf is not part of Anthropic or Claude.</p>
+
+  <h2>How to bring it over</h2>
+  <ol>
+    <li>Open your artefact in Claude.</li>
+    <li>Use <strong>Copy</strong> to copy its code, or <strong>Download</strong> to save it as a file.</li>
+    <li>Go to <a href="/publish">Publish</a>. Paste the code, or upload the <code>.html</code> or <code>.md</code> file.</li>
+    <li>Check the preview. If it works there, it works for everyone.</li>
+    <li>Add a title and a short line about what it does. Pick “Claude” under Made with. Publish.</li>
+  </ol>
+  <p>Only publish things you made yourself.</p>
+
+  <h2>What works here</h2>
+  <ul>
+    <li>Web pages (HTML), with their own styles and scripts.</li>
+    <li>Libraries loaded from the web, like Chart.js or Tailwind from a CDN.</li>
+    <li>Markdown documents. Scripts in them are removed.</li>
+    <li>Games, calculators, charts and tools that run fully in the page.</li>
+  </ul>
+
+  <h2>What doesn’t work here yet</h2>
+  <ul>
+    <li><strong>React artefacts</strong> (<code>.jsx</code> files). Ask Claude to “turn this into one HTML file”, then publish that.</li>
+    <li><strong>Artefacts that ask Claude or another AI</strong> while they run.</li>
+    <li><strong>Getting data from the web</strong>, like a live price or the weather.</li>
+    <li><strong>Remembering things</strong> between visits, or sharing data between people. Everything resets when the page reloads.</li>
+    <li><strong>Connected apps</strong>, like your email or calendar.</li>
+    <li><strong>Camera, microphone and location.</strong></li>
+    <li><strong>Saving files</strong> to your device, copying to the clipboard, opening new tabs and full screen inside the artefact.</li>
+    <li><strong>More than one file.</strong> Put everything into one HTML file, up to 1 MB.</li>
+    <li><strong>SVG, Mermaid and other code files</strong> on their own. Put them inside an HTML page first.</li>
+  </ul>
+  <p>
+    These limits keep everyone safe. Read <a href="/safety">how it stays safe</a>.
+  </p>
+
+  <h2>Other differences</h2>
+  <ul>
+    <li>Everything on Shelf is public from the moment you publish. There are no private or unlisted artefacts.</li>
+    <li>When you edit, the old version is replaced. There is no version history.</li>
+    <li>You can publish up to 5 artefacts a day.</li>
+  </ul>
+
+  <p><a class="btn primary" href="/publish">Publish your artefact</a></p>
+</Prose>

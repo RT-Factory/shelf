@@ -21,7 +21,7 @@ async function check(page: Page, path: string) {
 }
 
 test('signed-out pages', async ({ page }) => {
-  for (const p of ['/', '/signin', '/rules', '/privacy', '/safety', '/no-such-page']) await check(page, p);
+  for (const p of ['/', '/signin', '/rules', '/privacy', '/safety', '/from-claude', '/no-such-page']) await check(page, p);
 });
 
 test('signed-in pages', async ({ page }) => {
