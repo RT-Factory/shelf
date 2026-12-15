@@ -12,7 +12,7 @@ import Prose from '../layouts/Prose.astro';
   <ol>
     <li>Open your artefact in Claude.</li>
     <li>Use <strong>Copy</strong> to copy its code, or <strong>Download</strong> to save it as a file.</li>
-    <li>Go to <a href="/publish">Publish</a>. Paste the code, or upload the file (<code>.html</code>, <code>.md</code>, <code>.svg</code> or <code>.mmd</code>).</li>
+    <li>Go to <a href="/publish">Publish</a>. Paste the code, or upload the file (<code>.html</code>, <code>.md</code>, <code>.svg</code>, <code>.mmd</code> or <code>.jsx</code>).</li>
     <li>Check the preview. If it works there, it works for everyone.</li>
     <li>Add a title and a short line about what it does. Pick “Claude” under Made with. Publish.</li>
   </ol>
@@ -24,6 +24,7 @@ import Prose from '../layouts/Prose.astro';
     <li>Libraries loaded from the web, like Chart.js or Tailwind from a CDN.</li>
     <li>Markdown documents. Scripts in them are removed.</li>
     <li>SVG pictures and Mermaid diagrams.</li>
+    <li>React artefacts (<code>.jsx</code> or <code>.tsx</code>), with Tailwind, lucide-react, recharts and other packages.</li>
     <li>Games, calculators, charts and tools that run fully in the page.</li>
     <li>Saving files to your device, copying to the clipboard and full screen.</li>
     <li>Camera, microphone and location. Your browser asks you first.</li>
@@ -34,7 +35,7 @@ import Prose from '../layouts/Prose.astro';
 
   <h2>What doesn’t work here yet</h2>
   <ul>
-    <li><strong>React artefacts</strong> (<code>.jsx</code> files). Ask Claude to “turn this into one HTML file”, then publish that.</li>
+    <li><strong>Some parts of React artefacts.</strong> Most shadcn/ui parts work (card, button, input, alert and a few more). If one is missing, Shelf says which. Ask Claude to write it into the file.</li>
     <li><strong>Artefacts that ask Claude or another AI</strong> while they run.</li>
     <li><strong>Getting data from the web</strong>, like a live price or the weather.</li>
     <li><strong>Connected apps</strong>, like your email or calendar.</li>

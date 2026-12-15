@@ -11,7 +11,7 @@ interface Env {
 const csp = (site: string) =>
   [
     "default-src 'none'",
-    "script-src https: 'unsafe-inline' 'unsafe-eval'",
+    "script-src https: 'unsafe-inline' 'unsafe-eval' blob:", // blob: for React artefacts' compiled modules
     "style-src https: 'unsafe-inline'",
     'img-src https: data: blob:',
     'font-src https: data:',

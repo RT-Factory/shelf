@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { DAY_MS, RULES, type Format, type Kind, type MadeWith, type Visibility } from './rules';
 import { markdownToHtml } from './markdown';
-import { mermaidPage, svgPage } from './formats';
+import { mermaidPage, reactPage, svgPage } from './formats';
 
 export const db = () => env.DB;
 
@@ -67,7 +67,7 @@ export const typeColumns = (t: Format) =>
 
 // R2 layout: a/<id>/page.html is what the sandbox runs. Other types also keep a/<id>/source.<ext>.
 export const pageKey = (id: string) => `a/${id}/page.html`;
-const EXT: Record<Exclude<Format, 'html'>, string> = { markdown: 'md', svg: 'svg', mermaid: 'mmd' };
+const EXT: Record<Exclude<Format, 'html'>, string> = { markdown: 'md', svg: 'svg', mermaid: 'mmd', react: 'jsx' };
 const sourceKeys = (id: string) => Object.values(EXT).map((e) => `a/${id}/source.${e}`);
 export const sourceKey = (id: string, t: Format) => (t === 'html' ? pageKey(id) : `a/${id}/source.${EXT[t]}`);
 
@@ -76,6 +76,7 @@ export function toPage(t: Format, content: string, title: string) {
   if (t === 'markdown') return markdownToHtml(content, title);
   if (t === 'svg') return svgPage(content, title);
   if (t === 'mermaid') return mermaidPage(content, title);
+  if (t === 'react') return reactPage(content, title);
   return content;
 }
 

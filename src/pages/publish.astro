@@ -107,7 +107,7 @@ const title = editing ? `Edit ${editing.title}` : copySrc ? `Copy ${copySrc.titl
   <div class="wrap page">
     <h1>{title}</h1>
     {copySrc && <p class="intro">Change it to make it yours, then publish. Your copy will say it is based on <a href={`/a/${copySrc.id}`}>{copySrc.title}</a>.</p>}
-    <p class="intro muted">Copy the code from your AI chat and paste it here. HTML, Markdown, SVG or Mermaid, up to 1 MB.</p>
+    <p class="intro muted">Copy the code from your AI chat and paste it here. HTML, Markdown, SVG, Mermaid or React, up to 1 MB.</p>
 
     {limitAt && (
       <p class="alert top" role="status">
@@ -230,7 +230,7 @@ const title = editing ? `Edit ${editing.title}` : copySrc ? `Copy ${copySrc.titl
 
 <script>
   import { detectFormat, MADE_WITH, KINDS, RULES } from '../lib/rules';
-  import { mermaidPage, svgPage } from '../lib/formats';
+  import { mermaidPage, reactPage, svgPage } from '../lib/formats';
   import { start } from '../scripts/bridge';
   start();
 
@@ -315,6 +315,7 @@ const title = editing ? `Edit ${editing.title}` : copySrc ? `Copy ${copySrc.titl
       pending = ((await res.json()) as { html: string }).html;
     } else if (kind === 'svg') pending = svgPage(code, 'Preview');
     else if (kind === 'mermaid') pending = mermaidPage(code, 'Preview');
+    else if (kind === 'react') pending = reactPage(code, 'Preview');
     else pending = code;
     frame.hidden = false;
     empty.hidden = true;

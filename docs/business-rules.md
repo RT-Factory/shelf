@@ -35,12 +35,16 @@ Numbers marked **(tunable)** live in one config file so they can change without 
 ## 3. Publishing
 
 - Only signed-in users can publish.
-- Allowed content: **HTML**, **Markdown**, **SVG** or **Mermaid**. Pasted, or uploaded as
-  `.html`, `.htm`, `.md`, `.svg` or `.mmd`. SVG and Mermaid are wrapped in an HTML page on the
+- Allowed content: **HTML**, **Markdown**, **SVG**, **Mermaid** or **React**. Pasted, or uploaded
+  as `.html`, `.htm`, `.md`, `.svg`, `.mmd`, `.jsx` or `.tsx`. SVG and Mermaid are wrapped in an HTML page on the
   server; Mermaid draws with the Mermaid library from jsDelivr.
+- React is one file whose `export default` is a component, like Claude makes. It is compiled in
+  the viewer's browser (Babel), with React 18 and other packages from esm.sh and Tailwind from its
+  CDN. `@/components/ui/` has stand-ins for card, button, input, textarea, label, badge, alert,
+  separator and progress. Anything else under `@/` gets a plain "Shelf does not have these yet".
 - Size: up to **1 MB** of text. **(tunable)**
 - The page detects the type: the file extension wins. Else `<!doctype` or `<html` at the start is
-  HTML, `<svg` is SVG, a first line like `flowchart LR` or `sequenceDiagram` is Mermaid, and
+  HTML, `<svg` is SVG, `export default` plus an import from `react` is React, a first line like `flowchart LR` or `sequenceDiagram` is Mermaid, and
   everything else is Markdown. The user can change it.
 - Required fields:
   - Title: 3–60 characters. **(tunable)**
@@ -200,4 +204,4 @@ Numbers marked **(tunable)** live in one config file so they can change without 
 
 ## 13. Things version 1 does not do
 
-Search, tags, version history, React artefacts, artefacts that call an AI, following makers, notifications, user bans, and the Android and iOS apps.
+Search, tags, version history, artefacts that call an AI, following makers, notifications, user bans, and the Android and iOS apps.

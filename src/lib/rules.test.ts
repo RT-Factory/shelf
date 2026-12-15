@@ -16,6 +16,8 @@ test('detectFormat', () => {
   expect(detectFormat('pie title Pets\n "Dogs" : 3')).toBe('mermaid');
   expect(detectFormat('gantt\n title A')).toBe('mermaid');
   expect(detectFormat('Intro\n\ngantt\n')).toBe('markdown');
+  expect(detectFormat("import { useState } from 'react';\nexport default function App() { return <p/>; }")).toBe('react');
+  expect(detectFormat('Use `export default` and import from "react".')).toBe('markdown');
 });
 
 test('formatNumber', () => {

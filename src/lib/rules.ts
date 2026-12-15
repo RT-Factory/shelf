@@ -29,11 +29,11 @@ export const KIND_PLURAL = { tool: 'Tools', game: 'Games', chart: 'Charts', lear
 export const MADE_WITH = { claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', other: 'Other' } as const;
 export type Kind = keyof typeof KINDS;
 export type MadeWith = keyof typeof MADE_WITH;
-export const FORMATS = { html: 'HTML page', markdown: 'Markdown', svg: 'SVG picture', mermaid: 'Mermaid diagram' } as const;
+export const FORMATS = { html: 'HTML page', markdown: 'Markdown', svg: 'SVG picture', mermaid: 'Mermaid diagram', react: 'React' } as const;
 export type Format = keyof typeof FORMATS;
 export const isFormat = (v: unknown): v is Format => typeof v === 'string' && v in FORMATS;
 /** File types the Publish page takes, by extension. */
-export const FILE_FORMATS: Record<string, Format> = { html: 'html', htm: 'html', md: 'markdown', svg: 'svg', mmd: 'mermaid' };
+export const FILE_FORMATS: Record<string, Format> = { html: 'html', htm: 'html', md: 'markdown', svg: 'svg', mmd: 'mermaid', jsx: 'react', tsx: 'react' };
 // The first real line must look like Mermaid, so Markdown that starts "Timeline of my trip" stays Markdown.
 const MERMAID_START = /^\s*(%%.*\n\s*)*((graph|flowchart)\s+(TB|TD|BT|RL|LR)\b|pie(\s+(title|showData)\b|[ \t]*(\n|$))|(sequenceDiagram|classDiagram|stateDiagram(-v2)?|erDiagram|gantt|journey|mindmap|timeline|gitGraph|quadrantChart|xychart-beta|sankey-beta|block-beta|requirementDiagram|C4Context)[ \t]*(\n|$))/;
 
@@ -53,6 +53,7 @@ export function detectFormat(content: string, fileName?: string): Format {
   if (ext && FILE_FORMATS[ext]) return FILE_FORMATS[ext];
   if (/^\s*<(!doctype|html)/i.test(content)) return 'html';
   if (/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(content)) return 'svg';
+  if (/^\s*export\s+default\b/m.test(content) && /^\s*import\s[^;]*['"]react['"]/m.test(content)) return 'react';
   return MERMAID_START.test(content) ? 'mermaid' : 'markdown';
 }
 
