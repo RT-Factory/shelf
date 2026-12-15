@@ -35,10 +35,13 @@ Numbers marked **(tunable)** live in one config file so they can change without 
 ## 3. Publishing
 
 - Only signed-in users can publish.
-- Allowed content: **HTML** or **Markdown**. Pasted, or uploaded as `.html`, `.htm` or `.md`.
+- Allowed content: **HTML**, **Markdown**, **SVG** or **Mermaid**. Pasted, or uploaded as
+  `.html`, `.htm`, `.md`, `.svg` or `.mmd`. SVG and Mermaid are wrapped in an HTML page on the
+  server; Mermaid draws with the Mermaid library from jsDelivr.
 - Size: up to **1 MB** of text. **(tunable)**
-- The page detects the type: content starting with `<!doctype` or `<html`, or a `.html` file, is
-  HTML. Everything else is Markdown. The user can change it.
+- The page detects the type: the file extension wins. Else `<!doctype` or `<html` at the start is
+  HTML, `<svg` is SVG, a first line like `flowchart LR` or `sequenceDiagram` is Mermaid, and
+  everything else is Markdown. The user can change it.
 - Required fields:
   - Title: 3–60 characters. **(tunable)**
   - What does it do: 10–280 characters. **(tunable)**

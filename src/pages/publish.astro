@@ -2,12 +2,14 @@
 import Base from '../layouts/Base.astro';
 import Turnstile from '../components/Turnstile.astro';
 import LocalTime from '../components/LocalTime.astro';
-import { KINDS, MADE_WITH, RULES, TOO_BIG, detectFormat, validateArtefact, type ArtefactInput } from '../lib/rules';
-import { db, getArtefact, isGone, newId, nextPublishAllowedAt, putFiles, readSource } from '../lib/db';
+import { FILE_FORMATS, FORMATS, KINDS, MADE_WITH, RULES, TOO_BIG, detectFormat, validateArtefact, type ArtefactInput, type Format } from '../lib/rules';
+import { db, getArtefact, isGone, newId, nextPublishAllowedAt, putFiles, readSource, typeColumns, typeOf } from '../lib/db';
 import { checkTurnstile } from '../lib/turnstile';
 import { SANDBOX_ORIGIN } from '../lib/site';
 import { FRAME_ALLOW, FRAME_SANDBOX } from '../lib/frame';
 
+const exts = Object.keys(FILE_FORMATS).map((e) => `.${e}`);
+const ACCEPT_TEXT = `${exts.slice(0, -1).join(', ')} or ${exts.at(-1)}`;
 const user = Astro.locals.user;
 if (!user) return Astro.redirect(`/signin?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`);
 
@@ -17,7 +19,7 @@ const editing = editId ? await getArtefact(editId) : null;
 if (editId && (isGone(editing) || editing!.owner_id !== user.id)) return Astro.rewrite('/404');
 
 let values: ArtefactInput = editing
-  ? { title: editing.title, description: editing.description, kind: editing.kind, madeWith: editing.made_with, format: editing.format, content: (await readSource(editing)) ?? '' }
+  ? { title: editing.title, description: editing.description, kind: editing.kind, madeWith: editing.made_with, format: typeOf(editing), content: (await readSource(editing)) ?? '' }
   : { title: '', description: '', kind: 'tool', madeWith: 'claude', format: '', content: '' };
 let errors: Record<string, string> = {};
 let formError = '';
@@ -43,7 +45,7 @@ if (Astro.request.method === 'POST') {
     content,
   };
   agreed = form.get('agree') === 'yes';
-  if (fromFile && !/\.(html?|md)$/i.test(file.name)) errors.content = 'Upload a .html, .htm or .md file.';
+  if (fromFile && !FILE_FORMATS[file.name.split('.').pop()!.toLowerCase()]) errors.content = `Upload a ${ACCEPT_TEXT} file.`;
   errors = { ...validateArtefact(values), ...errors };
   if (!agreed) errors.agree = 'Tick this box to publish.';
 
@@ -55,11 +57,13 @@ if (Astro.request.method === 'POST') {
       const now = Date.now();
       const v = { ...values, title: values.title.trim(), description: values.description.trim() };
       const size = new TextEncoder().encode(v.content).length;
+      const t = v.format as Format;
+      const cols = typeColumns(t);
       if (editing) {
-        await putFiles(editing.id, v.format as 'html', v.content, v.title);
+        await putFiles(editing.id, t, v.content, v.title);
         await db()
-          .prepare(`UPDATE artefacts SET title=?, description=?, kind=?, made_with=?, format=?, size_bytes=?, updated_at=? WHERE id=? AND owner_id=?`)
-          .bind(v.title, v.description, v.kind, v.madeWith, v.format, size, now, editing.id, user.id)
+          .prepare(`UPDATE artefacts SET title=?, description=?, kind=?, made_with=?, format=?, source_type=?, size_bytes=?, updated_at=? WHERE id=? AND owner_id=?`)
+          .bind(v.title, v.description, v.kind, v.madeWith, cols.format, cols.source_type, size, now, editing.id, user.id)
           .run();
         return Astro.redirect(`/a/${editing.id}`, 303);
       }
@@ -67,16 +71,16 @@ if (Astro.request.method === 'POST') {
       if (await nextPublishAllowedAt(user.id)) formError = 'You reached the daily limit. Try again later.';
       else {
         const id = newId();
-        await putFiles(id, v.format as 'html', v.content, v.title);
+        await putFiles(id, t, v.content, v.title);
         // One transaction: take the next number, then use it. Numbers are never reused (§3).
         await db().batch([
           db().prepare(`UPDATE counters SET value = value + 1 WHERE name = 'artefact_number'`),
           db()
             .prepare(
-              `INSERT INTO artefacts (id, number, owner_id, title, description, kind, made_with, format, r2_key, size_bytes, created_at, updated_at)
-               VALUES (?, (SELECT value FROM counters WHERE name = 'artefact_number'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              `INSERT INTO artefacts (id, number, owner_id, title, description, kind, made_with, format, source_type, r2_key, size_bytes, created_at, updated_at)
+               VALUES (?, (SELECT value FROM counters WHERE name = 'artefact_number'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             )
-            .bind(id, user.id, v.title, v.description, v.kind, v.madeWith, v.format, `a/${id}`, size, now, now),
+            .bind(id, user.id, v.title, v.description, v.kind, v.madeWith, cols.format, cols.source_type, `a/${id}`, size, now, now),
         ]);
         return Astro.redirect(`/a/${id}`, 303);
       }
@@ -91,7 +95,7 @@ const title = editing ? `Edit ${editing.title}` : 'Publish an artefact';
 <Base title={title} noindex>
   <div class="wrap page">
     <h1>{title}</h1>
-    <p class="intro muted">Copy the code from your AI chat and paste it here. HTML or Markdown, up to 1 MB.</p>
+    <p class="intro muted">Copy the code from your AI chat and paste it here. HTML, Markdown, SVG or Mermaid, up to 1 MB.</p>
 
     {limitAt && (
       <p class="alert top" role="status">
@@ -117,16 +121,15 @@ const title = editing ? `Edit ${editing.title}` : 'Publish an artefact';
           </div>
           <div id="upload-panel" role="tabpanel" aria-labelledby="upload-tab" class="field" data-upload>
             <label for="file" class="label">Upload a file</label>
-            <input id="file" name="file" type="file" accept=".html,.htm,.md,text/html,text/markdown" class="file" />
-            <p class="help">A .html, .htm or .md file.</p>
+            <input id="file" name="file" type="file" accept={exts.join(',')} class="file" />
+            <p class="help">A {ACCEPT_TEXT} file.</p>
           </div>
           {errors.content && <p id="content-error" class="error">{errors.content}</p>}
           <div class="meta-row">
             <label class="type">Found:
               <select name="format" id="format" class="select small">
                 <option value="" selected={!values.format}>Find it for me</option>
-                <option value="html" selected={values.format === 'html'}>HTML page</option>
-                <option value="markdown" selected={values.format === 'markdown'}>Markdown</option>
+                {Object.entries(FORMATS).map(([k, label]) => <option value={k} selected={values.format === k}>{label}</option>)}
               </select>
             </label>
             <span id="size" aria-live="polite"></span>
@@ -202,6 +205,7 @@ const title = editing ? `Edit ${editing.title}` : 'Publish an artefact';
 
 <script>
   import { detectFormat, MADE_WITH, KINDS, RULES } from '../lib/rules';
+  import { mermaidPage, svgPage } from '../lib/formats';
 
   function $<T = HTMLElement>(id: string) { return document.getElementById(id) as unknown as T; }
   const content = $<HTMLTextAreaElement>('content');
@@ -282,7 +286,9 @@ const title = editing ? `Edit ${editing.title}` : 'Publish an artefact';
       const res = await fetch('/api/preview', { method: 'POST', body: code });
       if (!res.ok) return;
       pending = ((await res.json()) as { html: string }).html;
-    } else pending = code;
+    } else if (kind === 'svg') pending = svgPage(code, 'Preview');
+    else if (kind === 'mermaid') pending = mermaidPage(code, 'Preview');
+    else pending = code;
     frame.hidden = false;
     empty.hidden = true;
     frame.src = `${frame.dataset.src}?v=${Date.now()}`;

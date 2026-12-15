@@ -8,6 +8,14 @@ test('detectFormat', () => {
   expect(detectFormat('  <html>')).toBe('html');
   expect(detectFormat('# Notes')).toBe('markdown');
   expect(detectFormat('# Notes', 'a.HTM')).toBe('html');
+  expect(detectFormat('<?xml version="1.0"?>\n<svg viewBox="0 0 1 1"></svg>')).toBe('svg');
+  expect(detectFormat('<svg>', 'x.md')).toBe('markdown');
+  expect(detectFormat('%% note\nflowchart LR\n A-->B')).toBe('mermaid');
+  expect(detectFormat('graphs are fun')).toBe('markdown');
+  expect(detectFormat('timeline of my trip')).toBe('markdown');
+  expect(detectFormat('pie title Pets\n "Dogs" : 3')).toBe('mermaid');
+  expect(detectFormat('gantt\n title A')).toBe('mermaid');
+  expect(detectFormat('Intro\n\ngantt\n')).toBe('markdown');
 });
 
 test('formatNumber', () => {

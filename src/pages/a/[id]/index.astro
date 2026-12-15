@@ -3,8 +3,8 @@ import Base from '../../../layouts/Base.astro';
 import Frame from '../../../components/Frame.astro';
 import SaveButton from '../../../components/SaveButton.astro';
 import VoteButton from '../../../components/VoteButton.astro';
-import { KINDS, MADE_WITH, RULES, formatNumber } from '../../../lib/rules';
-import { db, getArtefact, isAdmin, isGone } from '../../../lib/db';
+import { FORMATS, KINDS, MADE_WITH, RULES, formatNumber } from '../../../lib/rules';
+import { db, getArtefact, isAdmin, isGone, typeOf } from '../../../lib/db';
 import { addComment, listComments } from '../../../lib/community';
 import { ago } from '../../../lib/time';
 
@@ -78,7 +78,7 @@ const added = day(art.created_at) + (art.updated_at > art.created_at ? `, update
           <div class="by">by {art.owner_id ? <a href={`/u/${art.owner_id}`}>{art.owner_name}</a> : 'Unknown maker'}</div>
           <dl>
             <dt>Made with</dt><dd>{MADE_WITH[art.made_with]}</dd>
-            <dt>Kind</dt><dd>{KINDS[art.kind]} · {art.format === 'html' ? 'HTML' : 'Markdown'}</dd>
+            <dt>Kind</dt><dd>{KINDS[art.kind]} · {FORMATS[typeOf(art)]}</dd>
             <dt>Added</dt><dd>{added}</dd>
             <dt>Number</dt><dd>{formatNumber(art.number)}</dd>
           </dl>

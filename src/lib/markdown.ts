@@ -1,5 +1,6 @@
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
+import { escapeHtml } from './formats';
 
 // Business rules §5: Markdown becomes HTML on the server with all scripts removed.
 const ALLOWED: sanitizeHtml.IOptions = {
@@ -27,8 +28,6 @@ export function markdownToHtml(md: string, title: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title><style>${CSS}</style></head><body><main>${body}</main></body></html>`;
 }
 
-export const escapeHtml = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 const CSS = `body{margin:0;background:#fff;color:#161917;font:17px/1.6 system-ui,sans-serif}
 main{max-width:720px;margin:0 auto;padding:32px 24px 64px}

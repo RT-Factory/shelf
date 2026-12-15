@@ -21,15 +21,24 @@ export const KIND_PLURAL = { tool: 'Tools', game: 'Games', chart: 'Charts', lear
 export const MADE_WITH = { claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', other: 'Other' } as const;
 export type Kind = keyof typeof KINDS;
 export type MadeWith = keyof typeof MADE_WITH;
-export type Format = 'html' | 'markdown';
+export const FORMATS = { html: 'HTML page', markdown: 'Markdown', svg: 'SVG picture', mermaid: 'Mermaid diagram' } as const;
+export type Format = keyof typeof FORMATS;
+export const isFormat = (v: unknown): v is Format => typeof v === 'string' && v in FORMATS;
+/** File types the Publish page takes, by extension. */
+export const FILE_FORMATS: Record<string, Format> = { html: 'html', htm: 'html', md: 'markdown', svg: 'svg', mmd: 'mermaid' };
+// The first real line must look like Mermaid, so Markdown that starts "Timeline of my trip" stays Markdown.
+const MERMAID_START = /^\s*(%%.*\n\s*)*((graph|flowchart)\s+(TB|TD|BT|RL|LR)\b|pie(\s+(title|showData)\b|[ \t]*(\n|$))|(sequenceDiagram|classDiagram|stateDiagram(-v2)?|erDiagram|gantt|journey|mindmap|timeline|gitGraph|quadrantChart|xychart-beta|sankey-beta|block-beta|requirementDiagram|C4Context)[ \t]*(\n|$))/;
 
 export const isKind = (v: unknown): v is Kind => typeof v === 'string' && v in KINDS;
 export const isMadeWith = (v: unknown): v is MadeWith => typeof v === 'string' && v in MADE_WITH;
 
-/** §3: `<!doctype` or `<html` at the start, or a .html/.htm file, is HTML. Everything else is Markdown. */
+/** §3: the file's extension wins. Else `<!doctype`/`<html` is HTML, `<svg` is SVG, a Mermaid keyword is Mermaid, the rest is Markdown. */
 export function detectFormat(content: string, fileName?: string): Format {
-  if (fileName && /\.html?$/i.test(fileName)) return 'html';
-  return /^\s*<(!doctype|html)/i.test(content) ? 'html' : 'markdown';
+  const ext = fileName?.split('.').pop()?.toLowerCase();
+  if (ext && FILE_FORMATS[ext]) return FILE_FORMATS[ext];
+  if (/^\s*<(!doctype|html)/i.test(content)) return 'html';
+  if (/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(content)) return 'svg';
+  return MERMAID_START.test(content) ? 'mermaid' : 'markdown';
 }
 
 /** "No. 0042" */
@@ -59,7 +68,7 @@ export function validateArtefact(a: ArtefactInput): Record<string, string> {
     e.description = `Say what it does in ${RULES.description.min} to ${RULES.description.max} characters.`;
   if (!isKind(a.kind)) e.kind = 'Pick what kind of thing it is.';
   if (!isMadeWith(a.madeWith)) e.madeWith = 'Pick which AI made it.';
-  if (a.format !== 'html' && a.format !== 'markdown') e.format = 'Pick HTML or Markdown.';
+  if (!isFormat(a.format)) e.format = 'Pick what kind of code it is.';
   if (!a.content.trim()) e.content = 'Paste your code or upload a file.';
   else if (new TextEncoder().encode(a.content).length > RULES.maxBytes)
     e.content = TOO_BIG;

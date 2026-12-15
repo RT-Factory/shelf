@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { DAY_MS, RULES, type Format, type Kind, type MadeWith } from './rules';
 import { markdownToHtml } from './markdown';
+import { mermaidPage, svgPage } from './formats';
 
 export const db = () => env.DB;
 
@@ -13,7 +14,9 @@ export interface Artefact {
   description: string;
   kind: Kind;
   made_with: MadeWith;
-  format: Format;
+  format: 'html' | 'markdown';
+  /** Set for code types stored as format 'html' (migrations/0003). Use typeOf(). */
+  source_type: Exclude<Format, 'html' | 'markdown'> | null;
   r2_key: string;
   size_bytes: number;
   vote_count: number;
@@ -50,16 +53,30 @@ export async function nextPublishAllowedAt(userId: string, now = Date.now()): Pr
   return results[results.length - RULES.publishesPerDay].created_at + DAY_MS;
 }
 
-// R2 layout: a/<id>/page.html is what the sandbox runs. Markdown also keeps a/<id>/source.md.
-export const pageKey = (id: string) => `a/${id}/page.html`;
-export const sourceKey = (id: string, format: Format) => (format === 'markdown' ? `a/${id}/source.md` : pageKey(id));
+/** The code type the maker picked. */
+export const typeOf = (a: Pick<Artefact, 'format' | 'source_type'>): Format => a.source_type ?? a.format;
+/** DB columns for a code type (see migrations/0003). */
+export const typeColumns = (t: Format) =>
+  t === 'html' || t === 'markdown' ? { format: t, source_type: null } : { format: 'html' as const, source_type: t };
 
-export async function putFiles(id: string, format: Format, content: string, title: string) {
-  const page = format === 'markdown' ? markdownToHtml(content, title) : content;
-  const meta = { httpMetadata: { contentType: 'text/html; charset=utf-8' } };
-  await env.FILES.put(pageKey(id), page, meta);
-  if (format === 'markdown') await env.FILES.put(sourceKey(id, format), content, { httpMetadata: { contentType: 'text/markdown; charset=utf-8' } });
-  else await env.FILES.delete(`a/${id}/source.md`); // an edit may switch Markdown to HTML
+// R2 layout: a/<id>/page.html is what the sandbox runs. Other types also keep a/<id>/source.<ext>.
+export const pageKey = (id: string) => `a/${id}/page.html`;
+const EXT: Record<Exclude<Format, 'html'>, string> = { markdown: 'md', svg: 'svg', mermaid: 'mmd' };
+const sourceKeys = (id: string) => Object.values(EXT).map((e) => `a/${id}/source.${e}`);
+export const sourceKey = (id: string, t: Format) => (t === 'html' ? pageKey(id) : `a/${id}/source.${EXT[t]}`);
+
+/** Server-side page for the sandbox. */
+export function toPage(t: Format, content: string, title: string) {
+  if (t === 'markdown') return markdownToHtml(content, title);
+  if (t === 'svg') return svgPage(content, title);
+  if (t === 'mermaid') return mermaidPage(content, title);
+  return content;
+}
+
+export async function putFiles(id: string, t: Format, content: string, title: string) {
+  await env.FILES.put(pageKey(id), toPage(t, content, title), { httpMetadata: { contentType: 'text/html; charset=utf-8' } });
+  await env.FILES.delete(sourceKeys(id).filter((k) => k !== sourceKey(id, t))); // an edit may change the type
+  if (t !== 'html') await env.FILES.put(sourceKey(id, t), content, { httpMetadata: { contentType: 'text/plain; charset=utf-8' } });
 }
 
 /** Admin hide (§11): the sandbox refuses files marked hidden. R2 can't edit metadata in place, so re-put. */
@@ -72,10 +89,10 @@ export async function setFileHidden(id: string, hidden: boolean) {
   });
 }
 
-export const deleteFiles = (id: string) => env.FILES.delete([pageKey(id), `a/${id}/source.md`]);
+export const deleteFiles = (id: string) => env.FILES.delete([pageKey(id), ...sourceKeys(id)]);
 
 export async function readSource(a: Artefact) {
-  const obj = await env.FILES.get(sourceKey(a.id, a.format));
+  const obj = await env.FILES.get(sourceKey(a.id, typeOf(a)));
   return obj ? obj.text() : null;
 }
 

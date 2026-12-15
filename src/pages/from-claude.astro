@@ -12,7 +12,7 @@ import Prose from '../layouts/Prose.astro';
   <ol>
     <li>Open your artefact in Claude.</li>
     <li>Use <strong>Copy</strong> to copy its code, or <strong>Download</strong> to save it as a file.</li>
-    <li>Go to <a href="/publish">Publish</a>. Paste the code, or upload the <code>.html</code> or <code>.md</code> file.</li>
+    <li>Go to <a href="/publish">Publish</a>. Paste the code, or upload the file (<code>.html</code>, <code>.md</code>, <code>.svg</code> or <code>.mmd</code>).</li>
     <li>Check the preview. If it works there, it works for everyone.</li>
     <li>Add a title and a short line about what it does. Pick “Claude” under Made with. Publish.</li>
   </ol>
@@ -23,6 +23,7 @@ import Prose from '../layouts/Prose.astro';
     <li>Web pages (HTML), with their own styles and scripts.</li>
     <li>Libraries loaded from the web, like Chart.js or Tailwind from a CDN.</li>
     <li>Markdown documents. Scripts in them are removed.</li>
+    <li>SVG pictures and Mermaid diagrams.</li>
     <li>Games, calculators, charts and tools that run fully in the page.</li>
     <li>Saving files to your device, copying to the clipboard and full screen.</li>
     <li>Camera, microphone and location. Your browser asks you first.</li>
@@ -37,7 +38,6 @@ import Prose from '../layouts/Prose.astro';
     <li><strong>Connected apps</strong>, like your email or calendar.</li>
     <li><strong>Opening new tabs.</strong></li>
     <li><strong>More than one file.</strong> Put everything into one HTML file, up to 1 MB.</li>
-    <li><strong>SVG, Mermaid and other code files</strong> on their own. Put them inside an HTML page first.</li>
   </ul>
   <p>
     These limits keep everyone safe. Read <a href="/safety">how it stays safe</a>.
