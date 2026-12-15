@@ -41,7 +41,8 @@ Update this list when a phase starts or ends.
 ## Rules that must not break
 
 1. **User code never runs on the main site.** Artefacts are served only from the second domain
-   (`<name>-usercontent.com`), inside `<iframe sandbox="allow-scripts allow-forms">`.
+   (`<name>-usercontent.com`), inside `<iframe sandbox="allow-scripts allow-forms">` (plus `allow-downloads` and camera,
+   microphone, location, clipboard and full screen on the artefact page; flags live in `src/lib/frame.ts`).
    Never add `allow-same-origin`, `allow-top-navigation` or `allow-popups` to that iframe.
    Never serve user files from the main domain, not even for a preview.
 2. **The sandbox domain has no cookies and no login.** It only reads files from R2.

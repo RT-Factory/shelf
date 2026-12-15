@@ -1,8 +1,12 @@
 ---
 // The only way an artefact is shown on the main site (AGENTS.md rule 1).
 // Never add allow-same-origin, allow-top-navigation or allow-popups.
+// Gallery tiles (`lazy`) get no extra powers, so a tile can't use the camera or start a download in the background.
 import { frameUrl } from '../lib/site';
+import { FRAME_ALLOW, FRAME_SANDBOX, TILE_SANDBOX } from '../lib/frame';
 interface Props { a: { id: string; updated_at: number; title: string }; lazy?: boolean; class?: string }
 const { a, lazy, class: cls } = Astro.props;
 ---
-<iframe class={cls} src={frameUrl(a)} title={a.title} sandbox="allow-scripts allow-forms" loading={lazy ? 'lazy' : undefined} referrerpolicy="no-referrer"></iframe>
+<iframe class={cls} src={frameUrl(a)} title={a.title} data-artefact={a.id}
+  sandbox={lazy ? TILE_SANDBOX : FRAME_SANDBOX} allow={lazy ? undefined : FRAME_ALLOW}
+  loading={lazy ? 'lazy' : undefined} referrerpolicy="no-referrer"></iframe>

@@ -71,6 +71,9 @@ Numbers marked **(tunable)** live in one config file so they can change without 
 - Artefacts run **only** on the second domain, inside the locked frame. See `AGENTS.md` rule 1.
 - The frame allows scripts and forms. It does **not** allow: reading the main site, opening
   pop-ups, or moving the main page.
+- On the artefact page and full screen, the frame may also save files to the device, copy to
+  the clipboard, go full screen, and ask for the camera, microphone and location. The browser
+  asks the viewer first. Gallery and dashboard tiles get none of these.
 - The sandbox domain sends a strict Content Security Policy:
   - Scripts, styles, images and fonts may load from `https:` and inline. (So artefacts can use
     common libraries from a CDN.)

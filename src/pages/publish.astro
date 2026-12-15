@@ -6,6 +6,7 @@ import { KINDS, MADE_WITH, RULES, TOO_BIG, detectFormat, validateArtefact, type 
 import { db, getArtefact, isGone, newId, nextPublishAllowedAt, putFiles, readSource } from '../lib/db';
 import { checkTurnstile } from '../lib/turnstile';
 import { SANDBOX_ORIGIN } from '../lib/site';
+import { FRAME_ALLOW, FRAME_SANDBOX } from '../lib/frame';
 
 const user = Astro.locals.user;
 if (!user) return Astro.redirect(`/signin?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`);
@@ -182,7 +183,7 @@ const title = editing ? `Edit ${editing.title}` : 'Publish an artefact';
       <aside aria-labelledby="preview-h" class="preview">
         <h2 id="preview-h">Preview</h2>
         <div class="mat">
-          <iframe id="preview" title="Preview of your artefact" sandbox="allow-scripts allow-forms" data-src={`${SANDBOX_ORIGIN}/_preview`} data-origin={SANDBOX_ORIGIN}></iframe>
+          <iframe id="preview" title="Preview of your artefact" sandbox={FRAME_SANDBOX} allow={FRAME_ALLOW} data-src={`${SANDBOX_ORIGIN}/_preview`} data-origin={SANDBOX_ORIGIN}></iframe>
           <p class="empty" id="preview-empty">Paste your code to see it here.</p>
         </div>
         <div class="label-block">
