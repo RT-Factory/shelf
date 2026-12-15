@@ -76,6 +76,14 @@ Numbers marked **(tunable)** live in one config file so they can change without 
   - Dashboards that saved it show a removed tile with a Remove button.
   - Its votes, comments and reports are deleted.
 
+## 4a. Make a copy
+
+- Any signed-in user can copy an artefact they can open (public, unlisted, or their own private one).
+- "Make a copy" opens Publish with the code, description, kind and Made with filled in, and the
+  title "Copy of …". It is a normal publish: daily limit, bot check, tick box ("I changed this copy
+  myself…"). The copy gets its own number.
+- The copy's page says "Based on <original> by <maker>" while the original is live and not private.
+
 ## 5. Running artefacts (safety)
 
 - Artefacts run **only** on the second domain, inside the locked frame. See `AGENTS.md` rule 1.
@@ -160,4 +168,4 @@ Numbers marked **(tunable)** live in one config file so they can change without 
 
 ## 13. Things version 1 does not do
 
-Search, tags, forks, version history, React artefacts, artefacts that call an AI, following makers, notifications, user bans, and the Android and iOS apps.
+Search, tags, version history, React artefacts, artefacts that call an AI, following makers, notifications, user bans, and the Android and iOS apps.

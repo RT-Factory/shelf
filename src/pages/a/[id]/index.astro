@@ -4,7 +4,7 @@ import Frame from '../../../components/Frame.astro';
 import SaveButton from '../../../components/SaveButton.astro';
 import VoteButton from '../../../components/VoteButton.astro';
 import { FORMATS, KINDS, MADE_WITH, RULES, formatNumber } from '../../../lib/rules';
-import { db, getArtefact, isAdmin, isGone, typeOf } from '../../../lib/db';
+import { canOpen, db, getArtefact, isAdmin, isGone, typeOf } from '../../../lib/db';
 import { addComment, listComments } from '../../../lib/community';
 import { ago } from '../../../lib/time';
 
@@ -46,6 +46,10 @@ if (user && !own) {
   saved = !!r;
 }
 
+// "Based on" only while the original is live and not private.
+const original = art.copied_from ? await getArtefact(art.copied_from) : null;
+const basedOn = canOpen(original, undefined) ? original : null;
+
 const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const added = day(art.created_at) + (art.updated_at > art.created_at ? `, updated ${day(art.updated_at)}` : '');
 ---
@@ -69,6 +73,8 @@ const added = day(art.created_at) + (art.updated_at > art.created_at ? `, update
           <span class="tools">
             <a href={`/a/${art.id}/full`} class="btn link sm">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>Full screen</a>
+            {user && <a href={`/publish?copy=${art.id}`} class="btn link sm">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h9" /></svg>Make a copy</a>}
             <a href={`/a/${art.id}/code`} class="btn link sm">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" /></svg>See the code</a>
           </span>
@@ -85,6 +91,7 @@ const added = day(art.created_at) + (art.updated_at > art.created_at ? `, update
             <dt>Number</dt><dd>{formatNumber(art.number)}</dd>
           </dl>
           <p class="desc">{art.description}</p>
+          {basedOn && <p class="based">Based on <a href={`/a/${basedOn.id}`}>{basedOn.title}</a>{basedOn.owner_name && ` by ${basedOn.owner_name}`}.</p>}
         </div>
         <div class="acts">
           {!own && <SaveButton id={art.id} title={art.title} saved={saved} size="lg" />}
@@ -227,6 +234,7 @@ const added = day(art.created_at) + (art.updated_at > art.created_at ? `, update
   dt { color: var(--muted-2); }
   dd { margin: 0; font-weight: 600; }
   .desc { margin: 14px 0 0; font-size: 15px; line-height: 1.55; color: var(--ink-2); overflow-wrap: anywhere; }
+  .based { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
   .acts { display: flex; flex-direction: column; gap: 10px; }
   .acts > :global(form > .btn.lg), .acts > :global(a.btn.lg) { width: 100%; }
   .copied { margin: 0; font-size: 14px; color: var(--room); min-height: 1em; }

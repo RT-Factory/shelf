@@ -21,6 +21,7 @@ export interface Artefact {
   size_bytes: number;
   vote_count: number;
   visibility: Visibility;
+  copied_from: string | null;
   hidden: number;
   deleted_at: number | null;
   created_at: number;

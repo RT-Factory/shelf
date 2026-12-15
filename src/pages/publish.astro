@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import Turnstile from '../components/Turnstile.astro';
 import LocalTime from '../components/LocalTime.astro';
 import { FILE_FORMATS, FORMATS, VISIBILITY, KINDS, MADE_WITH, RULES, TOO_BIG, detectFormat, validateArtefact, type ArtefactInput, type Format } from '../lib/rules';
-import { db, getArtefact, isGone, newId, nextPublishAllowedAt, putFiles, readSource, typeColumns, typeOf } from '../lib/db';
+import { canOpen, db, getArtefact, isGone, newId, nextPublishAllowedAt, putFiles, readSource, typeColumns, typeOf } from '../lib/db';
 import { checkTurnstile } from '../lib/turnstile';
 import { SANDBOX_ORIGIN } from '../lib/site';
 import { FRAME_ALLOW, FRAME_SANDBOX } from '../lib/frame';
@@ -18,8 +18,18 @@ const editId = Astro.url.searchParams.get('edit');
 const editing = editId ? await getArtefact(editId) : null;
 if (editId && (isGone(editing) || editing!.owner_id !== user.id)) return Astro.rewrite('/404');
 
-let values: ArtefactInput = editing
-  ? { title: editing.title, description: editing.description, kind: editing.kind, madeWith: editing.made_with, format: typeOf(editing), content: (await readSource(editing)) ?? '', visibility: editing.visibility }
+// Make a copy: ?copy=<id> of anything this user can open (§4a). Same URL on POST, so it is checked again.
+const copyId = editing ? null : Astro.url.searchParams.get('copy');
+const copySrc = copyId ? await getArtefact(copyId) : null;
+if (copyId && !canOpen(copySrc, user.id)) return Astro.rewrite('/404');
+
+const from = editing ?? copySrc;
+let values: ArtefactInput = from
+  ? {
+      title: editing ? from.title : `Copy of ${from.title}`.slice(0, RULES.title.max),
+      description: from.description, kind: from.kind, madeWith: from.made_with, format: typeOf(from),
+      content: (await readSource(from)) ?? '', visibility: editing ? from.visibility : 'public',
+    }
   : { title: '', description: '', kind: 'tool', madeWith: 'claude', format: '', content: '', visibility: 'public' };
 let errors: Record<string, string> = {};
 let formError = '';
@@ -78,10 +88,10 @@ if (Astro.request.method === 'POST') {
           db().prepare(`UPDATE counters SET value = value + 1 WHERE name = 'artefact_number'`),
           db()
             .prepare(
-              `INSERT INTO artefacts (id, number, owner_id, title, description, kind, made_with, format, source_type, visibility, r2_key, size_bytes, created_at, updated_at)
-               VALUES (?, (SELECT value FROM counters WHERE name = 'artefact_number'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              `INSERT INTO artefacts (id, number, owner_id, title, description, kind, made_with, format, source_type, visibility, copied_from, r2_key, size_bytes, created_at, updated_at)
+               VALUES (?, (SELECT value FROM counters WHERE name = 'artefact_number'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             )
-            .bind(id, user.id, v.title, v.description, v.kind, v.madeWith, cols.format, cols.source_type, v.visibility, `a/${id}`, size, now, now),
+            .bind(id, user.id, v.title, v.description, v.kind, v.madeWith, cols.format, cols.source_type, v.visibility, copySrc?.id ?? null, `a/${id}`, size, now, now),
         ]);
         return Astro.redirect(`/a/${id}`, 303);
       }
@@ -91,11 +101,12 @@ if (Astro.request.method === 'POST') {
 }
 
 const err = (k: string) => (errors[k] ? { 'aria-invalid': 'true' as const, 'aria-describedby': `${k}-error` } : {});
-const title = editing ? `Edit ${editing.title}` : 'Publish an artefact';
+const title = editing ? `Edit ${editing.title}` : copySrc ? `Copy ${copySrc.title}` : 'Publish an artefact';
 ---
 <Base title={title} noindex>
   <div class="wrap page">
     <h1>{title}</h1>
+    {copySrc && <p class="intro">Change it to make it yours, then publish. Your copy will say it is based on <a href={`/a/${copySrc.id}`}>{copySrc.title}</a>.</p>}
     <p class="intro muted">Copy the code from your AI chat and paste it here. HTML, Markdown, SVG or Mermaid, up to 1 MB.</p>
 
     {limitAt && (
@@ -184,7 +195,7 @@ const title = editing ? `Edit ${editing.title}` : 'Publish an artefact';
         <div class="field">
           <label class="check">
             <input type="checkbox" name="agree" value="yes" checked={agreed} {...err('agree')} />
-            <span>I made this, and it has no passwords, keys or private details in it. I agree to the <a href="/rules">rules</a>.</span>
+            <span>{copySrc ? 'I changed this copy myself' : 'I made this'}, and it has no passwords, keys or private details in it. I agree to the <a href="/rules">rules</a>.</span>
           </label>
           {errors.agree && <p id="agree-error" class="error">{errors.agree}</p>}
         </div>
