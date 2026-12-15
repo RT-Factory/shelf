@@ -1,8 +1,10 @@
 // Main-site side of the Shelf runtime (sandbox/runtime.ts). Artefact frames ask; this page decides.
 // A message is only answered when it comes from a frame marked data-bridge, and every answer is
-// about that frame's own artefact (data-artefact). Tiles have no data-bridge, so they get nothing.
+// about that frame's own artefact (data-artefact). Tiles (data-bridge="tile") may only read.
 
-type Handler = (data: unknown, artefact: string) => Promise<unknown>;
+import { RULES } from '../lib/rules';
+
+type Handler = (data: unknown, artefact: string, tile: boolean) => Promise<unknown>;
 const handlers: Record<string, Handler> = {};
 
 export function on(type: string, h: Handler) {
@@ -13,17 +15,24 @@ let started = false;
 export function start() {
   if (started) return;
   started = true;
+  const frames = () => [...document.querySelectorAll<HTMLIFrameElement>('iframe[data-bridge]')];
+  // Handshake (see sandbox/runtime.ts): say "ready" now, and again to any frame that says hello later.
+  for (const f of frames()) f.contentWindow?.postMessage({ shelfReady: 1 }, '*');
   addEventListener('message', async (e) => {
-    const m = e.data as { shelf?: number; id?: number; type?: string; data?: unknown } | null;
+    const m = e.data as { shelf?: number; shelfHello?: number; id?: number; type?: string; data?: unknown } | null;
+    if (m?.shelfHello) {
+      if (frames().some((f) => f.contentWindow === e.source)) (e.source as Window).postMessage({ shelfReady: 1 }, '*');
+      return;
+    }
     if (!m || m.shelf !== 1 || typeof m.id !== 'number' || typeof m.type !== 'string') return;
-    const frame = [...document.querySelectorAll<HTMLIFrameElement>('iframe[data-bridge]')].find((f) => f.contentWindow === e.source);
+    const frame = frames().find((f) => f.contentWindow === e.source);
     const h = Object.hasOwn(handlers, m.type) ? handlers[m.type] : undefined;
     if (!frame || !h) return;
     const reply = (r: { value?: unknown; error?: string }) =>
       // The frame's origin is opaque ("null"), so '*' is the only target. The reply only ever holds this artefact's own data.
       (e.source as Window).postMessage({ shelfReply: 1, id: m.id, ...r }, '*');
     try {
-      reply({ value: await h(m.data, frame.dataset.artefact!) });
+      reply({ value: await h(m.data, frame.dataset.artefact!, frame.dataset.bridge === 'tile') });
     } catch (err) {
       reply({ error: err instanceof Error ? err.message : 'Something went wrong.' });
     }
@@ -32,7 +41,8 @@ export function start() {
 
 // §5: links open in a new tab, only after the viewer says yes.
 let asking = false;
-on('open', async (data) => {
+on('open', async (data, _id, tile) => {
+  if (tile) return false;
   const url = typeof data === 'string' ? new URL(data) : null;
   if (!url || !/^https?:$/.test(url.protocol) || asking) return false;
   asking = true;
@@ -50,4 +60,64 @@ on('open', async (data) => {
   asking = false;
   if (ok) window.open(url.href, '_blank', 'noopener,noreferrer');
   return ok;
+});
+
+// §5a: remembering things for this viewer, in this browser. The Publish preview keeps it in memory only.
+const previewStore = new Map<string, string>();
+const store = (id: string) =>
+  id === 'preview'
+    ? { get: (k: string) => previewStore.get(k) ?? null, set: (k: string, v: string) => void previewStore.set(k, v), del: (k: string) => void previewStore.delete(k), keys: () => [...previewStore.keys()] }
+    : {
+        get: (k: string) => localStorage.getItem(k),
+        set: (k: string, v: string) => localStorage.setItem(k, v),
+        del: (k: string) => localStorage.removeItem(k),
+        keys: () => Object.keys(localStorage),
+      };
+const bytes = (s: string) => new TextEncoder().encode(s).length;
+const FULL = 'This artefact has saved too much on this device.';
+
+on('ls-save', async (data, id, tile) => {
+  if (tile || !data || typeof data !== 'object' || Object.values(data).some((v) => typeof v !== 'string')) return false;
+  const json = JSON.stringify(data);
+  if (bytes(json) > RULES.localStorageBytes) throw new Error(FULL);
+  const s = store(id);
+  if (json === '{}') s.del(`shelf:ls:${id}`);
+  else s.set(`shelf:ls:${id}`, json);
+  return true;
+});
+
+export type KvRequest = { op: 'get' | 'set' | 'delete' | 'list'; key?: string; value?: string; prefix?: string; shared?: boolean };
+const sharedKv: { fn?: (r: KvRequest, id: string) => Promise<unknown> } = {};
+/** Step for shared data (§5b) plugs in here. */
+export const onShared = (fn: (r: KvRequest, id: string) => Promise<unknown>) => (sharedKv.fn = fn);
+
+on('kv', async (data, id, tile) => {
+  const r = data as KvRequest;
+  if (!r || !['get', 'set', 'delete', 'list'].includes(r.op)) throw new Error('Unknown storage call.');
+  if (tile && r.op !== 'get' && r.op !== 'list') throw new Error('Open the artefact to save.');
+  if (r.op !== 'list' && (typeof r.key !== 'string' || !r.key || r.key.length > RULES.storageKeyMax))
+    throw new Error(`Keys are 1 to ${RULES.storageKeyMax} characters.`);
+  if (r.shared) {
+    if (!sharedKv.fn) throw new Error('Shared data is not available here.');
+    return sharedKv.fn(r, id);
+  }
+  const s = store(id);
+  const prefix = `shelf:kv:${id}:`;
+  if (r.op === 'get') {
+    const v = s.get(prefix + r.key);
+    return v === null ? null : { key: r.key, value: v, shared: false };
+  }
+  if (r.op === 'set') {
+    if (typeof r.value !== 'string') throw new Error('Values must be text.');
+    const used = s.keys().filter((k) => k.startsWith(prefix) && k !== prefix + r.key).reduce((n, k) => n + bytes(k) + bytes(s.get(k) ?? ''), 0);
+    if (used + bytes(prefix + r.key) + bytes(r.value) > RULES.storageBytes) throw new Error(FULL);
+    s.set(prefix + r.key, r.value);
+    return { key: r.key, value: r.value, shared: false };
+  }
+  if (r.op === 'delete') {
+    s.del(prefix + r.key);
+    return { key: r.key, deleted: true, shared: false };
+  }
+  const p = prefix + (r.prefix ?? '');
+  return { keys: s.keys().filter((k) => k.startsWith(p)).map((k) => k.slice(prefix.length)), prefix: r.prefix ?? '', shared: false };
 });

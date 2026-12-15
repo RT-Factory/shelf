@@ -111,6 +111,18 @@ Numbers marked **(tunable)** live in one config file so they can change without 
   locked frame. Never the sandbox URL directly as a top page.
 - "See the code" shows the source as plain text. It is never run on the main site.
 
+## 5a. Remembering things (per viewer)
+
+- `localStorage` and `sessionStorage` can't work in the locked frame, so the runtime puts
+  stand-ins in their place. `sessionStorage` lasts until the page reloads.
+- `localStorage` is saved for this viewer in this browser (the main site's own storage, key
+  `shelf:ls:<id>`), and handed back when the artefact opens. Up to **256 KB** per artefact. **(tunable)**
+- Claude-style `window.storage.get/set/delete/list(key, shared)` also works. With `shared` false it
+  is this viewer's alone, in this browser: up to **1 MB** per artefact, keys up to **200**
+  characters. **(tunable)**
+- Each artefact sees only its own data. Gallery and dashboard tiles may read but not save.
+- The Publish preview remembers only until the page closes.
+
 ## 6. Browsing
 
 - **Newest:** newest first.

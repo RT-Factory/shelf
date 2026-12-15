@@ -16,13 +16,21 @@ export const runtime = (site: string) => `(() => {
   const SITE = ${JSON.stringify(site)};
   let next = 0;
   const waiting = new Map();
-  const call = (type, data) => new Promise((resolve, reject) => {
+  // Handshake: this page can start before the main page listens, so calls wait for "ready".
+  let ready = false;
+  const queue = [];
+  const send = (m) => (ready ? parent.postMessage(m, SITE) : queue.push(m));
+  parent.postMessage({ shelfHello: 1 }, SITE);
+  const call = (type, data, wait = 15000) => new Promise((resolve, reject) => {
     const id = ++next;
     waiting.set(id, { resolve, reject });
-    parent.postMessage({ shelf: 1, id, type, data }, SITE);
+    send({ shelf: 1, id, type, data });
+    setTimeout(() => waiting.delete(id) && reject(new Error('Shelf did not answer.')), wait);
   });
   addEventListener('message', (e) => {
-    if (e.source !== parent || e.origin !== SITE || !e.data || !e.data.shelfReply) return;
+    if (e.source !== parent || e.origin !== SITE || !e.data) return;
+    if (e.data.shelfReady && !ready) { ready = true; queue.splice(0).forEach((m) => parent.postMessage(m, SITE)); return; }
+    if (!e.data.shelfReply) return;
     const w = waiting.get(e.data.id);
     if (!w) return;
     waiting.delete(e.data.id);
@@ -41,6 +49,49 @@ export const runtime = (site: string) => `(() => {
   }, true);
   // Only after a click or key press, so an artefact can't pop the question up by itself.
   window.open = (u) => { const url = u && web(String(u)); if (url && navigator.userActivation.isActive) call('open', url); return null; };
+
+  // Remembering things (§5a). localStorage and sessionStorage can't work in a locked frame, so
+  // they are stand-ins kept in memory. localStorage is saved by the main site for this viewer and
+  // comes back in the frame address (#shelf=...) when the page opens.
+  const memory = (seed, save) => {
+    const m = new Map(Object.entries(seed || {}));
+    // Saves once per burst of changes, straight after the code that made them.
+    let dirty = false;
+    const changed = () => { if (save && !dirty) { dirty = true; queueMicrotask(() => { dirty = false; call('ls-save', Object.fromEntries(m)).catch(() => {}); }); } };
+    const api = {
+      get length() { return m.size; },
+      key: (i) => [...m.keys()][i] ?? null,
+      getItem: (k) => (m.has(String(k)) ? m.get(String(k)) : null),
+      setItem: (k, v) => { m.set(String(k), String(v)); changed(); },
+      removeItem: (k) => { m.delete(String(k)); changed(); },
+      clear: () => { m.clear(); changed(); },
+    };
+    return new Proxy(api, {
+      get: (t, k) => (k in t ? t[k] : typeof k === 'string' ? t.getItem(k) ?? undefined : undefined),
+      set: (t, k, v) => { t.setItem(k, v); return true; },
+      deleteProperty: (t, k) => { t.removeItem(k); return true; },
+      has: (t, k) => k in t || m.has(String(k)),
+      ownKeys: () => [...m.keys()],
+      getOwnPropertyDescriptor: (t, k) => (m.has(String(k)) ? { value: m.get(String(k)), enumerable: true, configurable: true, writable: true } : undefined),
+    });
+  };
+  let seed = {};
+  if (location.hash.startsWith('#shelf=')) {
+    try { seed = JSON.parse(decodeURIComponent(location.hash.slice(7))); } catch {}
+    try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  }
+  for (const [name, store] of [['localStorage', memory(seed, true)], ['sessionStorage', memory({}, false)]])
+    try { Object.defineProperty(window, name, { value: store, configurable: true }); } catch {}
+
+  // Claude-style storage: window.storage.get/set/delete/list. Values are strings.
+  // shared = false: only this viewer. shared = true: everyone who opens this artefact.
+  const kv = (op, args) => call('kv', { op, ...args });
+  window.storage = {
+    get: (key, shared = false) => kv('get', { key: String(key), shared: !!shared }),
+    set: (key, value, shared = false) => kv('set', { key: String(key), value: String(value), shared: !!shared }),
+    delete: (key, shared = false) => kv('delete', { key: String(key), shared: !!shared }),
+    list: (prefix = '', shared = false) => kv('list', { prefix: String(prefix ?? ''), shared: !!shared }),
+  };
 
   window.shelf = { call };
 })();`;

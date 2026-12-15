@@ -12,6 +12,11 @@ export const RULES = {
   commentsPerDay: 30, // §9
   reportNoteMax: 500, // §10
   autoHideReports: 5, // §10
+  // §5a. ponytail: personal data lives in the main site's localStorage (about 5 MB per browser
+  // for all artefacts together). Move it to IndexedDB or D1 if people hit that.
+  localStorageBytes: 256 * 1024, // the localStorage stand-in, per artefact (it travels in the frame address)
+  storageBytes: 1024 * 1024, // window.storage, per artefact per viewer
+  storageKeyMax: 200,
 } as const;
 
 export const DAY_MS = 24 * 60 * 60 * 1000;

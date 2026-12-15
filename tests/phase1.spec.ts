@@ -55,7 +55,8 @@ show();
   const r = frame(page).locator('#r');
   await expect(r).toContainText('"fetch":"blocked"');
   const out = JSON.parse((await r.textContent())!);
-  expect(out).toMatchObject({ cookie: 'blocked', parent: 'blocked', storage: 'blocked', popup: 'blocked', fetch: 'blocked' });
+  // storage: the Shelf stand-in for localStorage, holding only this artefact's own data (§5a).
+  expect(out).toMatchObject({ cookie: 'blocked', parent: 'blocked', storage: 'read:0', popup: 'blocked', fetch: 'blocked' });
   await page.waitForTimeout(500);
   expect(new URL(page.url()).pathname).toBe(`/a/${id}`); // top page did not move
   // Images may load (CSP allows https: images), but fetch, forms, pop-ups and navigation must not.

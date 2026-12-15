@@ -7,9 +7,19 @@ import { FRAME_ALLOW, FRAME_SANDBOX, TILE_SANDBOX } from '../lib/frame';
 interface Props { a: { id: string; updated_at: number; title: string }; lazy?: boolean; class?: string }
 const { a, lazy, class: cls } = Astro.props;
 ---
-<iframe class={cls} src={frameUrl(a)} title={a.title} data-artefact={a.id} data-bridge={lazy ? undefined : ''}
+<iframe class={cls} src={frameUrl(a)} title={a.title} data-artefact={a.id} data-bridge={lazy ? 'tile' : 'full'}
   sandbox={lazy ? TILE_SANDBOX : FRAME_SANDBOX} allow={lazy ? undefined : FRAME_ALLOW}
   loading={lazy ? 'lazy' : undefined} referrerpolicy="no-referrer"></iframe>
+{!lazy && (
+  /* §5a: give the artefact back what it saved in localStorage, before it starts. Runs straight after the iframe tag. */
+  <script is:inline>
+    (() => {
+      const f = document.currentScript.previousElementSibling;
+      const saved = localStorage.getItem('shelf:ls:' + f.dataset.artefact);
+      if (saved) f.src = f.src.split('#')[0] + '#shelf=' + encodeURIComponent(saved);
+    })();
+  </script>
+)}
 
 <script>
   import { start } from '../scripts/bridge';

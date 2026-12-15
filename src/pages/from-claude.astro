@@ -28,6 +28,7 @@ import Prose from '../layouts/Prose.astro';
     <li>Saving files to your device, copying to the clipboard and full screen.</li>
     <li>Camera, microphone and location. Your browser asks you first.</li>
     <li>Links to other websites. Shelf asks the viewer first, then opens a new tab.</li>
+    <li>Remembering things between visits, on the viewer’s device. Both <code>localStorage</code> and Claude’s <code>window.storage</code> work.</li>
   </ul>
 
   <h2>What doesn’t work here yet</h2>
@@ -35,7 +36,7 @@ import Prose from '../layouts/Prose.astro';
     <li><strong>React artefacts</strong> (<code>.jsx</code> files). Ask Claude to “turn this into one HTML file”, then publish that.</li>
     <li><strong>Artefacts that ask Claude or another AI</strong> while they run.</li>
     <li><strong>Getting data from the web</strong>, like a live price or the weather.</li>
-    <li><strong>Remembering things</strong> between visits, or sharing data between people. Everything resets when the page reloads.</li>
+    <li><strong>Sharing data between people.</strong></li>
     <li><strong>Connected apps</strong>, like your email or calendar.</li>
     <li><strong>More than one file.</strong> Put everything into one HTML file, up to 1 MB.</li>
   </ul>
