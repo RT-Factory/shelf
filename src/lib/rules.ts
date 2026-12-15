@@ -17,6 +17,9 @@ export const RULES = {
   localStorageBytes: 256 * 1024, // the localStorage stand-in, per artefact (it travels in the frame address)
   storageBytes: 1024 * 1024, // window.storage, per artefact per viewer
   storageKeyMax: 200,
+  sharedBytes: 1024 * 1024, // §5b: shared data, per artefact, all keys together
+  sharedValueBytes: 64 * 1024, // §5b: one shared value
+  sharedWritesPerDay: 500, // §5b: per user, all artefacts together (UTC day)
 } as const;
 
 export const DAY_MS = 24 * 60 * 60 * 1000;

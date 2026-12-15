@@ -46,6 +46,9 @@ if (user && !own) {
   saved = !!r;
 }
 
+// §5b: warn when the artefact keeps data that everyone can see.
+const sharesData = !!(await db().prepare(`SELECT 1 FROM shared_data WHERE artefact_id = ? LIMIT 1`).bind(art.id).first());
+
 // "Based on" only while the original is live and not private.
 const original = art.copied_from ? await getArtefact(art.copied_from) : null;
 const basedOn = canOpen(original, undefined) ? original : null;
@@ -70,6 +73,7 @@ const added = day(art.created_at) + (art.updated_at > art.created_at ? `, update
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
             Runs in a safe box. It can’t see your account or your files.
           </span>
+          {sharesData && <span class="shares">It shares what you save in it with everyone who opens it. Don’t put private details in it.</span>}
           <span class="tools">
             <a href={`/a/${art.id}/full`} class="btn link sm">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>Full screen</a>
@@ -223,6 +227,7 @@ const added = day(art.created_at) + (art.updated_at > art.created_at ? `, update
   .under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 14px; color: var(--muted); }
   .safe { display: inline-flex; align-items: center; gap: 8px; }
   .safe svg { color: var(--room); }
+  .shares { flex-basis: 100%; color: var(--ink-2); }
   .tools { display: flex; gap: 8px; }
   .tools .btn { color: var(--ink); gap: 6px; }
   .side { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }

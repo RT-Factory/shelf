@@ -140,6 +140,7 @@ export async function removeArtefact(id: string) {
     db().prepare(`DELETE FROM reports WHERE target_type = 'comment' AND target_id IN (SELECT id FROM comments WHERE artefact_id = ?)`).bind(id),
     db().prepare(`DELETE FROM comments WHERE artefact_id = ?`).bind(id),
     db().prepare(`DELETE FROM reports WHERE target_type = 'artefact' AND target_id = ?`).bind(id),
+    db().prepare(`DELETE FROM shared_data WHERE artefact_id = ?`).bind(id),
   ]);
 }
 

@@ -123,6 +123,19 @@ Numbers marked **(tunable)** live in one config file so they can change without 
 - Each artefact sees only its own data. Gallery and dashboard tiles may read but not save.
 - The Publish preview remembers only until the page closes.
 
+## 5b. Shared data (everyone who opens it)
+
+- `window.storage` with `shared` true keeps data on the server for that artefact. Everyone who can
+  open the artefact can read it.
+- Only signed-in users can save, change or delete shared data. Signed-out viewers get "Sign in to
+  save shared data."
+- Limits **(tunable)**: one value up to **64 KB**; all shared data of one artefact up to **1 MB**;
+  **500** shared saves per user per day (UTC).
+- The artefact page warns: "It shares what you save in it with everyone who opens it. Don't put
+  private details in it." when the artefact has shared data.
+- Deleting the artefact deletes its shared data. Deleting an account keeps what they saved in
+  shared data, without their name.
+
 ## 6. Browsing
 
 - **Newest:** newest first.

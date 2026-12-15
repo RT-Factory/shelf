@@ -53,7 +53,7 @@ on('open', async (data, _id, tile) => {
     <p class="muted small">Only go on if you trust it. Never type a password you got from an artefact.</p>
     <form method="dialog" class="row"><button class="btn primary" value="go">Open it</button><button class="btn outline" value="stay" autofocus>Stay here</button></form>`;
   d.querySelector('.url')!.textContent = url.href;
-  document.body.append(d);
+  document.body.appendChild(d); // not append(): the Workers types clash with the DOM one here
   d.showModal();
   const ok = await new Promise<boolean>((res) => d.addEventListener('close', () => res(d.returnValue === 'go'), { once: true }));
   d.remove();
@@ -86,10 +86,26 @@ on('ls-save', async (data, id, tile) => {
   return true;
 });
 
-export type KvRequest = { op: 'get' | 'set' | 'delete' | 'list'; key?: string; value?: string; prefix?: string; shared?: boolean };
-const sharedKv: { fn?: (r: KvRequest, id: string) => Promise<unknown> } = {};
-/** Step for shared data (§5b) plugs in here. */
-export const onShared = (fn: (r: KvRequest, id: string) => Promise<unknown>) => (sharedKv.fn = fn);
+type KvRequest = { op: 'get' | 'set' | 'delete' | 'list'; key?: string; value?: string; prefix?: string; shared?: boolean };
+
+// §5b: shared data lives on the server (src/pages/api/a/[id]/shared.ts). The preview fakes it in memory.
+const previewShared = new Map<string, string>();
+async function shared(r: KvRequest, id: string) {
+  if (id === 'preview') {
+    if (r.op === 'get') return previewShared.has(r.key!) ? { key: r.key, value: previewShared.get(r.key!), shared: true } : null;
+    if (r.op === 'set') return previewShared.set(r.key!, String(r.value)), { key: r.key, value: r.value, shared: true };
+    if (r.op === 'delete') return previewShared.delete(r.key!), { key: r.key, deleted: true, shared: true };
+    return { keys: [...previewShared.keys()].filter((k) => k.startsWith(r.prefix ?? '')), prefix: r.prefix ?? '', shared: true };
+  }
+  const res = await fetch(`/api/a/${encodeURIComponent(id)}/shared`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ op: r.op, key: r.key, value: r.value, prefix: r.prefix }),
+  });
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  if (!res.ok) throw new Error(body?.error ?? 'Shelf could not save that.');
+  return body;
+}
 
 on('kv', async (data, id, tile) => {
   const r = data as KvRequest;
@@ -97,10 +113,7 @@ on('kv', async (data, id, tile) => {
   if (tile && r.op !== 'get' && r.op !== 'list') throw new Error('Open the artefact to save.');
   if (r.op !== 'list' && (typeof r.key !== 'string' || !r.key || r.key.length > RULES.storageKeyMax))
     throw new Error(`Keys are 1 to ${RULES.storageKeyMax} characters.`);
-  if (r.shared) {
-    if (!sharedKv.fn) throw new Error('Shared data is not available here.');
-    return sharedKv.fn(r, id);
-  }
+  if (r.shared) return shared(r, id);
   const s = store(id);
   const prefix = `shelf:kv:${id}:`;
   if (r.op === 'get') {
