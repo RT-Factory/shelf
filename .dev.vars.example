@@ -11,5 +11,7 @@ GITHUB_CLIENT_SECRET=
 # Production only (dev shows the link on the page).
 RESEND_API_KEY=
 EMAIL_FROM=
+# 1 = artefact AI calls get a fake echo answer locally, so tests don't spend Workers AI. 0 = real Workers AI (needs wrangler login).
+AI_FAKE=1
 # Cloudflare Web Analytics site token. Public; set in wrangler.jsonc vars for production.
 CF_ANALYTICS_TOKEN=

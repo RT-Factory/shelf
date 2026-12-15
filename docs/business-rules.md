@@ -106,8 +106,11 @@ Numbers marked **(tunable)** live in one config file so they can change without 
 - The sandbox domain sends a strict Content Security Policy:
   - Scripts, styles, images and fonts may load from `https:` and inline. (So artefacts can use
     common libraries from a CDN.)
-  - `connect-src 'none'`: the artefact **cannot send or fetch data**. This blocks data theft
-    and artefacts that call an AI. It is the reason AI artefacts do not work in version 1.
+  - `connect-src 'none'`: the artefact can't call any server itself. Reading web data and
+    asking an AI go through Shelf instead (§5c, §5d).
+  - Known gap: images and scripts may load from any `https:` address, so a bad artefact can
+    still leak what someone types inside a picture address. Hence "never type a password into
+    an artefact" on the safety page.
   - `form-action 'none'`: forms cannot send data anywhere. This blocks fake login forms.
 - Markdown is turned into HTML on the server, with all scripts removed, and served from the
   sandbox domain the same way.
@@ -150,6 +153,20 @@ Numbers marked **(tunable)** live in one config file so they can change without 
 - No cookies or keys are sent. Redirects must stay on the list. Only text and JSON, up to **1 MB**,
   **10 s** to answer. Answers are cached for **5 minutes**. **(tunable)**
 - Anything else gets "Shelf can't read from <site> yet." Sending (POST and so on) is refused.
+
+## 5d. Asking an AI
+
+- `window.claude.complete(prompt)` and `fetch()` to `https://api.anthropic.com/v1/messages`
+  (with or without `stream`) go to Shelf (`/api/ai`). Shelf answers with **Workers AI**
+  (`@cf/meta/llama-3.1-8b-instruct`), not Claude.
+- The first time an artefact asks, the page says: "This artefact uses AI. The answers come from
+  Llama 3.1 on Cloudflare, not from Claude or ChatGPT. They can be wrong." Never claim otherwise.
+- Signed-in viewers only. Text only (no pictures or files).
+- Limits **(tunable)**: **30** AI calls per viewer per day, **200** per artefact per day (UTC);
+  up to **16,000** characters in, **1,024** tokens out. A refused call still counts.
+- ponytail: the Workers AI free allowance (about 10k neurons a day) is shared by the whole site.
+  When it runs out, viewers see "The AI is busy." Raise the plan or lower the limits if that happens.
+- Local dev: `AI_FAKE=1` in `.dev.vars` answers "echo: <last message>" without calling Workers AI.
 
 ## 6. Browsing
 
@@ -215,4 +232,4 @@ Numbers marked **(tunable)** live in one config file so they can change without 
 
 ## 13. Things version 1 does not do
 
-Search, tags, version history, artefacts that call an AI, following makers, notifications, user bans, and the Android and iOS apps.
+Search, tags, version history, connected apps (email, calendar), following makers, notifications, user bans, and the Android and iOS apps.

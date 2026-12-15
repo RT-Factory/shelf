@@ -20,6 +20,12 @@ export const RULES = {
   sharedBytes: 1024 * 1024, // §5b: shared data, per artefact, all keys together
   sharedValueBytes: 64 * 1024, // §5b: one shared value
   sharedWritesPerDay: 500, // §5b: per user, all artefacts together (UTC day)
+  aiModel: '@cf/meta/llama-3.1-8b-instruct', // §5d
+  aiModelName: 'Llama 3.1 on Cloudflare', // §5d: what the page tells viewers
+  aiPerUserPerDay: 30, // §5d
+  aiPerArtefactPerDay: 200, // §5d
+  aiPromptChars: 16_000, // §5d: all messages together
+  aiMaxTokens: 1024, // §5d: longest answer
 } as const;
 
 export const DAY_MS = 24 * 60 * 60 * 1000;

@@ -34,7 +34,8 @@ One shelf for artefacts from any AI, not one company's share link. The dashboard
 
 - Artefacts run inside a locked frame from a separate domain. They cannot see the user's account.
 - Version 1 supports HTML and Markdown only. React artefacts come later.
-- Artefacts that call an AI while running do not work in version 1.
+- Artefacts that call an AI get answers from Workers AI (Llama), not from Claude or ChatGPT.
+  Never say or suggest the answers come from Claude.
 - A dashboard always shows the newest version. A deleted artefact shows as removed.
 
 ## Capabilities and Constraints

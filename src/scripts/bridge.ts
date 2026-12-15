@@ -143,3 +143,24 @@ on('fetch', async (data) => {
   if (!res.ok || !body) throw new Error(body?.error ?? 'Shelf could not read that.');
   return body;
 });
+
+// §5d: asking an AI, through src/pages/api/ai.ts. Never from tiles. The first time, the page says
+// which AI answers, so nobody thinks it is Claude or ChatGPT.
+let told = false;
+on('ai', async (data, id, tile) => {
+  if (tile) throw new Error('Open the artefact to use its AI.');
+  const res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...(data as object), artefact: id }) });
+  const body = (await res.json().catch(() => null)) as { error?: string; text?: string; model?: string } | null;
+  if (!res.ok || !body) throw new Error(body?.error ?? 'The AI did not answer.');
+  if (!told) {
+    told = true;
+    const frame = document.querySelector<HTMLIFrameElement>(`iframe[data-bridge][data-artefact="${CSS.escape(id)}"]`);
+    const note = document.createElement('p');
+    note.className = 'ai-note';
+    note.setAttribute('role', 'status');
+    note.textContent = `This artefact uses AI. The answers come from ${RULES.aiModelName}, not from Claude or ChatGPT. They can be wrong.`;
+    const at = frame?.closest('.mat') ?? frame;
+    at?.parentNode?.insertBefore(note, at.nextSibling); // not after(): the Workers types clash with the DOM one
+  }
+  return body;
+});

@@ -15,6 +15,8 @@
     }
   ],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "shelf-files" }],
+  // Workers AI for artefacts that ask an AI (business rules §5d). Free: about 10k neurons a day.
+  "ai": { "binding": "AI" },
   "vars": {
     // `npm run dev` uses localhost for both instead (src/lib/site.ts).
     "SITE_URL": "https://shelf.shelf-site.workers.dev",

@@ -232,6 +232,6 @@ hidden; admin Show again → back in Browse.
 | Risk | What we do |
 |---|---|
 | Empty gallery at launch | Seed 50 artefacts (Phase 3). |
-| Spam and scams | Daily limits, Turnstile, auto-hide, admin page, `connect-src` and `form-action` blocked. |
+| Spam and scams | Daily limits, Turnstile, auto-hide, admin page, `connect-src` and `form-action` blocked; web data and AI only through Shelf with limits. |
 | Free plan limit (100k requests a day) | Cache Browse pages at the edge; sandbox files are immutable. Watch usage. |
 | People expect AI artefacts to work | Say it on Publish before they paste. |

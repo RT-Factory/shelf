@@ -96,10 +96,32 @@ export const runtime = (site: string) => `(() => {
   // Reading from the web (§5c): fetch() to another site goes through Shelf, which only reads (GET)
   // from approved sites. connect-src stays 'none', so nothing else can leave this page that way.
   const realFetch = window.fetch.bind(window);
+
+  // Asking an AI (§5d): window.claude.complete() and fetch() to the Anthropic Messages API both go
+  // to Shelf, which answers with its own model. Signed-in viewers only.
+  const ask = (req) => call('ai', req, 60000);
+  window.claude = { complete: async (prompt) => (await ask({ messages: [{ role: 'user', content: String(prompt) }] })).text };
+  const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'Content-Type': 'application/json' } });
+  const claudeApi = async (raw) => {
+    let body;
+    try { body = JSON.parse(raw); } catch { return json({ type: 'error', error: { type: 'invalid_request_error', message: 'Send JSON.' } }, 400); }
+    let r;
+    try { r = await ask({ messages: body.messages, system: body.system, max_tokens: body.max_tokens }); }
+    catch (e) { return json({ type: 'error', error: { type: 'api_error', message: e.message } }, 400); }
+    const msg = { id: 'msg_shelf', type: 'message', role: 'assistant', model: r.model, content: [{ type: 'text', text: r.text }], stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 0, output_tokens: 0 } };
+    if (!body.stream) return json(msg);
+    // Streaming: the whole answer as one delta, in the same event shapes.
+    const ev = (type, data) => 'event: ' + type + '\\ndata: ' + JSON.stringify({ type, ...data }) + '\\n\\n';
+    const sse = ev('message_start', { message: { ...msg, content: [] } }) + ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } }) +
+      ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: r.text } }) + ev('content_block_stop', { index: 0 }) +
+      ev('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 0 } }) + ev('message_stop', {});
+    return new Response(sse, { headers: { 'Content-Type': 'text/event-stream' } });
+  };
   window.fetch = async (input, init) => {
     const req = new Request(input, init);
     const url = new URL(req.url);
     if (!/^https?:$/.test(url.protocol) || url.origin === location.origin) return realFetch(input, init);
+    if (url.hostname === 'api.anthropic.com' && url.pathname === '/v1/messages' && req.method === 'POST') return claudeApi(await req.text());
     if (req.method !== 'GET') throw new TypeError('Shelf only lets artefacts read from the web, not send to it.');
     const r = await call('fetch', url.href, 20000).catch((e) => { throw new TypeError(e.message); });
     return new Response(r.status === 204 || r.status === 304 ? null : r.body, { status: r.status, headers: { 'Content-Type': r.type } });

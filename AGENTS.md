@@ -86,6 +86,7 @@ Local values go in `.dev.vars` (never committed). Production: `npx wrangler secr
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | Bot check on publish and email sign-in. Widget "Shelf", set 2026-12-09: site key in `wrangler.jsonc`, secret set in production. Add the real domain to the widget when it exists. | Publishing is refused (fails closed). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in | Button hidden. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | GitHub sign-in | Button hidden. |
+| `AI` binding (`wrangler.jsonc`) | Artefacts that ask an AI (Workers AI). `AI_FAKE=1` in `.dev.vars` fakes it locally. | "AI is not set up on this site." |
 | `CF_ANALYTICS_TOKEN` | Cloudflare Web Analytics (public token, put it in `wrangler.jsonc` vars) | No analytics. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email links in production | Email form hidden. Dev shows the link on the page. |
 
