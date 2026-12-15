@@ -29,7 +29,8 @@ test('publish HTML and Markdown; both run in the sandbox frame', async ({ page }
 
 test('malicious artefact: every attempt fails', async ({ page }) => {
   const evil: string[] = [];
-  page.on('request', (r) => r.url().includes('evil.example') && evil.push(r.url()));
+  // Asking Shelf's own /api/fetch is fine: it refuses evil.example (tests/webdata.spec.ts).
+  page.on('request', (r) => r.url().includes('evil.example') && !new URL(r.url()).pathname.startsWith('/api/fetch') && evil.push(r.url()));
   page.on('popup', () => evil.push('popup'));
 
   await signIn(page);

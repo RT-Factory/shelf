@@ -140,6 +140,17 @@ Numbers marked **(tunable)** live in one config file so they can change without 
 - Deleting the artefact deletes its shared data. Deleting an account keeps what they saved in
   shared data, without their name.
 
+## 5c. Reading from the web
+
+- `fetch()` to another website goes through Shelf (`/api/fetch`). `connect-src` stays `'none'`.
+- Only **GET**, only `https:`, only these sites (exact host names, list in `src/lib/webdata.ts`):
+  api.open-meteo.com, geocoding-api.open-meteo.com, api.frankfurter.app, api.coingecko.com,
+  en.wikipedia.org, api.github.com, restcountries.com, api.dictionaryapi.dev, pokeapi.co,
+  openlibrary.org, api.sunrise-sunset.org, date.nager.at.
+- No cookies or keys are sent. Redirects must stay on the list. Only text and JSON, up to **1 MB**,
+  **10 s** to answer. Answers are cached for **5 minutes**. **(tunable)**
+- Anything else gets "Shelf can't read from <site> yet." Sending (POST and so on) is refused.
+
 ## 6. Browsing
 
 - **Newest:** newest first.

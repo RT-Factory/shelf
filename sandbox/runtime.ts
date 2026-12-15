@@ -93,5 +93,17 @@ export const runtime = (site: string) => `(() => {
     list: (prefix = '', shared = false) => kv('list', { prefix: String(prefix ?? ''), shared: !!shared }),
   };
 
+  // Reading from the web (§5c): fetch() to another site goes through Shelf, which only reads (GET)
+  // from approved sites. connect-src stays 'none', so nothing else can leave this page that way.
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const req = new Request(input, init);
+    const url = new URL(req.url);
+    if (!/^https?:$/.test(url.protocol) || url.origin === location.origin) return realFetch(input, init);
+    if (req.method !== 'GET') throw new TypeError('Shelf only lets artefacts read from the web, not send to it.');
+    const r = await call('fetch', url.href, 20000).catch((e) => { throw new TypeError(e.message); });
+    return new Response(r.status === 204 || r.status === 304 ? null : r.body, { status: r.status, headers: { 'Content-Type': r.type } });
+  };
+
   window.shelf = { call };
 })();`;

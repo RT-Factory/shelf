@@ -1,5 +1,6 @@
 ---
 import Prose from '../layouts/Prose.astro';
+import { WEB_HOSTS } from '../lib/webdata';
 ---
 <Prose title="Made it with Claude? Share it here" description="Bring an artefact you made in Claude to Shelf in a few minutes. See what works here and what doesn’t yet.">
   <p>
@@ -33,11 +34,15 @@ import Prose from '../layouts/Prose.astro';
     <li>Data shared between everyone who opens it, with <code>window.storage</code> and <code>shared</code> set to true. People sign in to save it.</li>
   </ul>
 
+  <h2>Websites artefacts can read from</h2>
+  <p>An artefact can read (but not send) data from these sites. Shelf fetches it for the artefact.</p>
+  <ul>{WEB_HOSTS.map((h) => <li><code>{h}</code></li>)}</ul>
+
   <h2>What doesn’t work here yet</h2>
   <ul>
     <li><strong>Some parts of React artefacts.</strong> Most shadcn/ui parts work (card, button, input, alert and a few more). If one is missing, Shelf says which. Ask Claude to write it into the file.</li>
     <li><strong>Artefacts that ask Claude or another AI</strong> while they run.</li>
-    <li><strong>Getting data from the web</strong>, like a live price or the weather.</li>
+    <li><strong>Getting data from other websites</strong> than the ones listed below, or sending data to any website.</li>
     <li><strong>Connected apps</strong>, like your email or calendar.</li>
     <li><strong>More than one file.</strong> Put everything into one HTML file, up to 1 MB.</li>
   </ul>

@@ -134,3 +134,12 @@ on('kv', async (data, id, tile) => {
   const p = prefix + (r.prefix ?? '');
   return { keys: s.keys().filter((k) => k.startsWith(p)).map((k) => k.slice(prefix.length)), prefix: r.prefix ?? '', shared: false };
 });
+
+// §5c: reading from the web, through src/pages/api/fetch.ts. Tiles may read too: it only reads.
+on('fetch', async (data) => {
+  if (typeof data !== 'string') throw new Error('That is not a web address.');
+  const res = await fetch(`/api/fetch?url=${encodeURIComponent(data)}`);
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  if (!res.ok || !body) throw new Error(body?.error ?? 'Shelf could not read that.');
+  return body;
+});
