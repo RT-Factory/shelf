@@ -89,6 +89,13 @@ Numbers marked **(tunable)** live in one config file so they can change without 
 - Artefacts run **only** on the second domain, inside the locked frame. See `AGENTS.md` rule 1.
 - The frame allows scripts and forms. It does **not** allow: reading the main site, opening
   pop-ups, or moving the main page.
+- **Shelf runtime:** the sandbox puts a small script (`sandbox/runtime.ts`) at the top of every
+  artefact page. It talks to the main site only by `postMessage`. The main site
+  (`src/scripts/bridge.ts`) answers only frames on the artefact page, full screen and the Publish
+  preview, and only about that frame's own artefact. Tiles get no answers.
+- **Links:** a link or `window.open` to another website asks "You're leaving Shelf" with the full
+  address. "Open it" opens a new tab (no opener, no referrer). `window.open` only asks after a click
+  or key press. Links inside the page still work.
 - On the artefact page and full screen, the frame may also save files to the device, copy to
   the clipboard, go full screen, and ask for the camera, microphone and location. The browser
   asks the viewer first. Gallery and dashboard tiles get none of these.

@@ -211,7 +211,7 @@ const title = editing ? `Edit ${editing.title}` : copySrc ? `Copy ${copySrc.titl
       <aside aria-labelledby="preview-h" class="preview">
         <h2 id="preview-h">Preview</h2>
         <div class="mat">
-          <iframe id="preview" title="Preview of your artefact" sandbox={FRAME_SANDBOX} allow={FRAME_ALLOW} data-src={`${SANDBOX_ORIGIN}/_preview`} data-origin={SANDBOX_ORIGIN}></iframe>
+          <iframe id="preview" data-bridge data-artefact="preview" title="Preview of your artefact" sandbox={FRAME_SANDBOX} allow={FRAME_ALLOW} data-src={`${SANDBOX_ORIGIN}/_preview`} data-origin={SANDBOX_ORIGIN}></iframe>
           <p class="empty" id="preview-empty">Paste your code to see it here.</p>
         </div>
         <div class="label-block">
@@ -231,6 +231,8 @@ const title = editing ? `Edit ${editing.title}` : copySrc ? `Copy ${copySrc.titl
 <script>
   import { detectFormat, MADE_WITH, KINDS, RULES } from '../lib/rules';
   import { mermaidPage, svgPage } from '../lib/formats';
+  import { start } from '../scripts/bridge';
+  start();
 
   function $<T = HTMLElement>(id: string) { return document.getElementById(id) as unknown as T; }
   const content = $<HTMLTextAreaElement>('content');

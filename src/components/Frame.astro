@@ -7,6 +7,11 @@ import { FRAME_ALLOW, FRAME_SANDBOX, TILE_SANDBOX } from '../lib/frame';
 interface Props { a: { id: string; updated_at: number; title: string }; lazy?: boolean; class?: string }
 const { a, lazy, class: cls } = Astro.props;
 ---
-<iframe class={cls} src={frameUrl(a)} title={a.title} data-artefact={a.id}
+<iframe class={cls} src={frameUrl(a)} title={a.title} data-artefact={a.id} data-bridge={lazy ? undefined : ''}
   sandbox={lazy ? TILE_SANDBOX : FRAME_SANDBOX} allow={lazy ? undefined : FRAME_ALLOW}
   loading={lazy ? 'lazy' : undefined} referrerpolicy="no-referrer"></iframe>
+
+<script>
+  import { start } from '../scripts/bridge';
+  start();
+</script>

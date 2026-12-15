@@ -93,3 +93,11 @@ button { font: inherit; }
 .btn.vote.on { background: var(--room); border-color: var(--room); color: var(--on-room); }
 .btn.vote.static { border: 1px solid var(--line); color: var(--muted); cursor: default; }
 .btn.vote.static:active { transform: none; }
+
+/* "You're leaving Shelf" check for links from artefacts (src/scripts/bridge.ts). */
+.leave { border: 0; max-width: 460px; padding: 32px; border-radius: var(--r-dialog); box-shadow: var(--shadow-hover); color: var(--ink); }
+.leave::backdrop { background: rgba(22, 25, 23, .45); }
+.leave h2 { font-size: 22px; font-weight: 800; margin: 0 0 8px; }
+.leave p { margin: 0 0 10px; }
+.leave .url { font: 14px/1.5 var(--mono); overflow-wrap: anywhere; background: var(--wall); padding: 8px 10px; border-radius: 6px; }
+.leave .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }

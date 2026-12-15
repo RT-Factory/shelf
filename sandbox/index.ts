@@ -1,6 +1,8 @@
 // The usercontent Worker. Serves artefact files from R2. Never sets cookies, never reads D1.
 // CSP: docs/business-rules.md §5.
 
+import { inject, runtimeTag } from './runtime';
+
 interface Env {
   FILES: R2Bucket;
   SITE_URL: string;
@@ -55,7 +57,7 @@ export default {
 
     const obj = await env.FILES.get(`a/${m[1]}/page.html`);
     if (!obj || obj.customMetadata?.hidden) return text(env, 'This artefact is gone.', 404);
-    return new Response(obj.body, {
+    return new Response(inject(await obj.text(), runtimeTag(env.SITE_URL)), {
       headers: { ...headers(env, 'text/html; charset=utf-8'), 'Cache-Control': 'public, max-age=31536000, immutable' },
     });
   },
@@ -74,9 +76,12 @@ const TEST_PAGE = `<!doctype html><meta charset="utf-8"><title>Sandbox test</tit
 // main one (AGENTS.md rule 1). The parent reloads this frame for each new version.
 const PREVIEW_PAGE = (site: string) => `<!doctype html><meta charset="utf-8"><title>Preview</title>
 <script>
+  const TAG = ${JSON.stringify(runtimeTag(site)).replace(/</g, '\\u003c')};
+  // Same as inject() in runtime.ts.
+  const inject = (html) => { const m = /^\\s*<!doctype[^>]*>/i.exec(html); return m ? m[0] + TAG + html.slice(m[0].length) : TAG + html; };
   addEventListener('message', (e) => {
     if (e.origin !== ${JSON.stringify(site)} || typeof e.data?.previewHtml !== 'string') return;
-    document.open(); document.write(e.data.previewHtml); document.close();
+    document.open(); document.write(inject(e.data.previewHtml)); document.close();
   }, { once: true });
   parent.postMessage({ previewReady: true }, ${JSON.stringify(site)});
 </script>`;
