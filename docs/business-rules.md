@@ -152,9 +152,9 @@ Numbers marked **(tunable)** live in one config file so they can change without 
 ## 5c. Reading from the web
 
 - `fetch()` to another website goes through Shelf (`/api/fetch`). `connect-src` stays `'none'`.
-- Only **GET**, only `https:`, only these sites (exact host names, list in `src/lib/webdata.ts`):
-  api.open-meteo.com, geocoding-api.open-meteo.com, api.frankfurter.app, api.coingecko.com,
-  en.wikipedia.org, api.github.com, restcountries.com, api.dictionaryapi.dev, pokeapi.co,
+- Only **GET**, only `https:`, only these sites (checked 2026-12-15: each answers without redirecting) (exact host names, list in `src/lib/webdata.ts`):
+  api.open-meteo.com, geocoding-api.open-meteo.com, api.frankfurter.dev, api.coingecko.com,
+  en.wikipedia.org, api.github.com, api.dictionaryapi.dev, pokeapi.co,
   openlibrary.org, api.sunrise-sunset.org, date.nager.at.
 - No cookies or keys are sent. Redirects must stay on the list. Only text and JSON, up to **1 MB**,
   **10 s** to answer. Answers are cached for **5 minutes**. **(tunable)**

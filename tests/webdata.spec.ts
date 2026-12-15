@@ -24,3 +24,16 @@ test('artefacts read from approved sites through Shelf; nothing else, no sending
   expect((await page.request.get('/api/fetch?url=' + encodeURIComponent('https://evil.example/'))).status()).toBe(403);
   expect((await page.request.get('/api/fetch?url=' + encodeURIComponent('http://api.open-meteo.com/v1/forecast'))).status()).toBe(403);
 });
+
+test('web data: the server refuses what is not on the list', async ({ request }) => {
+  const get = (u: string) => request.get('/api/fetch?url=' + encodeURIComponent(u));
+  expect((await get('https://api.open-meteo.com.evil.example/')).status()).toBe(403);
+  expect((await get('https://user:pw@api.open-meteo.com/v1/forecast')).status()).toBe(403);
+  expect((await get('not a url')).status()).toBe(400);
+  expect((await request.get('/api/fetch')).status()).toBe(400);
+  const ok = await get('https://api.frankfurter.dev/v1/latest?from=EUR&to=USD');
+  expect(ok.status()).toBe(200);
+  const body = await ok.json();
+  expect(body.status).toBe(200);
+  expect(JSON.parse(body.body).base).toBe('EUR');
+});

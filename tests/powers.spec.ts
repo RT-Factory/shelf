@@ -28,3 +28,15 @@ test('artefact frame: download and full screen; tiles locked', async ({ page }) 
   await expect(tile).toHaveAttribute('sandbox', 'allow-scripts allow-forms');
   await expect(tile).not.toHaveAttribute('allow', /.+/);
 });
+
+test('artefact frame can copy to the clipboard', async ({ browser }) => {
+  const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await ctx.newPage();
+  await signIn(page);
+  await publish(page, { title: 'Copier', content: `<!doctype html><button id="c">Copy</button><p id="o">…</p>
+<script>document.getElementById('c').onclick = () => navigator.clipboard.writeText('from the artefact').then(() => (document.getElementById('o').textContent = 'copied'), (e) => (document.getElementById('o').textContent = 'error:' + e.message));</script>` });
+  const f = page.frameLocator('iframe.frame');
+  await f.locator('#c').click();
+  await expect(f.locator('#o')).toHaveText('copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('from the artefact');
+});

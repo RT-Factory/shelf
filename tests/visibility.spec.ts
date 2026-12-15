@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { publish, signIn } from './helpers';
+import { BASE, edit, newUser, publish, signIn } from './helpers';
 
 test.skip(!!process.env.SITE_URL, 'Needs the dev sign-in link');
 
@@ -27,4 +27,40 @@ test('unlisted opens by link only; private is the maker’s alone', async ({ bro
   const sitemap = await (await other.request.get('/sitemap.xml')).text();
   expect(sitemap).not.toContain(unlisted!);
   expect(sitemap).not.toContain(priv!);
+});
+
+test('made private after someone saved it: removed tile; save, vote and report are refused by the server', async ({ browser }) => {
+  const maker = await newUser(browser);
+  const id = (await publish(maker, { title: 'Going private', content: '# g' }))!;
+  const fan = await newUser(browser);
+  await fan.goto(`/a/${id}`);
+  await fan.getByRole('button', { name: /to your dashboard/ }).click();
+
+  await edit(maker, id, { visibility: 'Only me' });
+  await maker.goto('/dashboard');
+  await expect(maker.getByRole('row').filter({ hasText: 'Going private' })).toContainText('Only me');
+
+  await fan.goto('/dashboard');
+  await expect(fan.getByText('Its maker made it private. It can’t be opened.')).toBeVisible();
+  const post = (path: string, form: Record<string, string>) => fan.request.post(BASE + path, { form, headers: { Origin: BASE }, maxRedirects: 0 });
+  expect((await post(`/a/${id}/save`, { saved: '1', next: '/' })).status()).toBe(400);
+  expect((await post(`/a/${id}/vote`, { voted: '1', next: '/' })).status()).toBe(400);
+  expect((await fan.request.get(`/report?type=artefact&id=${id}`)).status()).toBe(404);
+  await fan.getByRole('button', { name: 'Remove Going private' }).click(); // removing still works
+  await expect(fan.getByText('Your dashboard is empty')).toBeVisible();
+
+  await edit(maker, id, { visibility: 'Public' }); // and back
+  await fan.goto('/');
+  await expect(fan.getByRole('link', { name: 'Going private', exact: true })).toBeVisible();
+});
+
+test('other people’s profiles never list unlisted ones', async ({ browser }) => {
+  const maker = await newUser(browser);
+  await publish(maker, { title: 'Profile public', content: '# a' });
+  await publish(maker, { title: 'Profile unlisted', content: '# b', visibility: 'Only people with the link' });
+  const profile = (await maker.getByRole('link', { name: /your profile/ }).getAttribute('href'))!;
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(profile);
+  await expect(other.getByRole('link', { name: 'Profile public', exact: true })).toBeVisible();
+  await expect(other.getByRole('link', { name: 'Profile unlisted', exact: true })).toHaveCount(0);
 });

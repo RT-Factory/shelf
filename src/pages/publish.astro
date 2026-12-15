@@ -296,6 +296,8 @@ const title = editing ? `Edit ${editing.title}` : copySrc ? `Copy ${copySrc.titl
     if (!entry || entry.size > RULES.maxBytes) return; // the server explains the error
     fileName = entry.name;
     content.value = await entry.text();
+    // The server only sees the code box, not the file name, so set the type from the name now.
+    format.value = detectFormat(content.value, entry.name);
     const rest = new DataTransfer();
     all.filter((f) => f !== entry).forEach((f) => rest.items.add(f));
     file.files = rest.files;

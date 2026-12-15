@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { publish, signIn } from './helpers';
+import { BASE, newUser, postJson, publish, signIn, sql } from './helpers';
 
 test.skip(!!process.env.SITE_URL, 'Needs the dev sign-in link and AI_FAKE=1');
 
@@ -35,4 +35,39 @@ test('artefacts can ask an AI through Shelf; the page says which AI; signed out 
   await g.locator('#go').click();
   await expect(g.locator('#a')).toHaveText('error:Sign in to use the AI in this artefact.');
   expect((await guest.request.post('/api/ai', { data: { artefact: id, messages: [{ role: 'user', content: 'x' }] } })).status()).toBe(401);
+});
+
+test('AI: daily limits, text only, length, JSON only, preview works', async ({ browser }) => {
+  const me = await newUser(browser);
+  const id = (await publish(me, { title: 'AI limits', content: '<!doctype html><p>x</p>' }))!;
+  const ask = (data: object) => postJson(me, '/api/ai', { artefact: id, ...data });
+  const hi = [{ role: 'user', content: 'hi' }];
+
+  expect(await (await ask({ messages: hi })).json()).toEqual({ text: 'echo: hi', model: 'fake' });
+  expect((await ask({ messages: [{ role: 'user', content: [{ type: 'image', source: {} }] }] })).status()).toBe(400);
+  expect((await ask({ messages: [{ role: 'system', content: 'sneaky' }] })).status()).toBe(400);
+  expect((await ask({ messages: [{ role: 'user', content: 'x'.repeat(16_001) }] })).status()).toBe(413);
+  expect((await ask({ messages: [] })).status()).toBe(400);
+  const text = await me.request.post(`${BASE}/api/ai`, { data: JSON.stringify({ artefact: id, messages: hi }), headers: { 'Content-Type': 'text/plain', Origin: BASE } });
+  expect(text.status()).toBe(415);
+  expect((await postJson(me, '/api/ai', { artefact: 'no-such-artefact', messages: hi })).status()).toBe(404);
+
+  const userId = sql<{ id: string }>(`SELECT owner_id AS id FROM artefacts WHERE id = '${id}'`)[0].id;
+  sql(`UPDATE ai_usage SET n = 30 WHERE key = 'u:${userId}'`);
+  const mine = await ask({ messages: hi });
+  expect(mine.status()).toBe(429);
+  expect((await mine.json()).error).toMatch(/30 times today/);
+
+  const other = await newUser(browser);
+  sql(`INSERT INTO ai_usage (key, day, n) VALUES ('a:${id}', ${Math.floor(Date.now() / 86_400_000)}, 200) ON CONFLICT (key, day) DO UPDATE SET n = 200`);
+  const art = await postJson(other, '/api/ai', { artefact: id, messages: hi });
+  expect(art.status()).toBe(429);
+  expect((await art.json()).error).toBe('This artefact used all its AI answers for today. Try again tomorrow.');
+
+  // The Publish preview can ask too (counted against the maker).
+  await other.goto('/publish');
+  await other.getByLabel('Code', { exact: true }).fill(`<!doctype html><button id="go">go</button><p id="o">…</p><script>document.getElementById('go').onclick = () => window.claude.complete('preview?').then((t) => (document.getElementById('o').textContent = t));</script>`);
+  await other.frameLocator('#preview').locator('#go').click();
+  await expect(other.frameLocator('#preview').locator('#o')).toHaveText('echo: preview?');
+  await expect(other.getByRole('status').filter({ hasText: 'not from Claude or ChatGPT' })).toBeVisible();
 });

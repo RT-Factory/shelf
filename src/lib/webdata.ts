@@ -3,11 +3,10 @@
 export const WEB_HOSTS = [
   'api.open-meteo.com', // weather
   'geocoding-api.open-meteo.com', // place names to map points
-  'api.frankfurter.app', // currency rates
+  'api.frankfurter.dev', // currency rates
   'api.coingecko.com', // crypto prices
   'en.wikipedia.org', // articles and summaries
   'api.github.com', // public repositories
-  'restcountries.com', // countries
   'api.dictionaryapi.dev', // word meanings
   'pokeapi.co', // Pokémon data
   'openlibrary.org', // books
