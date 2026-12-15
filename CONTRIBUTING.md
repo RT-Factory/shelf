@@ -34,8 +34,11 @@ ignores.
 
 ## Security problems
 
-Don't open a public issue for a security problem, especially anything that lets user code
-reach the main site. Use GitHub's "Report a vulnerability" button on the Security tab.
+Don't open a public issue. See `SECURITY.md`.
+
+## Conduct
+
+Be kind. See `CODE_OF_CONDUCT.md`.
 
 ## License
 

@@ -18,7 +18,7 @@ Details: `docs/implementation-plan.md`.
 
 ## Run it locally
 
-You need Node 26.
+You need Node 26 (`.nvmrc`).
 
 ```sh
 npm install
@@ -50,7 +50,7 @@ npm run build    # type check and build
 
 ## Contributing
 
-See `CONTRIBUTING.md`.
+See `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md`. Security problems: `SECURITY.md`.
 
 ## License
 

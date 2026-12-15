@@ -58,9 +58,9 @@ Update this list when a phase starts or ends.
 6. **Accessibility is required:** WCAG 2.2 AA, 44px touch targets, visible focus, real buttons
    and links, labels on every field.
 7. **Stay on the Cloudflare free plan** until usage says otherwise (100k Worker requests a day).
-8. **Shelf has its own Cloudflare account**, separate from the maintainer's other projects. The free limit is per account,
-   so sharing would eat their limits. Before any `wrangler` command, run `npx wrangler whoami`
-   and confirm it is the Shelf account. Never deploy Shelf to another account.
+8. **Shelf has its own Cloudflare account**, separate from the maintainer's other projects. The
+   free limit is per account, so sharing would eat their limits. Before any `wrangler` command,
+   run `npx wrangler whoami` and confirm it is the Shelf account. Never deploy Shelf to another account.
 
 ## Working rules
 
