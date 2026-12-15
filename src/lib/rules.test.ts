@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { detectFormat, formatNumber, validateArtefact, RULES } from './rules';
+import { assetNameError, detectFormat, formatNumber, pickEntry, validateArtefact, RULES } from './rules';
 
 const ok = { title: 'Tip split', description: 'Splits a bill fairly.', kind: 'tool', madeWith: 'claude', format: 'html', content: '<p>hi</p>', visibility: 'public' };
 
@@ -30,4 +30,16 @@ test('validateArtefact', () => {
   expect(Object.keys(validateArtefact({ ...ok, title: 'ab', kind: 'x', madeWith: 'y', content: ' ' }))).toEqual(['title', 'kind', 'madeWith', 'content']);
   expect(validateArtefact({ ...ok, content: 'a'.repeat(RULES.maxBytes) })).toEqual({});
   expect(validateArtefact({ ...ok, content: 'a'.repeat(RULES.maxBytes + 1) }).content).toMatch(/1 MB/);
+});
+
+test('several files: names and the main page', () => {
+  expect(assetNameError('style.css')).toBeNull();
+  expect(assetNameError('img_01.PNG')).toBeNull();
+  expect(assetNameError('../x.css')).toMatch(/No folders/);
+  expect(assetNameError('a/b.css')).toMatch(/No folders/);
+  expect(assetNameError('.env')).toMatch(/No folders/);
+  expect(assetNameError('run.exe')).toMatch(/can’t use/);
+  expect(pickEntry(['a.css', 'Index.html', 'b.html'])).toBe('Index.html');
+  expect(pickEntry(['a.css', 'game.html'])).toBe('game.html');
+  expect(pickEntry(['a.html', 'b.html'])).toBeNull();
 });

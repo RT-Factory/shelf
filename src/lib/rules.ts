@@ -20,6 +20,8 @@ export const RULES = {
   sharedBytes: 1024 * 1024, // §5b: shared data, per artefact, all keys together
   sharedValueBytes: 64 * 1024, // §5b: one shared value
   sharedWritesPerDay: 500, // §5b: per user, all artefacts together (UTC day)
+  maxFiles: 50, // §3: files next to the main HTML page
+  maxTotalBytes: 5 * 1024 * 1024, // §3: all files together, main page included
   aiModel: '@cf/meta/llama-3.1-8b-instruct', // §5d
   aiModelName: 'Llama 3.1 on Cloudflare', // §5d: what the page tells viewers
   aiPerUserPerDay: 30, // §5d
@@ -61,6 +63,31 @@ export function detectFormat(content: string, fileName?: string): Format {
   if (/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(content)) return 'svg';
   if (/^\s*export\s+default\b/m.test(content) && /^\s*import\s[^;]*['"]react['"]/m.test(content)) return 'react';
   return MERMAID_START.test(content) ? 'mermaid' : 'markdown';
+}
+
+/** §3: files that may sit next to an HTML page, by extension, with the type the sandbox sends. */
+export const ASSET_TYPES: Record<string, string> = {
+  html: 'text/html; charset=utf-8', htm: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8',
+  js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', json: 'application/json; charset=utf-8',
+  txt: 'text/plain; charset=utf-8', md: 'text/plain; charset=utf-8', csv: 'text/csv; charset=utf-8', svg: 'image/svg+xml',
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', ico: 'image/x-icon',
+  woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf',
+  mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm',
+};
+const ext = (name: string) => name.split('.').pop()!.toLowerCase();
+export const assetType = (name: string) => ASSET_TYPES[ext(name)];
+
+/** §3: plain names only (no folders), so a file can't land outside its artefact. Null when fine. */
+export function assetNameError(name: string): string | null {
+  if (!/^[A-Za-z0-9][\w.-]{0,99}$/.test(name)) return `“${name}”: use a short name with letters, numbers, dots, dashes or underscores. No folders.`;
+  if (!assetType(name)) return `“${name}”: Shelf can’t use this kind of file.`;
+  return null;
+}
+
+/** Several files: the main page is index.html, or the only .html file. */
+export function pickEntry(names: string[]): string | null {
+  const html = names.filter((n) => ext(n) === 'html' || ext(n) === 'htm');
+  return names.find((n) => n.toLowerCase() === 'index.html') ?? (html.length === 1 ? html[0] : null);
 }
 
 /** "No. 0042" */

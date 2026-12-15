@@ -35,6 +35,9 @@ Read this file for every task. Open a document when its subject is in scope.
 - 2026-12-09: Phase 2 built, tested locally and deployed.
 - 2026-12-09: Phase 3 code done, tested and deployed. Open: analytics token, manual
   keyboard and screen reader pass, the name and domains, seeding artefacts.
+- 2026-12-15: Claude-artefact parity built and tested locally, not deployed: frame powers, SVG,
+  Mermaid, React, unlisted/private, copies, links, per-viewer and shared data, web data, AI,
+  several files. Migrations 0003–0007 not applied to the live database yet.
 
 Update this list when a phase starts or ends.
 

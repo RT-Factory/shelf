@@ -11,11 +11,12 @@ interface Env {
 const csp = (site: string) =>
   [
     "default-src 'none'",
-    "script-src https: 'unsafe-inline' 'unsafe-eval' blob:", // blob: for React artefacts' compiled modules
-    "style-src https: 'unsafe-inline'",
-    'img-src https: data: blob:',
-    'font-src https: data:',
-    'media-src https: data: blob:',
+    // 'self': an artefact's own files (§3). Production is https: anyway; dev is http.
+    "script-src 'self' https: 'unsafe-inline' 'unsafe-eval' blob:", // blob: for React artefacts' compiled modules
+    "style-src 'self' https: 'unsafe-inline'",
+    "img-src 'self' https: data: blob:",
+    "font-src 'self' https: data:",
+    "media-src 'self' https: data: blob:",
     "connect-src 'none'",
     "form-action 'none'",
     "base-uri 'none'",
@@ -35,8 +36,10 @@ const headers = (env: Env, type: string) => ({
 const text = (env: Env, body: string, status = 200) =>
   new Response(body, { status, headers: headers(env, 'text/plain; charset=utf-8') });
 
-// Path: /<id>/<updated_at>. The second part only busts caches after an edit.
-const ARTEFACT = /^\/([A-Za-z0-9_-]{10,32})\/\d+$/;
+// Path: /<id>/<updated_at>[/] is the page, /<id>/<updated_at>/<name> one of its files (§3).
+// The second part only busts caches after an edit. Names are plain (no folders), checked on publish.
+const ARTEFACT = /^\/([A-Za-z0-9_-]{10,32})\/\d+\/?$/;
+const ASSET = /^\/([A-Za-z0-9_-]{10,32})\/\d+\/([A-Za-z0-9][\w.-]{0,99})$/;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -47,6 +50,18 @@ export default {
     if (url.pathname === '/_test') return new Response(TEST_PAGE, { headers: headers(env, 'text/html; charset=utf-8') });
     if (url.pathname === '/_preview')
       return new Response(PREVIEW_PAGE(env.SITE_URL), { headers: headers(env, 'text/html; charset=utf-8') });
+
+    const asset = ASSET.exec(url.pathname);
+    if (asset) {
+      if (request.headers.get('Sec-Fetch-Dest') === 'document') return text(env, `Open this on ${env.SITE_URL}/a/${asset[1]}`, 403);
+      // A hidden artefact's files are refused too. The flag lives on its page (src/lib/db.ts setFileHidden).
+      const page = await env.FILES.head(`a/${asset[1]}/page.html`);
+      const obj = page && !page.customMetadata?.hidden ? await env.FILES.get(`a/${asset[1]}/files/${asset[2]}`) : null;
+      if (!obj) return text(env, 'Not found.', 404);
+      const type = obj.httpMetadata?.contentType ?? 'application/octet-stream';
+      const body = type.startsWith('text/html') ? inject(await obj.text(), runtimeTag(env.SITE_URL)) : obj.body;
+      return new Response(body, { headers: { ...headers(env, type), 'Cache-Control': 'public, max-age=31536000, immutable' } });
+    }
 
     const m = ARTEFACT.exec(url.pathname);
     if (!m) return text(env, 'Hello from the Shelf sandbox');

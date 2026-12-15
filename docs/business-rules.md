@@ -43,6 +43,12 @@ Numbers marked **(tunable)** live in one config file so they can change without 
   CDN. `@/components/ui/` has stand-ins for card, button, input, textarea, label, badge, alert,
   separator and progress. Anything else under `@/` gets a plain "Shelf does not have these yet".
 - Size: up to **1 MB** of text. **(tunable)**
+- **Several files:** an HTML artefact can bring its own files (styles, scripts, pictures, fonts,
+  sound, video, data, more pages). The main page is `index.html`, or the only `.html` file. Up to
+  **50** files and **5 MB** all together. **(tunable)** Plain names only, no folders. The file types
+  are in `src/lib/rules.ts` (`ASSET_TYPES`). They are served next to the page, so `style.css` just
+  works. Editing with new files replaces the old ones; editing without files keeps them. A copy
+  gets the original's files. "See the code" shows the main page and lists the other files.
 - The page detects the type: the file extension wins. Else `<!doctype` or `<html` at the start is
   HTML, `<svg` is SVG, `export default` plus an import from `react` is React, a first line like `flowchart LR` or `sequenceDiagram` is Mermaid, and
   everything else is Markdown. The user can change it.

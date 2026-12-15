@@ -2,8 +2,8 @@
 import Base from '../layouts/Base.astro';
 import Turnstile from '../components/Turnstile.astro';
 import LocalTime from '../components/LocalTime.astro';
-import { FILE_FORMATS, FORMATS, VISIBILITY, KINDS, MADE_WITH, RULES, TOO_BIG, detectFormat, validateArtefact, type ArtefactInput, type Format } from '../lib/rules';
-import { canOpen, db, getArtefact, isGone, newId, nextPublishAllowedAt, putFiles, readSource, typeColumns, typeOf } from '../lib/db';
+import { ASSET_TYPES, FILE_FORMATS, FORMATS, VISIBILITY, KINDS, MADE_WITH, RULES, TOO_BIG, assetNameError, detectFormat, pickEntry, validateArtefact, type ArtefactInput, type Format } from '../lib/rules';
+import { canOpen, copyAssets, db, getArtefact, isGone, listAssets, newId, nextPublishAllowedAt, putAssets, putFiles, readSource, typeColumns, typeOf } from '../lib/db';
 import { checkTurnstile } from '../lib/turnstile';
 import { SANDBOX_ORIGIN } from '../lib/site';
 import { FRAME_ALLOW, FRAME_SANDBOX } from '../lib/frame';
@@ -40,24 +40,39 @@ const limitMsg = limitAt ? `You’ve published ${RULES.publishesPerDay} today. T
 
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
-  const file = form.get('file');
-  const fromFile = file instanceof File && file.size > 0;
-  if (fromFile && file.size > RULES.maxBytes) {
-    errors.content = TOO_BIG;
+  // §3: one file is the code. Several files: the main page (index.html or the only .html) plus its
+  // files. With JavaScript the page has already put the main page in the code box.
+  let files = form.getAll('file').filter((f): f is File => f instanceof File && f.size > 0);
+  let content = String(form.get('content') ?? '');
+  let file: File | null = null;
+  if (files.length === 1 && !content.trim()) [file, files] = [files[0], []];
+  else if (files.length > 1 && !content.trim()) {
+    const entry = pickEntry(files.map((f) => f.name));
+    if (!entry) errors.content = 'With several files, one must be index.html, or there must be only one .html file.';
+    else [file, files] = [files.find((f) => f.name === entry)!, files.filter((f) => f.name !== entry)];
   }
-  const content = fromFile && !errors.content ? await file.text() : String(form.get('content') ?? '');
+  if (file && file.size > RULES.maxBytes) errors.content = TOO_BIG;
+  if (file && !errors.content) content = await file.text();
+  if (files.length > RULES.maxFiles) errors.content = `Add up to ${RULES.maxFiles} files.`;
+  else if (files.reduce((n, f) => n + f.size, new TextEncoder().encode(content).length) > RULES.maxTotalBytes)
+    errors.content = `All files together can be up to ${RULES.maxTotalBytes / 1024 / 1024} MB.`;
+  else {
+    const bad = files.map((f) => assetNameError(f.name)).find(Boolean);
+    if (bad) errors.content ??= bad;
+  }
   values = {
     title: String(form.get('title') ?? ''),
     description: String(form.get('description') ?? ''),
     kind: String(form.get('kind') ?? ''),
     madeWith: String(form.get('madeWith') ?? ''),
-    format: String(form.get('format') || detectFormat(content, fromFile ? file.name : undefined)),
+    format: String(form.get('format') || detectFormat(content, file?.name)),
     content,
     visibility: String(form.get('visibility') ?? ''),
   };
   agreed = form.get('agree') === 'yes';
-  if (fromFile && !FILE_FORMATS[file.name.split('.').pop()!.toLowerCase()]) errors.content = `Upload a ${ACCEPT_TEXT} file.`;
+  if (file && !FILE_FORMATS[file.name.split('.').pop()!.toLowerCase()]) errors.content = `Upload a ${ACCEPT_TEXT} file.`;
   errors = { ...validateArtefact(values), ...errors };
+  if (files.length && values.format !== 'html' && !errors.content) errors.content = 'Several files work only with an HTML page.';
   if (!agreed) errors.agree = 'Tick this box to publish.';
 
   if (limitMsg) formError = limitMsg;
@@ -67,11 +82,14 @@ if (Astro.request.method === 'POST') {
     else {
       const now = Date.now();
       const v = { ...values, title: values.title.trim(), description: values.description.trim() };
-      const size = new TextEncoder().encode(v.content).length;
+      const assets = await Promise.all(files.map(async (f) => ({ name: f.name, data: await f.arrayBuffer() })));
+      const size = assets.reduce((n, f) => n + f.data.byteLength, new TextEncoder().encode(v.content).length);
       const t = v.format as Format;
       const cols = typeColumns(t);
       if (editing) {
         await putFiles(editing.id, t, v.content, v.title);
+        // New files replace the old ones. No new files: the old ones stay, unless it is no longer HTML.
+        if (assets.length || t !== 'html') await putAssets(editing.id, assets);
         await db()
           .prepare(`UPDATE artefacts SET title=?, description=?, kind=?, made_with=?, format=?, source_type=?, visibility=?, size_bytes=?, updated_at=? WHERE id=? AND owner_id=?`)
           .bind(v.title, v.description, v.kind, v.madeWith, cols.format, cols.source_type, v.visibility, size, now, editing.id, user.id)
@@ -83,6 +101,8 @@ if (Astro.request.method === 'POST') {
       else {
         const id = newId();
         await putFiles(id, t, v.content, v.title);
+        if (assets.length) await putAssets(id, assets);
+        else if (copySrc && t === 'html') await copyAssets(copySrc.id, id);
         // One transaction: take the next number, then use it. Numbers are never reused (§3).
         await db().batch([
           db().prepare(`UPDATE counters SET value = value + 1 WHERE name = 'artefact_number'`),
@@ -100,6 +120,7 @@ if (Astro.request.method === 'POST') {
   Astro.response.status = 400;
 }
 
+const keptFiles = from && typeOf(from) === 'html' ? await listAssets(from.id) : [];
 const err = (k: string) => (errors[k] ? { 'aria-invalid': 'true' as const, 'aria-describedby': `${k}-error` } : {});
 const title = editing ? `Edit ${editing.title}` : copySrc ? `Copy ${copySrc.title}` : 'Publish an artefact';
 ---
@@ -133,9 +154,10 @@ const title = editing ? `Edit ${editing.title}` : copySrc ? `Copy ${copySrc.titl
           </div>
           <div id="upload-panel" role="tabpanel" aria-labelledby="upload-tab" class="field" data-upload>
             <label for="file" class="label">Upload a file</label>
-            <input id="file" name="file" type="file" accept={exts.join(',')} class="file" />
-            <p class="help">A {ACCEPT_TEXT} file.</p>
+            <input id="file" name="file" type="file" multiple accept={[...exts, ...Object.keys(ASSET_TYPES).map((e) => `.${e}`)].join(',')} class="file" aria-describedby="file-help" />
+            <p class="help" id="file-help">A {ACCEPT_TEXT} file. Or several files: an HTML page (index.html) with its styles, scripts and pictures, up to {RULES.maxFiles} files and {RULES.maxTotalBytes / 1024 / 1024} MB.</p>
           </div>
+          <p class="help" id="file-list" aria-live="polite">{keptFiles.length > 0 && `${editing ? 'Keeps' : 'Copies'} ${keptFiles.length} other file${keptFiles.length === 1 ? '' : 's'}: ${keptFiles.map((f) => f.name).join(', ')}. Upload new files to replace them.`}</p>
           {errors.content && <p id="content-error" class="error">{errors.content}</p>}
           <div class="meta-row">
             <label class="type">Found:
@@ -266,13 +288,18 @@ const title = editing ? `Edit ${editing.title}` : copySrc ? `Copy ${copySrc.titl
   select(0);
 
   // A chosen file goes into the code box, then back to Paste so the maker can see it.
+  // Several files: the main page goes into the code box, the rest stay chosen and are sent with it.
   file.addEventListener('change', async () => {
-    const f = file.files?.[0];
-    if (!f) return;
-    if (f.size > RULES.maxBytes) return; // the server explains the size error
-    fileName = f.name;
-    content.value = await f.text();
-    file.value = '';
+    const all = [...(file.files ?? [])];
+    if (!all.length) return;
+    const entry = all.length === 1 ? all[0] : all.find((f) => f.name.toLowerCase() === 'index.html') ?? (all.filter((f) => /\.html?$/i.test(f.name)).length === 1 ? all.find((f) => /\.html?$/i.test(f.name)) : undefined);
+    if (!entry || entry.size > RULES.maxBytes) return; // the server explains the error
+    fileName = entry.name;
+    content.value = await entry.text();
+    const rest = new DataTransfer();
+    all.filter((f) => f !== entry).forEach((f) => rest.items.add(f));
+    file.files = rest.files;
+    $('file-list').textContent = rest.files.length ? `Main page: ${entry.name}. Also sending ${rest.files.length} other file${rest.files.length === 1 ? '' : 's'}: ${[...rest.files].map((f) => f.name).join(', ')}. The preview shows them after you publish.` : '';
     select(0);
     update();
   });
@@ -373,4 +400,5 @@ const title = editing ? `Edit ${editing.title}` : copySrc ? `Copy ${copySrc.titl
   .label-block .s { font-size: 13px; color: var(--muted-2); }
   .note { display: flex; gap: 12px; font-size: 14px; line-height: 1.5; }
   .note svg { flex: none; margin-top: 1px; }
+  .note a { color: inherit; font-weight: 700; }
 </style>

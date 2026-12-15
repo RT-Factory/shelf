@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { DAY_MS, RULES, type Format, type Kind, type MadeWith, type Visibility } from './rules';
+import { DAY_MS, RULES, assetType, type Format, type Kind, type MadeWith, type Visibility } from './rules';
 import { markdownToHtml } from './markdown';
 import { mermaidPage, reactPage, svgPage } from './formats';
 
@@ -96,7 +96,40 @@ export async function setFileHidden(id: string, hidden: boolean) {
   });
 }
 
-export const deleteFiles = (id: string) => env.FILES.delete([pageKey(id), ...sourceKeys(id)]);
+// §3: files next to an HTML page live at a/<id>/files/<name>. The sandbox serves them at /<id>/<v>/<name>.
+const assetPrefix = (id: string) => `a/${id}/files/`;
+
+export async function listAssets(id: string): Promise<{ name: string; size: number }[]> {
+  const out: { name: string; size: number }[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await env.FILES.list({ prefix: assetPrefix(id), cursor });
+    out.push(...page.objects.map((o) => ({ name: o.key.slice(assetPrefix(id).length), size: o.size })));
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return out;
+}
+
+/** Replaces all of an artefact's extra files. Names are checked by the caller (assetNameError). */
+export async function putAssets(id: string, files: { name: string; data: ArrayBuffer }[]) {
+  const old = await listAssets(id);
+  if (old.length) await env.FILES.delete(old.map((f) => assetPrefix(id) + f.name));
+  for (const f of files) await env.FILES.put(assetPrefix(id) + f.name, f.data, { httpMetadata: { contentType: assetType(f.name) } });
+}
+
+/** Make a copy (§4a): the copy gets the original's extra files. */
+export async function copyAssets(from: string, to: string) {
+  const files = [];
+  for (const f of await listAssets(from)) {
+    const obj = await env.FILES.get(assetPrefix(from) + f.name);
+    if (obj) files.push({ name: f.name, data: await obj.arrayBuffer() });
+  }
+  if (files.length) await putAssets(to, files);
+}
+
+export const deleteFiles = async (id: string) => {
+  await env.FILES.delete([pageKey(id), ...sourceKeys(id), ...(await listAssets(id)).map((f) => assetPrefix(id) + f.name)]);
+};
 
 export async function readSource(a: Artefact) {
   const obj = await env.FILES.get(sourceKey(a.id, typeOf(a)));
