@@ -116,6 +116,8 @@ Notes:
 - `astro dev` runs in the background when it detects a coding agent. Stop it with
   `npx astro dev stop`. Playwright uses `astro dev --ignore-lock` to keep it in the foreground.
 - No Astro sessions and no Images binding (`astro.config.mjs`). Sign-in sessions go in D1.
+- With `AI_FAKE=1` in `.dev.vars`, dev runs fully local (no Cloudflare login). With `AI_FAKE=0`,
+  dev connects to Cloudflare for Workers AI and needs `wrangler login` (`astro.config.mjs`).
 - Make someone admin: `npx wrangler d1 execute shelf-db --remote --command "UPDATE users SET role='admin' WHERE email='…'"`.
   The role shows after their next sign-in (session cookie cache is 5 minutes).
 - `migrations/0002_auth.sql` replaced the stand-in `users` table with Better Auth's tables.
