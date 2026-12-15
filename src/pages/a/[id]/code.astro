@@ -1,11 +1,11 @@
 ---
 // §5: source as plain text. Astro escapes it; it never runs here.
 import Base from '../../../layouts/Base.astro';
-import { getArtefact, isGone, readSource, typeOf } from '../../../lib/db';
+import { canOpen, getArtefact, readSource, typeOf } from '../../../lib/db';
 import { FORMATS } from '../../../lib/rules';
 
 const a = await getArtefact(Astro.params.id!);
-if (isGone(a)) return Astro.rewrite('/404-artefact');
+if (!canOpen(a, Astro.locals.user?.id)) return Astro.rewrite('/404-artefact');
 const source = (await readSource(a!)) ?? '';
 ---
 <Base title={`Code of ${a!.title}`} noindex>

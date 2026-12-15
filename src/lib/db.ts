@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { DAY_MS, RULES, type Format, type Kind, type MadeWith } from './rules';
+import { DAY_MS, RULES, type Format, type Kind, type MadeWith, type Visibility } from './rules';
 import { markdownToHtml } from './markdown';
 import { mermaidPage, svgPage } from './formats';
 
@@ -20,6 +20,7 @@ export interface Artefact {
   r2_key: string;
   size_bytes: number;
   vote_count: number;
+  visibility: Visibility;
   hidden: number;
   deleted_at: number | null;
   created_at: number;
@@ -27,8 +28,8 @@ export interface Artefact {
 }
 
 const SELECT = `SELECT a.*, u.name AS owner_name FROM artefacts a LEFT JOIN users u ON u.id = a.owner_id`;
-/** Artefacts that may appear anywhere public (§6). */
-export const LIVE = `a.hidden = 0 AND a.deleted_at IS NULL`;
+/** Artefacts that may be listed anywhere public (§6). */
+export const LIVE = `a.hidden = 0 AND a.deleted_at IS NULL AND a.visibility = 'public'`;
 
 export const getArtefact = (id: string) =>
   db().prepare(`${SELECT} WHERE a.id = ?`).bind(id).first<Artefact>();
@@ -36,6 +37,10 @@ export const getArtefact = (id: string) =>
 export const isAdmin = (u: { role?: unknown } | null | undefined) => u?.role === 'admin';
 
 export const isGone = (a: Artefact | null) => !a || a.hidden === 1 || a.deleted_at !== null;
+
+/** §3: may this user open it? Private ones are the maker's alone. Unlisted ones open by link. */
+export const canOpen = (a: Artefact | null, userId: string | undefined): a is Artefact =>
+  !isGone(a) && (a!.visibility !== 'private' || a!.owner_id === userId);
 
 /** 12 url-safe random characters (72 bits). */
 export function newId() {
@@ -106,11 +111,12 @@ export async function savedIds(userId: string | undefined, ids: string[], table:
   return new Set(results.map((r) => r.artefact_id));
 }
 
-export interface BrowseQuery { sort: 'new' | 'top'; kind?: Kind; ai?: MadeWith; ownerId?: string; limit: number }
+/** `mine`: the maker looking at their own profile also sees unlisted and private ones. */
+export interface BrowseQuery { sort: 'new' | 'top'; kind?: Kind; ai?: MadeWith; ownerId?: string; mine?: boolean; limit: number }
 
 /** §6. Fetches one extra row so the page knows whether to offer "Show more". */
 export async function listArtefacts(q: BrowseQuery): Promise<{ items: Artefact[]; more: boolean }> {
-  const where = [LIVE];
+  const where = [q.mine ? 'a.hidden = 0 AND a.deleted_at IS NULL' : LIVE];
   const args: unknown[] = [];
   if (q.kind) { where.push('a.kind = ?'); args.push(q.kind); }
   if (q.ai) { where.push('a.made_with = ?'); args.push(q.ai); }

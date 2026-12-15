@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { detectFormat, formatNumber, validateArtefact, RULES } from './rules';
 
-const ok = { title: 'Tip split', description: 'Splits a bill fairly.', kind: 'tool', madeWith: 'claude', format: 'html', content: '<p>hi</p>' };
+const ok = { title: 'Tip split', description: 'Splits a bill fairly.', kind: 'tool', madeWith: 'claude', format: 'html', content: '<p>hi</p>', visibility: 'public' };
 
 test('detectFormat', () => {
   expect(detectFormat('<!DOCTYPE html><p>')).toBe('html');

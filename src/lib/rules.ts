@@ -29,6 +29,13 @@ export const FILE_FORMATS: Record<string, Format> = { html: 'html', htm: 'html',
 // The first real line must look like Mermaid, so Markdown that starts "Timeline of my trip" stays Markdown.
 const MERMAID_START = /^\s*(%%.*\n\s*)*((graph|flowchart)\s+(TB|TD|BT|RL|LR)\b|pie(\s+(title|showData)\b|[ \t]*(\n|$))|(sequenceDiagram|classDiagram|stateDiagram(-v2)?|erDiagram|gantt|journey|mindmap|timeline|gitGraph|quadrantChart|xychart-beta|sankey-beta|block-beta|requirementDiagram|C4Context)[ \t]*(\n|$))/;
 
+export const VISIBILITY = {
+  public: { label: 'Public', help: 'Shown in the gallery and on your profile.' },
+  unlisted: { label: 'Only people with the link', help: 'Not in the gallery or on your profile. Search engines skip it.' },
+  private: { label: 'Only me', help: 'Nobody else can open it.' },
+} as const;
+export type Visibility = keyof typeof VISIBILITY;
+export const isVisibility = (v: unknown): v is Visibility => typeof v === 'string' && v in VISIBILITY;
 export const isKind = (v: unknown): v is Kind => typeof v === 'string' && v in KINDS;
 export const isMadeWith = (v: unknown): v is MadeWith => typeof v === 'string' && v in MADE_WITH;
 
@@ -51,6 +58,7 @@ export interface ArtefactInput {
   madeWith: string;
   format: string;
   content: string;
+  visibility: string;
 }
 
 /** From the approved states design (Web-States). */
@@ -68,6 +76,7 @@ export function validateArtefact(a: ArtefactInput): Record<string, string> {
     e.description = `Say what it does in ${RULES.description.min} to ${RULES.description.max} characters.`;
   if (!isKind(a.kind)) e.kind = 'Pick what kind of thing it is.';
   if (!isMadeWith(a.madeWith)) e.madeWith = 'Pick which AI made it.';
+  if (!isVisibility(a.visibility)) e.visibility = 'Pick who can see it.';
   if (!isFormat(a.format)) e.format = 'Pick what kind of code it is.';
   if (!a.content.trim()) e.content = 'Paste your code or upload a file.';
   else if (new TextEncoder().encode(a.content).length > RULES.maxBytes)

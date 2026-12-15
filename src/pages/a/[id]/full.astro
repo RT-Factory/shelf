@@ -3,10 +3,10 @@
 import '../../../styles/tokens.css';
 import '../../../styles/base.css';
 import Frame from '../../../components/Frame.astro';
-import { getArtefact, isGone } from '../../../lib/db';
+import { canOpen, getArtefact } from '../../../lib/db';
 
 const a = await getArtefact(Astro.params.id!);
-if (isGone(a)) return Astro.rewrite('/404-artefact');
+if (!canOpen(a, Astro.locals.user?.id)) return Astro.rewrite('/404-artefact');
 ---
 <!doctype html>
 <html lang="en">

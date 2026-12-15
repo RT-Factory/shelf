@@ -11,7 +11,7 @@ export async function signIn(page: Page, email = `t${Date.now()}${Math.random().
   return email;
 }
 
-export interface PublishInput { title?: string; description?: string; content: string; kind?: string; ai?: string }
+export interface PublishInput { title?: string; description?: string; content: string; kind?: string; ai?: string; visibility?: string }
 
 /** Fills the Publish form and submits. Returns the artefact id, or null if the page stayed on /publish. */
 export async function publish(page: Page, p: PublishInput) {
@@ -21,6 +21,7 @@ export async function publish(page: Page, p: PublishInput) {
   await page.getByLabel('What does it do?').fill(p.description ?? 'A small thing for the tests.');
   await page.getByLabel(p.ai ?? 'Claude', { exact: true }).check();
   await page.getByLabel('Kind', { exact: true }).selectOption(p.kind ?? 'tool');
+  if (p.visibility) await page.getByRole('radio', { name: new RegExp(p.visibility) }).check();
   await page.getByLabel(/I made this/).check();
   await expect(page.locator('[name="cf-turnstile-response"]')).toHaveValue(/.+/, { timeout: 15_000 });
   await page.getByRole('button', { name: /Publish to Shelf|Save changes/ }).click();

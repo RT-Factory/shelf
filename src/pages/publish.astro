@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Turnstile from '../components/Turnstile.astro';
 import LocalTime from '../components/LocalTime.astro';
-import { FILE_FORMATS, FORMATS, KINDS, MADE_WITH, RULES, TOO_BIG, detectFormat, validateArtefact, type ArtefactInput, type Format } from '../lib/rules';
+import { FILE_FORMATS, FORMATS, VISIBILITY, KINDS, MADE_WITH, RULES, TOO_BIG, detectFormat, validateArtefact, type ArtefactInput, type Format } from '../lib/rules';
 import { db, getArtefact, isGone, newId, nextPublishAllowedAt, putFiles, readSource, typeColumns, typeOf } from '../lib/db';
 import { checkTurnstile } from '../lib/turnstile';
 import { SANDBOX_ORIGIN } from '../lib/site';
@@ -19,8 +19,8 @@ const editing = editId ? await getArtefact(editId) : null;
 if (editId && (isGone(editing) || editing!.owner_id !== user.id)) return Astro.rewrite('/404');
 
 let values: ArtefactInput = editing
-  ? { title: editing.title, description: editing.description, kind: editing.kind, madeWith: editing.made_with, format: typeOf(editing), content: (await readSource(editing)) ?? '' }
-  : { title: '', description: '', kind: 'tool', madeWith: 'claude', format: '', content: '' };
+  ? { title: editing.title, description: editing.description, kind: editing.kind, madeWith: editing.made_with, format: typeOf(editing), content: (await readSource(editing)) ?? '', visibility: editing.visibility }
+  : { title: '', description: '', kind: 'tool', madeWith: 'claude', format: '', content: '', visibility: 'public' };
 let errors: Record<string, string> = {};
 let formError = '';
 let agreed = !!editing;
@@ -43,6 +43,7 @@ if (Astro.request.method === 'POST') {
     madeWith: String(form.get('madeWith') ?? ''),
     format: String(form.get('format') || detectFormat(content, fromFile ? file.name : undefined)),
     content,
+    visibility: String(form.get('visibility') ?? ''),
   };
   agreed = form.get('agree') === 'yes';
   if (fromFile && !FILE_FORMATS[file.name.split('.').pop()!.toLowerCase()]) errors.content = `Upload a ${ACCEPT_TEXT} file.`;
@@ -62,8 +63,8 @@ if (Astro.request.method === 'POST') {
       if (editing) {
         await putFiles(editing.id, t, v.content, v.title);
         await db()
-          .prepare(`UPDATE artefacts SET title=?, description=?, kind=?, made_with=?, format=?, source_type=?, size_bytes=?, updated_at=? WHERE id=? AND owner_id=?`)
-          .bind(v.title, v.description, v.kind, v.madeWith, cols.format, cols.source_type, size, now, editing.id, user.id)
+          .prepare(`UPDATE artefacts SET title=?, description=?, kind=?, made_with=?, format=?, source_type=?, visibility=?, size_bytes=?, updated_at=? WHERE id=? AND owner_id=?`)
+          .bind(v.title, v.description, v.kind, v.madeWith, cols.format, cols.source_type, v.visibility, size, now, editing.id, user.id)
           .run();
         return Astro.redirect(`/a/${editing.id}`, 303);
       }
@@ -77,10 +78,10 @@ if (Astro.request.method === 'POST') {
           db().prepare(`UPDATE counters SET value = value + 1 WHERE name = 'artefact_number'`),
           db()
             .prepare(
-              `INSERT INTO artefacts (id, number, owner_id, title, description, kind, made_with, format, source_type, r2_key, size_bytes, created_at, updated_at)
-               VALUES (?, (SELECT value FROM counters WHERE name = 'artefact_number'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              `INSERT INTO artefacts (id, number, owner_id, title, description, kind, made_with, format, source_type, visibility, r2_key, size_bytes, created_at, updated_at)
+               VALUES (?, (SELECT value FROM counters WHERE name = 'artefact_number'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             )
-            .bind(id, user.id, v.title, v.description, v.kind, v.madeWith, cols.format, cols.source_type, `a/${id}`, size, now, now),
+            .bind(id, user.id, v.title, v.description, v.kind, v.madeWith, cols.format, cols.source_type, v.visibility, `a/${id}`, size, now, now),
         ]);
         return Astro.redirect(`/a/${id}`, 303);
       }
@@ -166,6 +167,19 @@ const title = editing ? `Edit ${editing.title}` : 'Publish an artefact';
           </select>
           {errors.kind && <p id="kind-error" class="error">{errors.kind}</p>}
         </div>
+
+        <fieldset class="field" {...(errors.visibility ? { 'aria-describedby': 'visibility-error' } : {})}>
+          <legend>Who can see it</legend>
+          <div class="choices">
+            {Object.entries(VISIBILITY).map(([k, o]) => (
+              <label class="choice">
+                <input type="radio" name="visibility" value={k} checked={values.visibility === k} aria-describedby={`vis-${k}`} />
+                <span><b>{o.label}</b><span class="help" id={`vis-${k}`}>{o.help}</span></span>
+              </label>
+            ))}
+          </div>
+          {errors.visibility && <p id="visibility-error" class="error">{errors.visibility}</p>}
+        </fieldset>
 
         <div class="field">
           <label class="check">
@@ -324,6 +338,13 @@ const title = editing ? `Edit ${editing.title}` : 'Publish an artefact';
   .radio input, .check input { accent-color: var(--room); width: 18px; height: 18px; margin: 0; }
   .check { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: var(--ink-2); cursor: pointer; }
   .check input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+  .choices { display: flex; flex-direction: column; gap: 8px; }
+  .choice { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 10px 14px; border: 1px solid var(--field-line); border-radius: var(--r-control); background: var(--card); cursor: pointer; }
+  .choice:has(:checked) { background: var(--room-tint); border-color: var(--room); }
+  .choice input { accent-color: var(--room); width: 18px; height: 18px; margin: 2px 0 0; flex: none; }
+  .choice > span { display: flex; flex-direction: column; gap: 2px; }
+  .choice .help { margin: 0; }
+  .choice:has(:checked) .help { color: var(--on-room-tint); }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 4px; }
   .actions .btn { padding: 0 26px; }
   .preview { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 16px; }

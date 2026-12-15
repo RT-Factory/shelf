@@ -10,7 +10,7 @@ const maker = await db()
 if (!maker) return Astro.rewrite('/404');
 
 // ponytail: first 96 only; add "Show more" when someone publishes that many.
-const { items } = await listArtefacts({ sort: 'new', ownerId: maker.id, limit: 96 });
+const { items } = await listArtefacts({ sort: 'new', ownerId: maker.id, mine: Astro.locals.user?.id === maker.id, limit: 96 });
 const ids = items.map((a) => a.id);
 const [saved, voted] = await Promise.all([savedIds(Astro.locals.user?.id, ids), savedIds(Astro.locals.user?.id, ids, 'votes')]);
 const votes = items.reduce((n, a) => n + a.vote_count, 0);

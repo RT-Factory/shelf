@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Frame from '../components/Frame.astro';
-import { MADE_WITH, RULES, DAY_MS, formatNumber } from '../lib/rules';
+import { MADE_WITH, RULES, DAY_MS, VISIBILITY, formatNumber } from '../lib/rules';
 import { db, type Artefact } from '../lib/db';
 import { ago } from '../lib/time';
 
@@ -71,14 +71,14 @@ const here = Astro.url.pathname + Astro.url.search;
       ) : (
         <div class="tiles">
           {saved.map((a) =>
-            a.deleted_at || a.hidden ? (
+            a.deleted_at || a.hidden || a.visibility === 'private' ? (
               <article class="tile removed">
                 <div class="thumb gone" aria-hidden="true">
                   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M6 6l12 12" /></svg>
                 </div>
                 <div class="txt">
                   <span class="t">{a.title}</span>
-                  <span class="m">{a.deleted_at ? 'Its maker removed it.' : 'It broke our rules.'} It can’t be opened.</span>
+                  <span class="m">{a.deleted_at ? 'Its maker removed it.' : a.hidden ? 'It broke our rules.' : 'Its maker made it private.'} It can’t be opened.</span>
                 </div>
                 <form method="post" action={`/a/${a.id}/save`}>
                   <input type="hidden" name="next" value={here} />
@@ -131,7 +131,7 @@ const here = Astro.url.pathname + Astro.url.search;
                 <tr>
                   <td>
                     <a href={`/a/${a.id}`} class="t">{a.title}</a>
-                    <div class="m">{formatNumber(a.number)} · {a.hidden ? 'Hidden by an admin' : 'Public'}</div>
+                    <div class="m">{formatNumber(a.number)} · {a.hidden ? 'Hidden by an admin' : VISIBILITY[a.visibility].label}</div>
                   </td>
                   <td class="num">{a.vote_count}</td>
                   <td class="num">{a.saves}</td>

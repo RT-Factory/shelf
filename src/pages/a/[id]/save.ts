@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { db, getArtefact, isGone } from '../../../lib/db';
+import { canOpen, db, getArtefact } from '../../../lib/db';
 import { safeNext } from '../../../lib/site';
 
 // §8: save or unsave. Removing works even when the artefact is gone (the removed tile's button).
@@ -10,7 +10,7 @@ export const POST: APIRoute = async ({ params, request, locals, redirect }) => {
   const id = params.id!;
   if (form.get('saved') === '1') {
     const a = await getArtefact(id);
-    if (isGone(a) || a!.owner_id === locals.user.id) return new Response('You cannot save this.', { status: 400 });
+    if (!canOpen(a, locals.user.id) || a.owner_id === locals.user.id) return new Response('You cannot save this.', { status: 400 });
     const now = Date.now();
     await db()
       .prepare(`INSERT OR IGNORE INTO saves (user_id, artefact_id, created_at, last_used_at) VALUES (?, ?, ?, ?)`)

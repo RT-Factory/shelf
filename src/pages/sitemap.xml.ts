@@ -5,7 +5,7 @@ import { SITE_URL } from '../lib/site';
 // ponytail: one sitemap, newest 5000 artefacts; split into a sitemap index past ~50k URLs.
 export const GET: APIRoute = async () => {
   const { results } = await db()
-    .prepare(`SELECT id, updated_at FROM artefacts WHERE hidden = 0 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 5000`)
+    .prepare(`SELECT id, updated_at FROM artefacts WHERE hidden = 0 AND deleted_at IS NULL AND visibility = 'public' ORDER BY created_at DESC LIMIT 5000`)
     .all<{ id: string; updated_at: number }>();
   const urls = [
     ...['/', '/rules', '/privacy', '/safety', '/from-claude'].map((p) => `<url><loc>${SITE_URL}${p}</loc></url>`),

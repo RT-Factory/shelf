@@ -12,6 +12,7 @@ const a = await getArtefact(Astro.params.id!);
 const user = Astro.locals.user;
 // Admins can look at hidden artefacts from the reports page. Deleted ones are gone for everyone.
 if (!a || a.deleted_at || (a.hidden && !isAdmin(user))) return Astro.rewrite('/404-artefact');
+if (a.visibility === 'private' && a.owner_id !== user?.id) return Astro.rewrite('/404-artefact');
 const art = a;
 const own = user?.id === art.owner_id;
 
@@ -48,9 +49,10 @@ if (user && !own) {
 const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const added = day(art.created_at) + (art.updated_at > art.created_at ? `, updated ${day(art.updated_at)}` : '');
 ---
-<Base title={art.title} description={`${art.description} Made with ${MADE_WITH[art.made_with]}.`} noindex={art.hidden === 1}>
+<Base title={art.title} description={`${art.description} Made with ${MADE_WITH[art.made_with]}.`} noindex={art.hidden === 1 || art.visibility !== 'public'}>
   <div class="wrap page">
     {art.hidden === 1 && <p class="alert bad">This artefact is hidden. Only admins can see this page. The frame stays empty.</p>}
+    {art.visibility !== 'public' && <p class="alert">{art.visibility === 'private' ? 'Only you can see this artefact.' : 'Only people with the link can see this artefact. It is not in the gallery.'}</p>}
     <a href="/" class="back">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>All artefacts
     </a>

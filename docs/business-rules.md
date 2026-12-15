@@ -54,7 +54,14 @@ Numbers marked **(tunable)** live in one config file so they can change without 
   The limit message says when they can publish again.
 - On publish, the artefact gets the **next number**. Numbers start at 1, show as 4 digits
   ("No. 0001"), are never reused, and never change.
-- The artefact is public straight away. There is no review before it goes live.
+- **Who can see it** (the maker picks, and can change it when editing):
+  - **Public** (default): in the gallery, on the maker's profile, in the sitemap.
+  - **Only people with the link** (unlisted): opens by link, never listed, not indexed.
+  - **Only me** (private): only the maker can open it. Others get "This artefact is gone",
+    and saves of it show a removed tile ("Its maker made it private"). It can't be reported.
+  - ponytail: the sandbox does not check this. A private artefact's frame address is only
+    shown to its maker, and its id is 72 random bits.
+- It goes live straight away. There is no review before it goes live.
 
 ## 4. Editing and deleting (makers)
 
@@ -153,5 +160,4 @@ Numbers marked **(tunable)** live in one config file so they can change without 
 
 ## 13. Things version 1 does not do
 
-Search, tags, forks, version history, React artefacts, artefacts that call an AI, private or
-unlisted artefacts, following makers, notifications, user bans, and the Android and iOS apps.
+Search, tags, forks, version history, React artefacts, artefacts that call an AI, following makers, notifications, user bans, and the Android and iOS apps.

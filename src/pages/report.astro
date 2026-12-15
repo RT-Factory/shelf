@@ -13,7 +13,7 @@ if (!user) return Astro.redirect(`/signin?next=${encodeURIComponent(Astro.url.pa
 
 const target =
   type === 'artefact'
-    ? await db().prepare(`SELECT id, title, id AS artefact_id FROM artefacts WHERE id = ? AND deleted_at IS NULL AND hidden = 0`).bind(id).first<{ id: string; title: string; artefact_id: string }>()
+    ? await db().prepare(`SELECT id, title, id AS artefact_id FROM artefacts WHERE id = ? AND deleted_at IS NULL AND hidden = 0 AND visibility != 'private'`).bind(id).first<{ id: string; title: string; artefact_id: string }>()
     : await db().prepare(`SELECT c.id, a.title, c.artefact_id FROM comments c JOIN artefacts a ON a.id = c.artefact_id WHERE c.id = ? AND c.hidden = 0`).bind(id).first<{ id: string; title: string; artefact_id: string }>();
 if (!target) return Astro.rewrite('/404');
 const back = `/a/${target.artefact_id}${type === 'comment' ? `#c-${target.id}` : ''}`;
