@@ -39,6 +39,9 @@ Read this file for every task. Open a document when its subject is in scope.
   Mermaid, React, unlisted/private, copies, links, per-viewer and shared data, web data, AI,
   several files.
 - 2026-12-15: Parity deployed. Migrations 0003–0007 applied to the live database. Live tests pass.
+- 2026-12-16: Open-source files added. Private repo https://github.com/bmis0001/shelf (MIT), CI
+  passes there. Turn on secret scanning, private vulnerability reporting and a `main` ruleset when
+  it goes public. Commit as `36132406+bmis0001@users.noreply.github.com`, never a personal email.
 
 Update this list when a phase starts or ends.
 
