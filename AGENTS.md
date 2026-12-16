@@ -39,9 +39,10 @@ Read this file for every task. Open a document when its subject is in scope.
   Mermaid, React, unlisted/private, copies, links, per-viewer and shared data, web data, AI,
   several files.
 - 2026-12-15: Parity deployed. Migrations 0003–0007 applied to the live database. Live tests pass.
-- 2026-12-16: Open-source files added. Private repo https://github.com/bmis0001/shelf (MIT), CI
-  passes there. Turn on secret scanning, private vulnerability reporting and a `main` ruleset when
-  it goes public. Commit as `36132406+bmis0001@users.noreply.github.com`, never a personal email.
+- 2026-12-16: Open source and public: https://github.com/RT-Factory/shelf (MIT). Secret scanning,
+  push protection, private vulnerability reporting, Dependabot and CodeQL are on. `main` takes
+  changes only through pull requests, with signed commits and CI (`test`) and CodeQL passing.
+  Commit as `36132406+bmis0001@users.noreply.github.com`, never a personal email.
 
 Update this list when a phase starts or ends.
 
@@ -69,7 +70,8 @@ Update this list when a phase starts or ends.
 
 - Make the smallest change that meets the task. Do not refactor unrelated code.
 - Say what you changed, how you checked it, and what you did not check.
-- Commit each finished piece on the current branch. Do not push unless asked.
+- Commit each finished piece on a branch. Do not push unless asked. `main` only changes through a
+  pull request.
 - Update this file and the matching document in the same change when a rule, the stack or a
   phase status changes.
 
