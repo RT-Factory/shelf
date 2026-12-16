@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { BASE, edit, newUser, publish, signIn } from './helpers';
+import { BASE, edit, frameSrc, newUser, publish, signIn } from './helpers';
 
 test.skip(!!process.env.SITE_URL, 'Needs the dev sign-in link');
 
@@ -33,10 +33,16 @@ test('made private after someone saved it: removed tile; save, vote and report a
   const maker = await newUser(browser);
   const id = (await publish(maker, { title: 'Going private', content: '# g' }))!;
   const fan = await newUser(browser);
-  await fan.goto(`/a/${id}`);
+  const seen = await frameSrc(fan, id);
   await fan.getByRole('button', { name: /to your dashboard/ }).click();
+  const asFrame = { headers: { 'Sec-Fetch-Dest': 'iframe' } };
+  expect((await fan.request.get(seen, asFrame)).status()).toBe(200);
+  expect((await fan.request.get(seen.replace(/\/[^/]+\/$/, '/1/'), asFrame)).status()).toBe(404); // unsigned link
 
   await edit(maker, id, { visibility: 'Only me' });
+  // The link the fan saw stops working; the maker's new one works (sandbox/sign.ts).
+  expect((await fan.request.get(seen, asFrame)).status()).toBe(404);
+  expect((await maker.request.get(await frameSrc(maker, id), asFrame)).status()).toBe(200);
   await maker.goto('/dashboard');
   await expect(maker.getByRole('row').filter({ hasText: 'Going private' })).toContainText('Only me');
 

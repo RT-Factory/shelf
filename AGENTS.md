@@ -90,6 +90,7 @@ Local values go in `.dev.vars` (never committed). Production: `npx wrangler secr
 | Name | Needed for | Without it |
 |---|---|---|
 | `BETTER_AUTH_SECRET` | Sign-in | Sign-in breaks. |
+| `FRAME_SECRET` | Signed frame links (`sandbox/sign.ts`). Production: one random value, set in **both** Workers (`wrangler secret put FRAME_SECRET` and the same with `-c sandbox/wrangler.jsonc`). Dev uses a fixed value. | Every artefact frame shows "gone". |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | Bot check on publish and email sign-in. Widget "Shelf", set 2026-12-09: site key in `wrangler.jsonc`, secret set in production. Add the real domain to the widget when it exists. | Publishing is refused (fails closed). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in | Button hidden. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | GitHub sign-in | Button hidden. |

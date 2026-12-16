@@ -80,8 +80,12 @@ export function toPage(t: Format, content: string, title: string) {
   return content;
 }
 
-export async function putFiles(id: string, t: Format, content: string, title: string) {
-  await env.FILES.put(pageKey(id), toPage(t, content, title), { httpMetadata: { contentType: 'text/html; charset=utf-8' } });
+/** `version` is the artefact's new updated_at: the sandbox only serves links signed for it (sandbox/sign.ts). */
+export async function putFiles(id: string, t: Format, content: string, title: string, version: number) {
+  await env.FILES.put(pageKey(id), toPage(t, content, title), {
+    httpMetadata: { contentType: 'text/html; charset=utf-8' },
+    customMetadata: { v: String(version) },
+  });
   await env.FILES.delete(sourceKeys(id).filter((k) => k !== sourceKey(id, t))); // an edit may change the type
   if (t !== 'html') await env.FILES.put(sourceKey(id, t), content, { httpMetadata: { contentType: 'text/plain; charset=utf-8' } });
 }
@@ -90,9 +94,10 @@ export async function putFiles(id: string, t: Format, content: string, title: st
 export async function setFileHidden(id: string, hidden: boolean) {
   const obj = await env.FILES.get(pageKey(id));
   if (!obj) return;
+  const { hidden: _, ...keep } = obj.customMetadata ?? {}; // keep the version (v)
   await env.FILES.put(pageKey(id), await obj.arrayBuffer(), {
     httpMetadata: obj.httpMetadata,
-    customMetadata: hidden ? { hidden: '1' } : {},
+    customMetadata: hidden ? { ...keep, hidden: '1' } : keep,
   });
 }
 

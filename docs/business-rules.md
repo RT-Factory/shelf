@@ -120,6 +120,10 @@ Numbers marked **(tunable)** live in one config file so they can change without 
   - `form-action 'none'`: forms cannot send data anywhere. This blocks fake login forms.
 - Markdown is turned into HTML on the server, with all scripts removed, and served from the
   sandbox domain the same way.
+- **Signed frame links:** the sandbox only serves an artefact through a link the main site signed
+  (`sandbox/sign.ts`), for the artefact's current version. Every edit, including a change of who
+  can see it, makes a new version, so links seen before stop working. This keeps private and
+  unlisted artefacts private on the sandbox domain, which has no login.
 - "Full screen" opens the artefact in a full-window frame on the main site. Still the same
   locked frame. Never the sandbox URL directly as a top page.
 - "See the code" shows the source as plain text. It is never run on the main site.

@@ -87,7 +87,7 @@ if (Astro.request.method === 'POST') {
       const t = v.format as Format;
       const cols = typeColumns(t);
       if (editing) {
-        await putFiles(editing.id, t, v.content, v.title);
+        await putFiles(editing.id, t, v.content, v.title, now);
         // New files replace the old ones. No new files: the old ones stay, unless it is no longer HTML.
         if (assets.length || t !== 'html') await putAssets(editing.id, assets);
         await db()
@@ -100,7 +100,7 @@ if (Astro.request.method === 'POST') {
       if (await nextPublishAllowedAt(user.id)) formError = 'You reached the daily limit. Try again later.';
       else {
         const id = newId();
-        await putFiles(id, t, v.content, v.title);
+        await putFiles(id, t, v.content, v.title, now);
         if (assets.length) await putAssets(id, assets);
         else if (copySrc && t === 'html') await copyAssets(copySrc.id, id);
         // One transaction: take the next number, then use it. Numbers are never reused (§3).

@@ -2,10 +2,13 @@
 // CSP: docs/business-rules.md §5.
 
 import { inject, runtimeTag } from './runtime';
+import { checkToken } from './sign';
 
 interface Env {
   FILES: R2Bucket;
   SITE_URL: string;
+  /** Shared with the main site (sandbox/sign.ts). Not set: every artefact is refused. */
+  FRAME_SECRET: string;
 }
 
 const csp = (site: string) =>
@@ -36,10 +39,17 @@ const headers = (env: Env, type: string) => ({
 const text = (env: Env, body: string, status = 200) =>
   new Response(body, { status, headers: headers(env, 'text/plain; charset=utf-8') });
 
-// Path: /<id>/<updated_at>[/] is the page, /<id>/<updated_at>/<name> one of its files (§3).
-// The second part only busts caches after an edit. Names are plain (no folders), checked on publish.
-const ARTEFACT = /^\/([A-Za-z0-9_-]{10,32})\/\d+\/?$/;
-const ASSET = /^\/([A-Za-z0-9_-]{10,32})\/\d+\/([A-Za-z0-9][\w.-]{0,99})$/;
+// Path: /<id>/<token>[/] is the page, /<id>/<token>/<name> one of its files (§3). The token is
+// "<updated_at>.<signature>" (sandbox/sign.ts). Names are plain (no folders), checked on publish.
+const ARTEFACT = /^\/([A-Za-z0-9_-]{10,32})\/([\w.-]+?)\/?$/;
+const ASSET = /^\/([A-Za-z0-9_-]{10,32})\/([\w.-]+)\/([A-Za-z0-9][\w.-]{0,99})$/;
+
+/** A link the main site signed, for the version the files are now at. Hidden ones are refused. */
+async function allowed(env: Env, id: string, token: string, page: { customMetadata?: Record<string, string> } | null) {
+  const v = await checkToken(env.FRAME_SECRET, id, token);
+  // ponytail: pages published before signing have no stored version; their next edit adds one.
+  return !!page && !!v && !page.customMetadata?.hidden && (!page.customMetadata?.v || page.customMetadata.v === v);
+}
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -54,9 +64,9 @@ export default {
     const asset = ASSET.exec(url.pathname);
     if (asset) {
       if (request.headers.get('Sec-Fetch-Dest') === 'document') return text(env, `Open this on ${env.SITE_URL}/a/${asset[1]}`, 403);
-      // A hidden artefact's files are refused too. The flag lives on its page (src/lib/db.ts setFileHidden).
+      // A hidden artefact's files are refused too. The flags live on its page (src/lib/db.ts setFileHidden).
       const page = await env.FILES.head(`a/${asset[1]}/page.html`);
-      const obj = page && !page.customMetadata?.hidden ? await env.FILES.get(`a/${asset[1]}/files/${asset[2]}`) : null;
+      const obj = (await allowed(env, asset[1], asset[2], page)) ? await env.FILES.get(`a/${asset[1]}/files/${asset[3]}`) : null;
       if (!obj) return text(env, 'Not found.', 404);
       const type = obj.httpMetadata?.contentType ?? 'application/octet-stream';
       const body = type.startsWith('text/html') ? inject(await obj.text(), runtimeTag(env.SITE_URL)) : obj.body;
@@ -71,7 +81,7 @@ export default {
       return text(env, `Open this on ${env.SITE_URL}/a/${m[1]}`, 403);
 
     const obj = await env.FILES.get(`a/${m[1]}/page.html`);
-    if (!obj || obj.customMetadata?.hidden) return text(env, 'This artefact is gone.', 404);
+    if (!(await allowed(env, m[1], m[2], obj))) return text(env, 'This artefact is gone.', 404);
     return new Response(inject(await obj.text(), runtimeTag(env.SITE_URL)), {
       headers: { ...headers(env, 'text/html; charset=utf-8'), 'Cache-Control': 'public, max-age=31536000, immutable' },
     });
