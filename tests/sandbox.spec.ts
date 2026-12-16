@@ -21,3 +21,11 @@ test('sandboxed frame cannot read parent.document', async ({ page }) => {
   // The frame's script tried parent.document and wrote what happened.
   await expect(page.frameLocator('iframe').locator('#out')).toHaveText('blocked');
 });
+
+test('other sites may not frame the main site', async ({ request }) => {
+  for (const path of ['/', '/a/does-not-exist', '/signin']) {
+    const h = (await request.get(path)).headers();
+    expect(h['content-security-policy']).toBe("frame-ancestors 'none'");
+    expect(h['x-frame-options']).toBe('DENY');
+  }
+});
