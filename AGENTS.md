@@ -23,7 +23,7 @@ Read this file for every task. Open a document when its subject is in scope.
 | `DESIGN.md` | Look and feel: colours, type, spacing, components, screen list. |
 | `docs/business-rules.md` | Every rule: accounts, publishing, limits, votes, comments, reports, admin. |
 | `docs/implementation-plan.md` | Stack, data model, routes, phases, tasks and how to check each one. |
-| `design/screens/` | The approved screen designs (canvas files). Live canvas: https://claude.ai/artifact/K8La6hSt8qHhmxA5ZD46Wx |
+| `design/screens/` | The approved screen designs (canvas files). |
 
 ## Status
 
