@@ -1,7 +1,7 @@
 // Phase 2 checks from docs/implementation-plan.md. Dev only (dev sign-in link, local D1).
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { publish, signIn } from './helpers';
+import { frameSrc, publish, signIn } from './helpers';
 
 test.skip(!!process.env.SITE_URL, 'Needs the dev sign-in link and local D1');
 
@@ -67,6 +67,7 @@ test('5 reporters → hidden; admin Show again → back in Browse', async ({ bro
   const maker = await newUser(browser);
   const id = await publish(maker, { title: `Report target ${Date.now()}`, content: '# spam' });
   const title = await maker.getByRole('heading', { level: 1 }).textContent();
+  const src = await frameSrc(maker, id!);
 
   for (let i = 0; i < 5; i++) {
     const r = await newUser(browser);
@@ -83,7 +84,7 @@ test('5 reporters → hidden; admin Show again → back in Browse', async ({ bro
   await expect(anon.getByRole('link', { name: title! })).toHaveCount(0);
   await anon.goto(`/a/${id}`);
   await expect(anon.getByRole('heading', { name: 'This artefact is gone' })).toBeVisible();
-  const frame = await anon.request.get(`http://localhost:8788/${id}/1`, { headers: { 'Sec-Fetch-Dest': 'iframe' } });
+  const frame = await anon.request.get(src, { headers: { 'Sec-Fetch-Dest': 'iframe' } });
   expect(frame.status()).toBe(404); // the sandbox refuses hidden files too
 
   // Make an admin: sign in once to create the user, set the role, sign in again for a fresh session.
@@ -103,7 +104,7 @@ test('5 reporters → hidden; admin Show again → back in Browse', async ({ bro
 
   await anon.goto('/');
   await expect(anon.getByRole('link', { name: title! }).first()).toBeVisible();
-  expect((await anon.request.get(`http://localhost:8788/${id}/1`, { headers: { 'Sec-Fetch-Dest': 'iframe' } })).status()).toBe(200);
+  expect((await anon.request.get(src, { headers: { 'Sec-Fetch-Dest': 'iframe' } })).status()).toBe(200);
   const log = sql(`SELECT action FROM admin_log ORDER BY created_at DESC LIMIT 2`).toString();
   expect(log).toContain('show');
   expect(log).toContain('hide');

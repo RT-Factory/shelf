@@ -5,7 +5,7 @@
     "build": "wrangler types && astro check && astro build",
     "preview": "astro build && wrangler dev --port 4321",
     "deploy": "astro build && wrangler deploy",
-    "dev:sandbox": "wrangler dev -c sandbox/wrangler.jsonc --port 8788 --persist-to .wrangler/state --var SITE_URL:http://localhost:4321",
+    "dev:sandbox": "wrangler dev -c sandbox/wrangler.jsonc --port 8788 --persist-to .wrangler/state --var SITE_URL:http://localhost:4321 --var FRAME_SECRET:dev-only-frame-secret",
     "deploy:sandbox": "wrangler deploy -c sandbox/wrangler.jsonc",
     "db:migrate": "wrangler d1 migrations apply shelf-db --local",
     "test": "vitest run && playwright test",

@@ -1,7 +1,6 @@
 # Design
 
-The approved screens are in `design/screens/` and on the live canvas:
-https://claude.ai/artifact/K8La6hSt8qHhmxA5ZD46Wx
+The approved screens are in `design/screens/`.
 
 When this file and a screen disagree, ask. When code and this file disagree, fix one of them
 in the same change.

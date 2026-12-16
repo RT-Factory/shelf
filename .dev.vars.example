@@ -1,5 +1,7 @@
 # Copy to .dev.vars for local dev. Real values for production: `npx wrangler secret put NAME`.
 BETTER_AUTH_SECRET=dev-only-secret-change-me-at-least-32-chars
+# Signs frame links (sandbox/sign.ts). Dev always uses this value; production: a random secret, the same in both Workers.
+FRAME_SECRET=dev-only-frame-secret
 # Cloudflare's always-pass test keys. Production needs real keys from the Turnstile dashboard.
 TURNSTILE_SITE_KEY=1x00000000000000000000AA
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
