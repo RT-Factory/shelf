@@ -44,6 +44,11 @@ Read this file for every task. Open a document when its subject is in scope.
   changes only through pull requests, with signed commits and CI (`test`) and CodeQL passing.
   Commit as `36132406+bmis0001@users.noreply.github.com`, never a personal email.
 
+- 2026-12-16: Signed frame links live (`FRAME_SECRET` set in both Workers). Daily deploy added:
+  `.github/workflows/deploy.yml` puts `main` live at 21:30 UTC when it changed (tests, D1
+  migrations, sandbox, main site, live tests). Needs `CLOUDFLARE_API_TOKEN` in the GitHub
+  environment `production` (only `main` can use it). "Run workflow" deploys now.
+
 Update this list when a phase starts or ends.
 
 ## Rules that must not break
@@ -113,7 +118,7 @@ OAuth callback URLs: `<site>/api/auth/callback/google` and `<site>/api/auth/call
 | `npm run test:unit` | Vitest only. |
 | `npm run test:live` | The same tests against the deployed Workers. Run after every deploy. |
 | `npm run build` | Types, `astro check`, build |
-| `npm run deploy` / `npm run deploy:sandbox` | Deploy. Run `npx wrangler whoami` first (rule 8). Deploy the sandbox first when both change. |
+| `npm run deploy` / `npm run deploy:sandbox` | Deploy by hand. Run `npx wrangler whoami` first (rule 8). Deploy the sandbox first when both change. Normally the daily deploy does this. |
 
 Notes:
 - Shelf account: `2e1e20aea7bac7d9fdbfd29a0d52cc9d`, workers.dev subdomain `shelf-site`. Both
