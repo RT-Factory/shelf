@@ -1,4 +1,4 @@
-# Shelf (working name)
+# Shelf
 
 A website where people share small things they made with AI (Claude, ChatGPT, Gemini and
 others). Browse what others made, use it, vote, comment, and keep the ones you like on your
