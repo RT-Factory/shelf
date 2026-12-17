@@ -25,4 +25,15 @@ const src = await frameUrl(a);
 <script>
   import { start } from '../scripts/bridge';
   start();
+  // Full screen: the page puts its own locked frame into full screen, so the artefact gets no new powers.
+  // Without the Fullscreen API (iPhone) a link opens the full page instead; a button stays hidden.
+  const frame = document.querySelector<HTMLIFrameElement>('iframe[data-bridge="full"]');
+  document.querySelectorAll<HTMLElement>('[data-fullscreen]').forEach((el) => {
+    if (!frame || !document.fullscreenEnabled) return;
+    el.hidden = false;
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      frame.requestFullscreen().catch(() => { if (el instanceof HTMLAnchorElement) location.assign(el.href); });
+    });
+  });
 </script>

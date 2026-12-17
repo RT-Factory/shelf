@@ -75,7 +75,7 @@ const added = day(art.created_at) + (art.updated_at > art.created_at ? `, update
           </span>
           {sharesData && <span class="shares">It shares what you save in it with everyone who opens it. Don’t put private details in it.</span>}
           <span class="tools">
-            <a href={`/a/${art.id}/full`} class="btn link sm">
+            <a href={`/a/${art.id}/full`} class="btn link sm" data-fullscreen>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>Full screen</a>
             {user && <a href={`/publish?copy=${art.id}`} class="btn link sm">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h9" /></svg>Make a copy</a>}

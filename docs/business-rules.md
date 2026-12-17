@@ -124,8 +124,10 @@ Numbers marked **(tunable)** live in one config file so they can change without 
   (`sandbox/sign.ts`), for the artefact's current version. Every edit, including a change of who
   can see it, makes a new version, so links seen before stop working. This keeps private and
   unlisted artefacts private on the sandbox domain, which has no login.
-- "Full screen" opens the artefact in a full-window frame on the main site. Still the same
-  locked frame. Never the sandbox URL directly as a top page.
+- "Full screen" puts the artefact's frame into the browser's full screen (the page asks, not the
+  artefact). Where the browser can't (iPhone) or without JavaScript, it opens a full-window frame
+  on the main site (`/a/[id]/full`), which has its own Full screen button. Still the same locked
+  frame. Never the sandbox URL directly as a top page.
 - "See the code" shows the source as plain text. It is never run on the main site.
 
 ## 5a. Remembering things (per viewer)
