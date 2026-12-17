@@ -49,6 +49,13 @@ Read this file for every task. Open a document when its subject is in scope.
   migrations, sandbox, main site, live tests). Needs `CLOUDFLARE_API_TOKEN` in the GitHub
   environment `production` (only `main` can use it). "Run workflow" deploys now.
 
+- 2026-12-17: Releases with release-please replace the daily deploy. `feat:`/`fix:` commits on
+  `main` keep a release PR open (next version, `CHANGELOG.md`). Squash-merging it tags `vX.Y.Z`,
+  makes the GitHub release and deploys (`release.yml` calls `deploy.yml`). No new commits, no release.
+  Before 1.0, `feat` and `fix` raise the patch number and breaking changes raise the minor number.
+  Needs the repo secret `RELEASE_PLEASE_TOKEN` (fine-grained, this repo: Contents, Issues, Pull
+  requests read/write) so checks run on the release PR. Renew it before it expires.
+
 Update this list when a phase starts or ends.
 
 ## Rules that must not break
@@ -75,6 +82,8 @@ Update this list when a phase starts or ends.
 
 - Make the smallest change that meets the task. Do not refactor unrelated code.
 - Say what you changed, how you checked it, and what you did not check.
+- Commit messages and PR titles use Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`,
+  `ci:`; `!` for breaking). Squash-merge, so the PR title becomes the commit and the changelog line.
 - Commit each finished piece on a branch. Do not push unless asked. `main` only changes through a
   pull request.
 - Update this file and the matching document in the same change when a rule, the stack or a
@@ -118,7 +127,7 @@ OAuth callback URLs: `<site>/api/auth/callback/google` and `<site>/api/auth/call
 | `npm run test:unit` | Vitest only. |
 | `npm run test:live` | The same tests against the deployed Workers. Run after every deploy. |
 | `npm run build` | Types, `astro check`, build |
-| `npm run deploy` / `npm run deploy:sandbox` | Deploy by hand. Run `npx wrangler whoami` first (rule 8). Deploy the sandbox first when both change. Normally the daily deploy does this. |
+| `npm run deploy` / `npm run deploy:sandbox` | Deploy by hand. Run `npx wrangler whoami` first (rule 8). Deploy the sandbox first when both change. Normally a release does this. |
 
 Notes:
 - Shelf account: `2e1e20aea7bac7d9fdbfd29a0d52cc9d`, workers.dev subdomain `shelf-site`. Both

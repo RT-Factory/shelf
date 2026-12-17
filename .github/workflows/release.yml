@@ -1,0 +1,31 @@
+name: Release
+
+# release-please keeps one release PR open with the next version and CHANGELOG.md, built from
+# feat:/fix: commits since the last release. No such commits, no PR. Squash-merge that PR to
+# release: it tags vX.Y.Z, creates the GitHub release, then deploys (deploy.yml).
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.rp.outputs.release_created }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@v5
+        with:
+          # A fine-grained token, so CI and CodeQL run on the release PR (GITHUB_TOKEN PRs start no checks).
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+
+  deploy:
+    needs: release
+    if: needs.release.outputs.created == 'true'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit

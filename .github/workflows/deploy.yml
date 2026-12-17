@@ -1,16 +1,13 @@
 name: Deploy
 
-# Once a day, main goes live: tests, database migrations, sandbox, main site, live tests.
-# Skips the day when main has not changed since the last successful deploy.
-# "Run workflow" on the Actions tab deploys now.
+# main goes live: tests, database migrations, sandbox, main site, live tests.
+# release.yml calls this when a release is made. "Run workflow" on the Actions tab deploys now.
 on:
-  schedule:
-    - cron: '30 21 * * *' # 21:30 UTC = 03:00 in India, the quietest hour
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
-  actions: read # to find the last successful deploy
 
 concurrency:
   group: deploy
@@ -25,30 +22,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Anything new since the last deploy?
-        id: changed
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          last=$(gh run list -R "$GITHUB_REPOSITORY" --workflow deploy.yml --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$last" = "$GITHUB_SHA" ]; then
-            echo "Nothing new since $last. Skipping."
-            echo "go=no" >> "$GITHUB_OUTPUT"
-          else
-            echo "go=yes" >> "$GITHUB_OUTPUT"
-          fi
-
-      - if: steps.changed.outputs.go == 'yes'
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - if: steps.changed.outputs.go == 'yes'
-        run: npm ci
+      - run: npm ci
 
       # The same checks as CI, so a broken main never goes live.
-      - if: steps.changed.outputs.go == 'yes'
-        name: Test
+      - name: Test
         run: |
           cp .dev.vars.example .dev.vars
           sed -i "s/^BETTER_AUTH_SECRET=.*/BETTER_AUTH_SECRET=$(openssl rand -hex 32)/" .dev.vars
@@ -58,14 +39,12 @@ jobs:
           npm test
 
       # AGENTS.md rule 8: only ever the Shelf account. wrangler.jsonc pins it too.
-      - if: steps.changed.outputs.go == 'yes'
-        name: Check the Cloudflare account
+      - name: Check the Cloudflare account
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx wrangler whoami | grep -q 2e1e20aea7bac7d9fdbfd29a0d52cc9d
 
-      - if: steps.changed.outputs.go == 'yes'
-        name: Deploy (migrations, sandbox, main site)
+      - name: Deploy (migrations, sandbox, main site)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
@@ -73,8 +52,7 @@ jobs:
           npm run deploy:sandbox
           npm run deploy
 
-      - if: steps.changed.outputs.go == 'yes'
-        name: Live tests
+      - name: Live tests
         run: npm run test:live
 
       - if: failure()
