@@ -13,7 +13,7 @@ const { title, description } = Astro.props;
   .prose { max-width: 760px; padding-bottom: 80px; }
   h1 { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
   .prose :global(h2) { font-size: 24px; font-weight: 800; margin: 36px 0 8px; }
-  .prose :global(p), .prose :global(li) { font-size: 17px; line-height: 1.6; color: var(--ink-2); }
+  .prose :global(p), .prose :global(li) { font-size: 17px; line-height: 1.6; color: var(--ink-2); max-width: 62ch; }
   .prose :global(ul), .prose :global(ol) { padding-left: 22px; }
   .prose :global(li) { margin: 6px 0; }
 </style>

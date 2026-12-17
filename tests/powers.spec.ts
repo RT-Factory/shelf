@@ -23,6 +23,15 @@ test('artefact frame: download and full screen; tiles locked', async ({ page }) 
   await f.locator('#dl').click();
   expect((await download).suggestedFilename()).toBe('hi.txt');
 
+  // Full screen fills the whole screen with the locked frame, on the artefact page and the full page.
+  await page.getByRole('link', { name: 'Full screen' }).click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.matches('iframe.frame') ?? false)).toBe(true);
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(page).toHaveURL(`/a/${id}`);
+  await page.goto(`/a/${id}/full`);
+  await page.getByRole('button', { name: 'Full screen' }).click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.matches('iframe.full') ?? false)).toBe(true);
+
   await page.goto('/');
   const tile = page.locator(`iframe[data-artefact="${id}"]`);
   await expect(tile).toHaveAttribute('sandbox', 'allow-scripts allow-forms');

@@ -1,4 +1,4 @@
-# Shelf (working name)
+# Shelf
 
 **One place to share what you make with AI, and to build on what others make.**
 

@@ -164,7 +164,9 @@ const here = Astro.url.pathname + Astro.url.search;
   .sub { margin: 10px 0 0; font-size: 17px; color: var(--band-muted); }
   .tabs { display: flex; gap: 4px; padding-top: 28px; }
   .tabs a { display: inline-flex; gap: 6px; align-items: center; min-height: 48px; padding: 0 18px; font-weight: 600; font-size: 15px; color: var(--band-muted); text-decoration: none; border-radius: 10px 10px 0 0; }
-  .tabs a:first-child { background: var(--wall); color: var(--room); font-weight: 700; }
+  /* Both sections are always on the page; the links jump. Mark the one you jumped to (Saved by default). */
+  .tabs a[href='#saved'], :global(body:has(#mine:target)) .tabs a[href='#mine'] { background: var(--wall); color: var(--room); font-weight: 700; }
+  :global(body:has(#mine:target)) .tabs a[href='#saved'] { background: none; color: var(--band-muted); font-weight: 600; }
   .page { display: flex; flex-direction: column; gap: 56px; padding-bottom: 80px; }
   .sec { display: flex; flex-direction: column; gap: 20px; scroll-margin-top: 16px; }
   h2 { font-size: 28px; font-weight: 800; }
