@@ -61,6 +61,10 @@ Read this file for every task. Open a document when its subject is in scope.
   rewrites the commit. v0.0.1 is tagged `shelf-v0.0.1` (releases are immutable, so it
   can't be renamed) and also `v0.0.1`. Later tags are plain `vX.Y.Z`. `last-release-sha` in
   `release-please-config.json` points at v0.0.1 so release-please doesn't count older commits again.
+- 2026-12-17: Screen audit (Impeccable, 17/20) fixes and true full screen in PR #17, not merged yet:
+  two-row phone header, prose under 80 characters, dashboard section links show where you are,
+  Turnstile shows only when it needs a click, Full screen uses the browser's full screen (falls
+  back to `/a/[id]/full`).
 
 Update this list when a phase starts or ends.
 
