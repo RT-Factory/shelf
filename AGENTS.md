@@ -58,7 +58,9 @@ Read this file for every task. Open a document when its subject is in scope.
   The token can't sign, so the release PR's commit is unsigned and `main` blocks it. Before
   merging, sign it again on the release branch (`git commit --amend --no-edit -S`, then
   `git push --force-with-lease`). Do it again after anything else merges, because release-please
-  rewrites the commit. v0.0.1 is tagged `shelf-v0.0.1`; later tags are plain `vX.Y.Z`.
+  rewrites the commit. v0.0.1 is tagged `shelf-v0.0.1` (releases are immutable, so it
+  can't be renamed) and also `v0.0.1`. Later tags are plain `vX.Y.Z`. `last-release-sha` in
+  `release-please-config.json` points at v0.0.1 so release-please doesn't count older commits again.
 
 Update this list when a phase starts or ends.
 
