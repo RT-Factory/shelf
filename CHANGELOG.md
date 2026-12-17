@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.2](https://github.com/RT-Factory/shelf/compare/v0.0.1...v0.0.2) (2026-12-17)
+
+
+### Features
+
+* GitHub logo in the header links to the code ([#12](https://github.com/RT-Factory/shelf/issues/12)) ([cbdfd1c](https://github.com/RT-Factory/shelf/commit/cbdfd1caa6538876540098f439d7516fdee25ff8))
+
 ## 0.0.1 (2026-12-17)
 
 
