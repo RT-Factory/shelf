@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.3](https://github.com/RT-Factory/shelf/compare/v0.0.2...v0.0.3) (2026-12-17)
+
+
+### Features
+
+* full screen for every artefact, plus screen audit fixes ([#17](https://github.com/RT-Factory/shelf/issues/17)) ([d481933](https://github.com/RT-Factory/shelf/commit/d481933268d5b2a21b1b1a160552c1f403675fb2))
+
 ## [0.0.2](https://github.com/RT-Factory/shelf/compare/v0.0.1...v0.0.2) (2026-12-17)
 
 
