@@ -286,7 +286,7 @@ if people ask.
 
 ## After the website
 
-1. Android and iOS apps (Compose Multiplatform), using `design/screens/App-*.dc.html`.
+1. Android and iOS apps (Compose Multiplatform), using the app designs (kept by the maintainer, not in the repo).
    They need a public API, which the routes above already shape.
 2. Then, if people use it: search and tags, React artefacts, AI artefacts with the viewer's own key.
 

@@ -126,7 +126,7 @@ Sentence case everywhere. No all-caps labels.
 | Empty and error states | `Web-States.dc.html` |
 | Browse, dark | `Web-Browse-Dark.dc.html` |
 
-App screens (`App-*.dc.html`) are for later. They use the same tokens. The app adds a bottom bar:
+App screens are for later (kept by the maintainer, not in the repo). They use the same tokens. The app adds a bottom bar:
 Browse, Dashboard, Publish, Profile.
 
 ## Open design items
