@@ -228,8 +228,14 @@ const added = day(art.created_at) + (art.updated_at > art.created_at ? `, update
   .safe { display: inline-flex; align-items: center; gap: 8px; }
   .safe svg { color: var(--room); }
   .shares { flex-basis: 100%; color: var(--ink-2); }
-  .tools { display: flex; gap: 8px; }
+  /* .under scope: the comment .tools rule below would otherwise leak in (gap, 13px). */
+  .under .tools { display: flex; flex-wrap: nowrap; gap: 8px; font-size: 14px; }
   .tools .btn { color: var(--ink); gap: 6px; }
+  /* Phones: one row of equal columns instead of wrapping onto two. */
+  @media (max-width: 600px) {
+    .under .tools { flex-basis: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+    .under .tools .btn { padding: 0 4px; font-size: 13px; white-space: nowrap; }
+  }
   .side { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
   .info { padding: 24px; display: flex; flex-direction: column; gap: 6px; border-radius: var(--r-mat); }
   h1 { font-size: 34px; line-height: 1.05; letter-spacing: -0.03em; font-weight: 800; overflow-wrap: anywhere; }
