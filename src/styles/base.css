@@ -10,7 +10,10 @@ body {
   font: 400 16px/1.5 var(--font);
 }
 main { flex: 1; }
-a { color: var(--room); }
+a { color: var(--room); text-underline-offset: 0.15em; }
+::selection { background: var(--room-tint); color: var(--ink); }
+input, textarea { caret-color: var(--room); }
+p { text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--room); outline-offset: 2px; }
 
 .wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); }
@@ -43,7 +46,7 @@ a { color: var(--room); }
 }
 
 /* ---- Shared components (DESIGN.md "Components") ---- */
-h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
+h1, h2, h3 { margin: 0; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
 .page { padding-block: 32px 64px; }
 .card {
   background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 40px;

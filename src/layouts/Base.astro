@@ -70,7 +70,7 @@ const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).t
             <form method="post" action="/signout"><button class="btn link">Sign out</button></form>
           </div>
         ) : (
-          <a class="btn outline" href={`/signin?next=${encodeURIComponent(path + Astro.url.search)}`}>Sign in</a>
+          <a class="btn outline signin" href={`/signin?next=${encodeURIComponent(path + Astro.url.search)}`}>Sign in</a>
         )}
       </div>
     </header>
@@ -147,6 +147,15 @@ const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).t
   .band .publish { background: var(--band-ink); color: var(--band); }
   .band :global(.btn.link) { color: var(--band-ink); }
   .band :global(.btn.link:hover) { background: var(--band-tint); }
+  /* Phones: brand and account on row 1, sections and Publish on row 2 (was three rows). */
+  @media (max-width: 600px) {
+    .site-header .bar { gap: 8px; padding-block: 12px; }
+    .brand { margin-right: auto; }
+    .gh, .me, .signin { order: 1; }
+    nav { order: 2; flex: 1 0 auto; }
+    nav a { padding: 0 10px; }
+    .publish { order: 3; }
+  }
   .site-footer { border-top: 1px solid var(--line); }
   .site-footer .bar {
     display: flex; flex-wrap: wrap; gap: 12px 24px; padding-block: 24px; font-size: 14px; color: var(--muted);
