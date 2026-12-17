@@ -28,6 +28,9 @@ Thanks for helping. Read `AGENTS.md` first. It has the rules that must not break
 5. If you change a rule, the stack or a command, update `AGENTS.md` and the matching document
    in the same pull request.
 6. In the description, say what you changed, how you checked it, and what you didn't check.
+7. Start the PR title with a type: `feat:` (something new for users), `fix:` (a bug fix),
+   `docs:`, `test:`, `ci:` or `chore:`. Add `!` (`feat!:`) for a breaking change. The title goes
+   into `CHANGELOG.md`, so write it for users.
 
 Only the maintainer deploys. Never commit secrets. Local keys go in `.dev.vars`, which git
 ignores.
