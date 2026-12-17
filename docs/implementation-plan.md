@@ -221,6 +221,69 @@ hidden; admin Show again → back in Browse.
 
 **Check:** all journeys in Playwright pass on the real domains; Lighthouse and accessibility pass.
 
+## Phase 4 — live rooms (play and work together)
+
+Goal: people who open the same artefact at the same time can see each other's moves right
+away. Examples: a two-player game, a shared whiteboard, a live poll. Shared data (§5b) already
+covers taking turns. It can't push changes, and polling it would use up the free plan.
+
+How it works:
+
+- A **room** is one artefact plus a room name the artefact picks (for example a game code).
+  Each room is one **Durable Object** (`Room`) on the main Worker. It holds the WebSockets with
+  the hibernation API, so an empty or quiet room costs nothing.
+- The room passes messages on and keeps nothing. When everyone leaves, it is gone. Anything
+  worth keeping, the artefact saves with shared data.
+- **The socket opens in the main site's page, never in the frame.** `src/scripts/bridge.ts`
+  connects to `/api/a/[id]/room/[name]` and passes messages to and from the frame with
+  `postMessage`, the same way storage, web data and AI work now. The frame keeps
+  `connect-src 'none'`. Rules 1 and 2 are not changed.
+- The runtime (`sandbox/runtime.ts`) adds one small API:
+  `const room = await shelf.room.join(name)`, then `room.send(msg)`,
+  `room.on('message', (msg, from) => …)`, `room.on('people', (list) => …)`, `room.leave()`.
+  `from` and `list` hold display names and a per-room id, never emails or user ids.
+
+Rules to add to `docs/business-rules.md` (new §5e) **(tunable)**:
+
+- Anyone who can open the artefact can join and watch. Only signed-in people can send.
+- Up to **8** people in a room. The 9th gets "This room is full."
+- One message up to **4 KB**. Up to **10** messages a second per person. Over that, messages
+  are dropped and the artefact gets an error.
+- Up to **20** rooms open at once per artefact.
+- Messages are not saved, so they can't be reported one by one. Report the artefact instead.
+  When an admin hides the artefact, its rooms close.
+- The artefact page says: "People in this room see what you send. Don't send private details."
+
+Tasks:
+
+- [ ] Durable Object `Room` (SQLite-backed, the free-plan kind) with WebSocket hibernation.
+      Export it from the main Worker (custom `workerEntryPoint` in `astro.config.mjs`). Add the
+      binding and migration tag in `wrangler.jsonc`.
+- [ ] Route `GET /api/a/[id]/room/[name]`: checks the artefact can be opened (`canOpen`),
+      checks `Origin` is the main site, checks the room name (1 to 64 letters, digits, `-`, `_`),
+      then hands the upgrade to the room with the viewer's display name and whether they may send.
+- [ ] Limits from `rules.ts`, checked inside the room (server side, rule 3).
+- [ ] Bridge and runtime: join, send, message, people, leave. Close the socket when the frame
+      goes away. Reconnect once on a dropped connection, then tell the artefact.
+- [ ] Hiding or deleting an artefact closes its rooms.
+- [ ] Docs page `/rooms` in plain English, with a short block people can paste into their AI
+      prompt so the artefact uses `shelf.room`.
+- [ ] Publish preview: rooms work only inside the preview, never shared with the live artefact.
+- [ ] Sample: a small two-player game in `tests/fixtures/` used by the tests.
+
+**Check:**
+- Two browsers join the same room: a move in one shows in the other in under a second.
+- Signed out: can watch, can't send ("Sign in to play.").
+- 9th person refused; a 5 KB message refused; 11 messages in one second: the extra ones dropped.
+- The frame still can't open a socket or `fetch` on its own (sandbox test stays green).
+- A private artefact's room refuses anyone who isn't the owner.
+- Hiding the artefact closes the room for everyone.
+- Usage: one hour with 2 people playing stays well under 1% of the daily free requests.
+
+Not in this phase: editing one document together without clashes (needs CRDTs such as Yjs on
+top of rooms), voice and video, and finding strangers to play with (matchmaking). Add them only
+if people ask.
+
 ## After the website
 
 1. Android and iOS apps (Compose Multiplatform), using `design/screens/App-*.dc.html`.
@@ -235,3 +298,4 @@ hidden; admin Show again → back in Browse.
 | Spam and scams | Daily limits, Turnstile, auto-hide, admin page, `connect-src` and `form-action` blocked; web data and AI only through Shelf with limits. |
 | Free plan limit (100k requests a day) | Cache Browse pages at the edge; sandbox files are immutable. Watch usage. |
 | People expect AI artefacts to work | Say it on Publish before they paste. |
+| Live rooms use up the free plan | Hibernating Durable Objects, per-person message limits, a cap on rooms per artefact (Phase 4). |
