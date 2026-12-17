@@ -11,7 +11,7 @@ A public website where people publish small things they made with AI (Claude, Ch
 others), browse what others made, use them, vote, comment, and add them to their own dashboard.
 
 **Scope now: website only.** The Android and iOS apps come after the website is live. Their
-screens are designed (`design/screens/App-*.dc.html`) but nothing is built for them yet.
+screens are designed (kept by the maintainer, not in the repo) but nothing is built for them yet.
 
 ## Documents
 
