@@ -55,6 +55,10 @@ Read this file for every task. Open a document when its subject is in scope.
   Before 1.0, `feat` and `fix` raise the patch number and breaking changes raise the minor number.
   Needs the repo secret `RELEASE_PLEASE_TOKEN` (fine-grained, this repo: Contents, Issues, Pull
   requests read/write) so checks run on the release PR. Renew it before it expires.
+  The token can't sign, so the release PR's commit is unsigned and `main` blocks it. Before
+  merging, sign it again on the release branch (`git commit --amend --no-edit -S`, then
+  `git push --force-with-lease`). Do it again after anything else merges, because release-please
+  rewrites the commit. v0.0.1 is tagged `shelf-v0.0.1`; later tags are plain `vX.Y.Z`.
 
 Update this list when a phase starts or ends.
 
