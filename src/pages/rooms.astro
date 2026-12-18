@@ -1,0 +1,55 @@
+---
+import Prose from '../layouts/Prose.astro';
+import { RULES } from '../lib/rules';
+
+// §5e. Keep this text in step with sandbox/runtime.ts (the API) and docs/business-rules.md (the limits).
+const prompt = `This page will run on Shelf. To let people play or work together live, use shelf.room:
+  const room = await shelf.room.join('my-room');   // a name of 1 to 64 letters, numbers, - or _
+  room.send({ any: 'JSON' });                       // up to ${RULES.roomMessageBytes / 1024} KB, up to ${RULES.roomMessagesPerSecond} a second
+  room.on('message', (msg, from) => { ... });       // from = { id, name }. You don't get your own messages back.
+  room.on('people', (list) => { ... });             // list = [{ id, name, watching }], first to join first
+  room.on('error', (e) => { ... });                 // e.message says what went wrong
+  room.on('closed', (e) => { ... });                // the room closed or the connection dropped
+  room.you;      // { id, name }
+  room.canSend;  // false when the viewer is not signed in: they can only watch
+  room.leave();
+Up to ${RULES.roomPeople} people in a room. The room keeps nothing: when someone new joins, someone
+already in the room must send them the current state. Check window.shelf?.room first, and keep
+a one-device mode for when it is missing.`;
+---
+<Prose title="Play and work together" description="Artefacts on Shelf can let people play or work together live, each on their own device.">
+  <p>
+    An artefact can put people in a <strong>room</strong>. Everyone in the same room sees each other’s moves straight
+    away, each on their own device. Good for two-player games, a shared whiteboard or a live poll.
+  </p>
+
+  <h2>How it works</h2>
+  <ul>
+    <li>The artefact picks the room, often from a code you share with friends.</li>
+    <li>Anyone who can open the artefact can join and watch. Sign in to play or send.</li>
+    <li>Up to {RULES.roomPeople} people in a room.</li>
+    <li>People see your display name. They never see your email.</li>
+    <li>The room keeps nothing. When everyone leaves, it is gone.</li>
+  </ul>
+  <p>People in a room see what you send. Don’t send private details.</p>
+
+  <h2>Make your artefact use rooms</h2>
+  <p>Paste this into your AI chat, then ask for what you want, like “make this game playable online with a room code”.</p>
+  <pre tabindex="0" aria-label="Text to paste into your AI chat"><code>{prompt}</code></pre>
+
+  <h2>Limits</h2>
+  <ul>
+    <li>One message can be up to {RULES.roomMessageBytes / 1024} KB.</li>
+    <li>Each person can send up to {RULES.roomMessagesPerSecond} messages a second. More are dropped.</li>
+    <li>One artefact can have up to {RULES.roomsPerArtefact} rooms open at once.</li>
+    <li>The Publish preview has rooms with only you in them.</li>
+  </ul>
+  <p>
+    Messages are not saved, so you can’t report one message. If something in a room is wrong, use
+    <strong>Report this artefact</strong> on its page. Read <a href="/safety">how it stays safe</a>.
+  </p>
+</Prose>
+
+<style>
+  pre { font-family: var(--mono); font-size: 13px; line-height: 1.5; overflow-x: auto; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-card); }
+</style>

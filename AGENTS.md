@@ -61,6 +61,10 @@ Read this file for every task. Open a document when its subject is in scope.
   rewrites the commit. v0.0.1 is tagged `shelf-v0.0.1` (releases are immutable, so it
   can't be renamed) and also `v0.0.1`. Later tags are plain `vX.Y.Z`. `last-release-sha` in
   `release-please-config.json` points at v0.0.1 so release-please doesn't count older commits again.
+- 2026-12-18: Phase 4 (live rooms) built and tested locally (`src/room.ts`, `src/worker.ts`,
+  business rules §5e, `/rooms`). Not deployed yet: the first deploy adds the Durable Object
+  migration. Then update the live Snakes and ladders artefact from
+  `tests/fixtures/rooms/snakes-and-ladders.html` and do the usage check.
 
 Update this list when a phase starts or ends.
 

@@ -4,6 +4,8 @@
   // Shelf Cloudflare account (AGENTS.md rule 8). Wrangler refuses to deploy anywhere else.
   "account_id": "2e1e20aea7bac7d9fdbfd29a0d52cc9d",
   "compatibility_date": "2026-12-09",
+  // Astro plus the live-room Durable Objects (src/worker.ts).
+  "main": "./src/worker.ts",
   "upload_source_maps": true,
   "observability": { "enabled": true },
   "d1_databases": [
@@ -17,6 +19,14 @@
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "shelf-files" }],
   // Workers AI for artefacts that ask an AI (business rules §5d). Free: about 10k neurons a day.
   "ai": { "binding": "AI" },
+  // Live rooms (business rules §5e). SQLite-backed: the kind the free plan has.
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOM", "class_name": "Room" },
+      { "name": "ROOMS", "class_name": "RoomList" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "RoomList"] }],
   "vars": {
     // `npm run dev` uses localhost for both instead (src/lib/site.ts).
     "SITE_URL": "https://shelf.shelf-site.workers.dev",

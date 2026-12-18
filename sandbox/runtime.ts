@@ -30,6 +30,7 @@ export const runtime = (site: string) => `(() => {
   addEventListener('message', (e) => {
     if (e.source !== parent || e.origin !== SITE || !e.data) return;
     if (e.data.shelfReady && !ready) { ready = true; queue.splice(0).forEach((m) => parent.postMessage(m, SITE)); return; }
+    if (e.data.shelfRoom) { const r = rooms.get(e.data.name); if (r) r(e.data); return; }
     if (!e.data.shelfReply) return;
     const w = waiting.get(e.data.id);
     if (!w) return;
@@ -127,5 +128,30 @@ export const runtime = (site: string) => `(() => {
     return new Response(r.status === 204 || r.status === 304 ? null : r.body, { status: r.status, headers: { 'Content-Type': r.type } });
   };
 
-  window.shelf = { call };
+  // Live rooms (§5e): Shelf's page holds the connection and passes messages in and out.
+  // const room = await shelf.room.join('game-1'); room.send(msg); room.on('message', (msg, from) => …);
+  // room.on('people', (list) => …); room.on('error', (e) => …); room.on('closed', (e) => …); room.leave().
+  const rooms = new Map();
+  const join = async (name) => {
+    name = String(name);
+    const h = await call('room', { op: 'join', name });
+    const fns = { message: [], people: [], error: [], closed: [] };
+    const fire = (t, ...a) => fns[t].forEach((f) => { try { f(...a); } catch (e) { console.error(e); } });
+    const room = {
+      name, you: h.you, canSend: h.canSend, people: h.people,
+      send: (msg) => call('room', { op: 'send', name, msg }),
+      on: (t, f) => { if (fns[t] && typeof f === 'function') fns[t].push(f); return room; },
+      leave: () => { rooms.delete(name); return call('room', { op: 'leave', name }); },
+    };
+    rooms.set(name, (m) => {
+      if (m.type === 'hello') { Object.assign(room, { you: m.you, canSend: m.canSend, people: m.people }); fire('people', m.people); }
+      else if (m.type === 'people') { room.people = m.list; fire('people', m.list); }
+      else if (m.type === 'message') fire('message', m.msg, m.from);
+      else if (m.type === 'error') fire('error', new Error(m.error));
+      else if (m.type === 'closed') { rooms.delete(name); fire('closed', new Error(m.error)); }
+    });
+    return room;
+  };
+
+  window.shelf = { call, room: { join } };
 })();`;
