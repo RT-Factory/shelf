@@ -28,6 +28,10 @@ export const RULES = {
   aiPerArtefactPerDay: 200, // §5d
   aiPromptChars: 16_000, // §5d: all messages together
   aiMaxTokens: 1024, // §5d: longest answer
+  roomPeople: 8, // §5e: people in one room, watchers included
+  roomMessageBytes: 4 * 1024, // §5e: one message
+  roomMessagesPerSecond: 10, // §5e: per person
+  roomsPerArtefact: 20, // §5e: rooms open at once
 } as const;
 
 export const DAY_MS = 24 * 60 * 60 * 1000;

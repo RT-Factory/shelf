@@ -180,6 +180,24 @@ Numbers marked **(tunable)** live in one config file so they can change without 
   When it runs out, viewers see "The AI is busy." Raise the plan or lower the limits if that happens.
 - Local dev: `AI_FAKE=1` in `.dev.vars` answers "echo: <last message>" without calling Workers AI.
 
+## 5e. Live rooms (play and work together)
+
+- `shelf.room.join(name)` puts the viewer in a **room**: this artefact plus a name the artefact picks
+  (1 to 64 letters, numbers, `-` or `_`). People in the same room see each other's messages straight
+  away. The room keeps nothing. When everyone leaves, it is gone.
+- The connection is held by Shelf's page, never by the frame. The frame keeps `connect-src 'none'`.
+- Anyone who can open the artefact can join and watch. Only signed-in people can send. Signed-out
+  viewers get "Sign in to play." Private artefacts: the maker only. Gallery tiles can't join.
+- People are shown by display name and an id that is new in each room, never by email or user id.
+- Limits **(tunable)**: up to **8** people in a room (the 9th gets "This room is full."); one
+  message up to **4 KB**; up to **10** messages a second per person (more are dropped and the
+  artefact gets an error); up to **20** rooms open at once per artefact.
+- Messages are not saved, so they can't be reported one by one. Report the artefact instead.
+  Hiding or deleting the artefact closes its rooms.
+- The first time an artefact joins a room, the page says: "People in this room see what you send.
+  Don't send private details."
+- The Publish preview has rooms with only the maker in them, never shared with the live artefact.
+
 ## 6. Browsing
 
 - **Newest:** newest first.

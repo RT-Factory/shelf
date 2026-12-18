@@ -256,20 +256,28 @@ Rules to add to `docs/business-rules.md` (new §5e) **(tunable)**:
 
 Tasks:
 
-- [ ] Durable Object `Room` (SQLite-backed, the free-plan kind) with WebSocket hibernation.
-      Export it from the main Worker (custom `workerEntryPoint` in `astro.config.mjs`). Add the
-      binding and migration tag in `wrangler.jsonc`.
-- [ ] Route `GET /api/a/[id]/room/[name]`: checks the artefact can be opened (`canOpen`),
+- [x] Durable Object `Room` (SQLite-backed, the free-plan kind) with WebSocket hibernation, in
+      `src/room.ts`. A second one, `RoomList` (one per artefact), counts open rooms and closes them.
+      Both are exported from `src/worker.ts`, which `wrangler.jsonc` names as `main` (the adapter
+      has no `workerEntryPoint` option). Bindings `ROOM`, `ROOMS`; migration tag `v1`.
+- [x] Route `GET /api/a/[id]/room/[name]`: checks the artefact can be opened (`canOpen`),
       checks `Origin` is the main site, checks the room name (1 to 64 letters, digits, `-`, `_`),
       then hands the upgrade to the room with the viewer's display name and whether they may send.
-- [ ] Limits from `rules.ts`, checked inside the room (server side, rule 3).
-- [ ] Bridge and runtime: join, send, message, people, leave. Close the socket when the frame
+      It runs in `src/worker.ts` before Astro, because Astro can't return a 101. Refusals the
+      page should read are sockets that close at once with code 4000 and the reason.
+- [x] Limits from `rules.ts`, checked inside the room (server side, rule 3).
+- [x] Bridge and runtime: join, send, message, people, leave. Close the socket when the frame
       goes away. Reconnect once on a dropped connection, then tell the artefact.
-- [ ] Hiding or deleting an artefact closes its rooms.
-- [ ] Docs page `/rooms` in plain English, with a short block people can paste into their AI
+- [x] Hiding or deleting an artefact closes its rooms. (A close started outside a socket event
+      did not reach the browser in local workerd, so the room sends `{t:'closed'}` first and the
+      bridge closes its end. Check on the live site that the close itself arrives too.)
+- [x] Docs page `/rooms` in plain English, with a short block people can paste into their AI
       prompt so the artefact uses `shelf.room`.
-- [ ] Publish preview: rooms work only inside the preview, never shared with the live artefact.
-- [ ] Sample: a small two-player game in `tests/fixtures/` used by the tests.
+- [x] Publish preview: rooms work only inside the preview, never shared with the live artefact.
+- [x] Sample: Snakes and ladders with an online mode, `tests/fixtures/rooms/snakes-and-ladders.html`
+      (`tests/rooms.spec.ts`). The host (first player in the room) starts, restarts and skips
+      players who left. Each roll is sent; every device moves the token itself.
+- [ ] Usage check on the live site (one hour, 2 people).
 
 **Check:**
 - Two browsers join the same room: a move in one shows in the other in under a second.
