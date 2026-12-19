@@ -10,3 +10,7 @@ test-results/
 playwright-report/
 worker-configuration.d.ts
 .idea/
+
+# Only for the maintainer, kept locally
+design/screens/App-*.dc.html
+.impeccable/

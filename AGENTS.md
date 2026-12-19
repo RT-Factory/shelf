@@ -11,7 +11,7 @@ A public website where people publish small things they made with AI (Claude, Ch
 others), browse what others made, use them, vote, comment, and add them to their own dashboard.
 
 **Scope now: website only.** The Android and iOS apps come after the website is live. Their
-screens are designed (`design/screens/App-*.dc.html`) but nothing is built for them yet.
+screens are designed (kept by the maintainer, not in the repo) but nothing is built for them yet.
 
 ## Documents
 
@@ -61,10 +61,14 @@ Read this file for every task. Open a document when its subject is in scope.
   rewrites the commit. v0.0.1 is tagged `shelf-v0.0.1` (releases are immutable, so it
   can't be renamed) and also `v0.0.1`. Later tags are plain `vX.Y.Z`. `last-release-sha` in
   `release-please-config.json` points at v0.0.1 so release-please doesn't count older commits again.
-- 2026-12-17: Screen audit (Impeccable, 17/20) fixes and true full screen in PR #17, not merged yet:
+- 2026-12-17: Screen audit (Impeccable, 17/20) fixes and true full screen in PR #17 (released in 0.0.3):
   two-row phone header, prose under 80 characters, dashboard section links show where you are,
   Turnstile shows only when it needs a click, Full screen uses the browser's full screen (falls
   back to `/a/[id]/full`).
+- 2026-12-18: Phase 4 (live rooms) built and tested locally (`src/room.ts`, `src/worker.ts`,
+  business rules §5e, `/rooms`). Not deployed yet: the first deploy adds the Durable Object
+  migration. Then update the live Snakes and ladders artefact from
+  `tests/fixtures/rooms/snakes-and-ladders.html` and do the usage check.
 
 Update this list when a phase starts or ends.
 

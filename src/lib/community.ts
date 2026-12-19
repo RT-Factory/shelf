@@ -1,5 +1,5 @@
 // Votes, comments and reports: business rules §7, §9, §10, §11.
-import { db, setFileHidden } from './db';
+import { closeRooms, db, setFileHidden } from './db';
 import { DAY_MS, RULES } from './rules';
 
 export const REASONS = {
@@ -99,6 +99,7 @@ export async function report(userId: string, type: 'artefact' | 'comment', targe
 export async function setHidden(type: 'artefact' | 'comment', id: string, hidden: boolean) {
   await db().prepare(`UPDATE ${type === 'artefact' ? 'artefacts' : 'comments'} SET hidden = ? WHERE id = ?`).bind(hidden ? 1 : 0, id).run();
   if (type === 'artefact') await setFileHidden(id, hidden);
+  if (type === 'artefact' && hidden) await closeRooms(id); // §5e
 }
 
 /** §11: hide, dismiss, show. Every action is logged. */

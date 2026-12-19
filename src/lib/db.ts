@@ -101,6 +101,9 @@ export async function setFileHidden(id: string, hidden: boolean) {
   });
 }
 
+/** §5e: hiding or deleting an artefact closes its live rooms (src/room.ts). */
+export const closeRooms = (id: string) => env.ROOMS.get(env.ROOMS.idFromName(id)).closeAll(id);
+
 // §3: files next to an HTML page live at a/<id>/files/<name>. The sandbox serves them at /<id>/<v>/<name>.
 const assetPrefix = (id: string) => `a/${id}/files/`;
 
@@ -173,6 +176,7 @@ export async function listArtefacts(q: BrowseQuery): Promise<{ items: Artefact[]
  *  Its votes, comments and reports go too. Saves stay. */
 export async function removeArtefact(id: string) {
   await deleteFiles(id);
+  await closeRooms(id);
   await db().batch([
     db().prepare(`UPDATE artefacts SET deleted_at = ?, vote_count = 0 WHERE id = ?`).bind(Date.now(), id),
     db().prepare(`DELETE FROM votes WHERE artefact_id = ?`).bind(id),

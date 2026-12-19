@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snakes and ladders</title>
+<meta name="claude:search" content="A snakes and ladders board game for two to four players, on one device or online with friends. Players take turns rolling a die, climb ladders and slide down snakes on a bright 100-square board. Also known as chutes and ladders or a race board game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e8432e,#3a0f0b);--panel:light-dark(#fff6e6,#22100d);--ink:light-dark(#2a130c,#fff1e4);--soft:light-dark(#7a4a3a,#d9b8a8);--tileA:#ffd23f;--tileB:#fff3c4;--edge:light-dark(#8c2414,#120504);--btn:#1f6fd1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+header{padding:14px max(16px,4vw) 0;color:#fff}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:2px 0 0;opacity:.9}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:20px;padding:14px max(16px,4vw) 24px;max-width:1240px;margin:0 auto;align-items:start}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--edge);padding:10px;border-radius:18px;box-shadow:0 10px 0 rgba(0,0,0,.25)}
+svg{display:block;width:100%;height:auto;border-radius:10px}
+.tok{transition:transform .17s ease-in-out}
+.tok.slide{transition:transform .7s cubic-bezier(.5,0,.3,1)}
+aside{background:var(--panel);border-radius:18px;padding:18px;display:grid;gap:14px}
+h2{margin:0;font-size:20px;line-height:1.2}
+label{font-weight:700}
+input,select{font:inherit;font-size:16px;min-height:44px;width:100%;padding:6px 10px;border:2px solid var(--soft);border-radius:10px;background:var(--panel);color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center}
+.dot{flex:none;width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+button{font:inherit;font-weight:700;min-height:44px;padding:6px 16px;border-radius:12px;border:0;background:var(--btn);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--soft)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #ffb300;outline-offset:3px}
+.checks label{display:flex;gap:10px;align-items:center;font-weight:500;min-height:44px}
+.checks input{width:22px;min-height:22px;height:22px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ol li{display:flex;gap:10px;align-items:center;padding:6px 10px;border-radius:10px}
+ol li.now{background:light-dark(#ffe9a8,#4a2a12);font-weight:700}
+ol li span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
+.roll{display:flex;gap:14px;align-items:center}
+.die{width:84px;height:84px;flex:none;border-radius:18px;background:#fff;box-shadow:inset 0 -6px 0 #d9d0c0,0 4px 0 rgba(0,0,0,.25);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12px;border:0;min-height:0}
+.die i{width:14px;height:14px;border-radius:50%;background:#2a130c;place-self:center;visibility:hidden}
+.die i.on{visibility:visible}
+.die.shake{animation:shake .4s}
+@keyframes shake{25%{transform:rotate(-14deg)}50%{transform:rotate(10deg)}75%{transform:rotate(-6deg)}}
+#msg{margin:0;font-size:17px;min-height:3em}
+#log{font-size:14px;color:var(--soft);max-height:150px;overflow:auto;margin:0;padding-left:18px}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.win{background:#1f6fd1;color:#fff;border-radius:12px;padding:12px;font-size:18px;font-weight:700}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.tok,.tok.slide{transition:none}.die.shake{animation:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Snakes and ladders</h1>
+<p>Two to four players, on one device or online. First to square 100 wins.</p>
+</header>
+<main>
+<div class="board"><svg id="svg" viewBox="0 0 1000 1000" role="img" aria-label="Snakes and ladders board"></svg></div>
+<aside>
+<section id="setup">
+<h2>New game</h2>
+<p><label for="count">Players</label>
+<select id="count"><option value="2">2 players</option><option value="3">3 players</option><option value="4" selected>4 players</option></select></p>
+<div id="names" style="display:grid;gap:8px"></div>
+<div class="checks">
+<label><input type="checkbox" id="exact" checked> Need the exact roll to land on 100</label>
+<label><input type="checkbox" id="six" checked> Roll a 6 to go again</label>
+</div>
+<button id="start">Start game</button>
+</section>
+<section id="online" hidden style="display:grid;gap:10px">
+<h2>Play online</h2>
+<p style="margin:0">Everyone plays on their own device. Pick a room code and send it to your friends.</p>
+<p style="margin:0"><label for="code">Room code</label>
+<input id="code" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters"></p>
+<button id="join">Join room</button>
+<p id="onmsg" role="status" style="margin:0"></p>
+</section>
+<section id="lobby" hidden style="display:grid;gap:12px">
+<h2>Room <span id="rc"></span></h2>
+<ol id="who"></ol>
+<p id="lobmsg" role="status" style="margin:0"></p>
+<div class="tools"><button id="ostart">Start game</button><button class="ghost" id="oleave">Leave room</button></div>
+</section>
+<section id="play" hidden style="display:grid;gap:14px">
+<ol id="list"></ol>
+<div class="roll">
+<button class="die" id="die" aria-label="Roll the die"></button>
+<p id="msg" aria-live="polite"></p>
+</div>
+<div id="win" class="win" hidden></div>
+<div class="tools">
+<button class="ghost" id="undo">Undo move</button>
+<button class="ghost" id="skip" hidden>Skip their turn</button>
+<button class="ghost" id="restart">Play again</button>
+<button class="ghost" id="newg">New players</button>
+</div>
+<ul id="log" aria-label="Moves so far"></ul>
+</section>
+</aside>
+</main>
+<script>
+{
+const COLORS=[['Red','#e53935'],['Blue','#1e63d6'],['Green','#2e9d4a'],['Purple','#8e3fd0']];
+const SNAKES={97:61,89:52,76:37,62:18,48:26,34:6};
+const LADDERS={3:22,8:30,20:41,28:55,45:84,51:67,71:91,80:99};
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const $=id=>document.getElementById(id);
+const svg=$('svg'),NS='http://www.w3.org/2000/svg';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let S=null,busy=false;
+// Online (Shelf live rooms): R is the room. The first player in the room is the host: only the host
+// starts, restarts and skips. A roll is sent as {type:'roll',n}; every device moves the token itself.
+let R=null,queue=Promise.resolve();
+const run=f=>(queue=queue.then(f).catch(e=>console.error(e)));
+const players=()=>R?R.people.filter(p=>!p.watching):[];
+const isHost=()=>!!R&&players()[0]?.id===R.you.id;
+const mine=()=>!R||(S&&S.players[S.turn].pid===R.you.id);
+const here=pid=>!R||R.people.some(p=>p.id===pid);
+const send=m=>R&&R.send(m).catch(e=>{$('msg').textContent=e.message});
+const pub=()=>({...S,hist:[],log:S.log.slice(-10)});
+
+const xy=n=>{const r=Math.floor((n-1)/10),c=r%2?9-(n-1)%10:(n-1)%10;return[c*100+50,(9-r)*100+50]};
+
+function drawBoard(){
+  let h='<defs><linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#c98a4b"/><stop offset="1" stop-color="#8a5526"/></linearGradient></defs>';
+  for(let n=1;n<=100;n++){const[x,y]=xy(n);const r=Math.floor((n-1)/10),c=(n-1)%10;
+    h+=`<rect x="${x-50}" y="${y-50}" width="100" height="100" fill="${(r+c)%2?'var(--tileB)':'var(--tileA)'}"/>`+
+    `<text x="${x-42}" y="${y-28}" font-size="22" font-weight="700" fill="#7a4a1a" font-family="Baloo 2,sans-serif">${n}</text>`}
+  const[sx,sy]=xy(1),[fx,fy]=xy(100);
+  h+=`<text x="${sx}" y="${sy+36}" text-anchor="middle" font-size="18" font-weight="800" fill="#b3261e" font-family="Baloo 2,sans-serif">START</text>`;
+  h+=`<text x="${fx}" y="${fy+36}" text-anchor="middle" font-size="18" font-weight="800" fill="#b3261e" font-family="Baloo 2,sans-serif">FINISH</text>`;
+  for(const a in LADDERS){const[x1,y1]=xy(+a),[x2,y2]=xy(LADDERS[a]);const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),px=-dy/L*20,py=dx/L*20;
+    let g=`<line x1="${x1+px+6}" y1="${y1+py+8}" x2="${x2+px+6}" y2="${y2+py+8}" stroke="rgba(0,0,0,.18)" stroke-width="10"/><line x1="${x1-px+6}" y1="${y1-py+8}" x2="${x2-px+6}" y2="${y2-py+8}" stroke="rgba(0,0,0,.18)" stroke-width="10"/>`;
+    const k=Math.floor(L/42);for(let i=1;i<k;i++){const t=i/k,cx=x1+dx*t,cy=y1+dy*t;g+=`<line x1="${cx+px}" y1="${cy+py}" x2="${cx-px}" y2="${cy-py}" stroke="#7a4518" stroke-width="7" stroke-linecap="round"/>`}
+    for(const s of[1,-1])g+=`<line x1="${x1+px*s}" y1="${y1+py*s}" x2="${x2+px*s}" y2="${y2+py*s}" stroke="url(#wood)" stroke-width="10" stroke-linecap="round"/>`;
+    h+=`<g>${g}</g>`}
+  const hues=[['#2f9e44','#1b6b2b','#f7d046'],['#e8590c','#9c3b06','#ffe08a'],['#7048e8','#432a9c','#c5f6fa'],['#1098ad','#0b6473','#ffd8a8'],['#d6336c','#8f1d46','#fff3bf'],['#5c940d','#3a5f08','#ffec99']];
+  Object.keys(SNAKES).forEach((hd,i)=>{const[x1,y1]=xy(+hd),[x2,y2]=xy(SNAKES[hd]);const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L,w=Math.min(70,L*.25);
+    const d=`M${x1} ${y1} C${x1+dx*.3+nx*w} ${y1+dy*.3+ny*w} ${x1+dx*.7-nx*w} ${y1+dy*.7-ny*w} ${x2} ${y2}`;const[c,dk,st]=hues[i];
+    const ang=Math.atan2(dy,dx)*180/Math.PI;
+    h+=`<g><path d="${d}" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="26" stroke-linecap="round" transform="translate(6 8)"/><path d="${d}" fill="none" stroke="${dk}" stroke-width="28" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="20" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${st}" stroke-width="8" stroke-dasharray="6 22" stroke-linecap="round"/>`+
+    `<g transform="translate(${x1} ${y1}) rotate(${ang+180})"><path d="M-30 0 L-44 -5 M-30 0 L-44 5" stroke="#d6336c" stroke-width="3" fill="none"/><ellipse rx="30" ry="22" fill="${dk}"/><ellipse rx="26" ry="18" fill="${c}"/><circle cx="-8" cy="-10" r="7" fill="#fff"/><circle cx="-8" cy="10" r="7" fill="#fff"/><circle cx="-10" cy="-10" r="3.5" fill="#111"/><circle cx="-10" cy="10" r="3.5" fill="#111"/></g></g>`});
+  h+='<g id="toks"></g>';
+  svg.innerHTML=h;
+}
+
+function tokXY(i,pos){const off=[[-20,-14],[20,-14],[-20,22],[20,22]][i];if(!pos)return[-60+0,1060];const[x,y]=xy(pos);return[x+off[0],y+off[1]]}
+function drawTokens(){
+  const g=$('toks');g.innerHTML=S.players.map((p,i)=>`<g class="tok" id="t${i}"><ellipse cx="3" cy="16" rx="17" ry="6" fill="rgba(0,0,0,.25)"/><circle r="19" fill="#fff"/><circle r="15" fill="${p.color}"/><circle cx="-5" cy="-6" r="5" fill="rgba(255,255,255,.55)"/></g>`).join('');
+  S.players.forEach((p,i)=>place(i,p.pos,false));
+}
+function place(i,pos,slide){const t=$('t'+i);if(!t)return;t.classList.toggle('slide',!!slide);t.style.opacity=pos?1:0;const[x,y]=tokXY(i,pos);t.style.transform=`translate(${x}px,${y}px)`}
+const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
+
+function face(n){$('die').innerHTML=Array.from({length:9},(_,k)=>`<i class="${PIPS[n].includes(k)?'on':''}"></i>`).join('');$('die').setAttribute('aria-label',`Roll the die. Last roll: ${n}`)}
+
+function renderSide(){
+  const won=S.winner!=null;
+  $('list').innerHTML=S.players.map((p,i)=>`<li class="${i===S.turn&&!won?'now':''}"><span class="dot" style="background:${p.color}"></span><span>${esc(p.name)}</span><span>${p.pos?'Square '+p.pos:'Not on the board'}</span></li>`).join('');
+  $('log').innerHTML=S.log.slice().reverse().map(l=>`<li>${esc(l)}</li>`).join('');
+  $('win').hidden=!won;if(won)$('win').textContent=`${S.players[S.winner].name} wins!`;
+  const cur=S.players[S.turn];
+  $('die').disabled=won||busy||!mine();$('undo').disabled=!S.hist.length||busy;
+  $('undo').hidden=$('newg').hidden=!!R;$('restart').hidden=!!R&&!isHost();
+  $('skip').hidden=!(R&&isHost()&&!won&&!here(cur.pid));
+  if(!busy)$('msg').textContent=won?'Game over.':!here(cur.pid)?`${cur.name} left the room.`:R&&!mine()?`${cur.name}’s turn.`:R?'Your turn. Tap the die.':`${cur.name}, your turn. Tap the die.`;
+}
+function save(){window.claude?.hot?.snapshot?.(()=>S)}
+
+function roll(){
+  if(busy||S.winner!=null||!mine())return;
+  const n=1+Math.floor(Math.random()*6);
+  if(R)send({type:'roll',n});
+  else{S.hist.push(JSON.stringify({players:S.players,turn:S.turn,log:S.log,last:S.last}));if(S.hist.length>50)S.hist.shift()}
+  busy=true;run(()=>move(n));
+}
+
+async function move(n){
+  busy=true;
+  const d=$('die');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');
+  for(let k=0;k<6;k++){face(1+Math.floor(Math.random()*6));await wait(55)}
+  face(n);S.last=n;renderSide();
+  const i=S.turn,p=S.players[i];let to=p.pos+n,note='';
+  if(to>100&&S.opts.exact){note=`${p.name} rolled ${n}. Needs exactly ${100-p.pos}, so stays on ${p.pos}.`;}
+  else{to=Math.min(100,to);
+    for(let s=p.pos+1;s<=to;s++){p.pos=s;place(i,s,false);await wait(170)}
+    note=`${p.name} rolled ${n} and moved to ${to}.`;
+    const j=SNAKES[to]??LADDERS[to];
+    if(j){await wait(250);note+=SNAKES[to]?` A snake! Down to ${j}.`:` A ladder! Up to ${j}.`;p.pos=j;place(i,j,true);await wait(750)}
+  }
+  $('msg').textContent=note;S.log.push(note);
+  if(p.pos===100){S.winner=i;S.log.push(`${p.name} wins!`)}
+  else if(!(n===6&&S.opts.six))S.turn=(i+1)%S.players.length;
+  else S.log[S.log.length-1]+=' Rolled a 6, goes again.';
+  busy=false;renderSide();if(S.winner==null)$('msg').textContent=note+` Next: ${S.players[S.turn].name}.`;save();
+}
+
+function undo(){if(busy||!S.hist.length)return;Object.assign(S,JSON.parse(S.hist.pop()));S.winner=null;S.players.forEach((p,i)=>place(i,p.pos,true));if(S.last)face(S.last);renderSide();save()}
+
+function namesUI(){const n=+$('count').value,box=$('names');const old=[...box.querySelectorAll('input')].map(e=>e.value);
+  box.innerHTML=COLORS.slice(0,n).map(([c,h],i)=>`<div class="row"><span class="dot" style="background:${h}"></span><input id="name${i}" aria-label="${c} player name" value="${esc(old[i]??c)}" maxlength="20"></div>`).join('')}
+
+function begin(players,opts){S={players,opts,turn:0,log:[],hist:[],winner:null,last:1};show();save();if(isHost())send({type:'state',S:pub()})}
+function show(){busy=false;$('setup').hidden=$('online').hidden=$('lobby').hidden=true;$('play').hidden=false;drawTokens();face(S.last||1);renderSide()}
+function start(){const n=+$('count').value;begin(COLORS.slice(0,n).map(([c,h],i)=>({name:$('name'+i).value.trim()||c,color:h,pos:0})),{exact:$('exact').checked,six:$('six').checked})}
+
+drawBoard();namesUI();face(1);
+$('count').addEventListener('change',namesUI);
+$('start').addEventListener('click',start);
+$('die').addEventListener('click',roll);
+$('undo').addEventListener('click',undo);
+$('restart').addEventListener('click',()=>{if(!R||isHost())begin(S.players.map(p=>({...p,pos:0})),S.opts)});
+$('skip').addEventListener('click',()=>{if(!isHost()||busy)return;S.turn=(S.turn+1)%S.players.length;S.log.push('Turn skipped.');renderSide();send({type:'state',S:pub()})});
+
+// ---- Online ----
+function lobby(){
+  $('setup').hidden=$('online').hidden=$('play').hidden=true;$('lobby').hidden=false;
+  $('rc').textContent=R.name.toUpperCase();
+  $('who').innerHTML=R.people.map(p=>`<li><span>${esc(p.name)}${p.id===R.you.id?' (you)':''}</span><span>${p.watching?'Watching':''}</span></li>`).join('');
+  const n=players().length,h=players()[0];
+  $('ostart').hidden=!isHost();$('ostart').disabled=n<2;
+  $('lobmsg').textContent=!R.canSend?'You are watching. Sign in to play.':isHost()?(n<2?'Waiting for one more player. Send them the room code.':`${Math.min(n,4)} players ready.`+(n>4?' Only the first 4 play.':'')):`Waiting for ${h?h.name:'the host'} to start.`;
+}
+function leaveRoom(why){if(R)R.leave().catch(()=>{});R=null;S=null;queue=Promise.resolve();$('toks').innerHTML='';$('play').hidden=$('lobby').hidden=true;$('setup').hidden=$('online').hidden=false;$('onmsg').textContent=why||''}
+function onMessage(m,from){
+  if(!m||typeof m!=='object')return;
+  if(m.type==='state'&&m.S&&Array.isArray(m.S.players)&&from.id===players()[0]?.id)run(()=>{S={...m.S,hist:[]};show()});
+  if(m.type==='roll'&&S&&S.winner==null&&S.players[S.turn].pid===from.id&&Number.isInteger(m.n)&&m.n>=1&&m.n<=6)run(()=>move(m.n));
+}
+async function join(){
+  const code=$('code').value.trim().toLowerCase();
+  if(!/^[a-z0-9]{1,12}$/.test(code)){$('onmsg').textContent='Use 1 to 12 letters or numbers.';return}
+  $('join').disabled=true;$('onmsg').textContent='Joining…';
+  try{
+    R=await window.shelf.room.join('sl-'+code);R.name=code;
+    R.on('message',onMessage);
+    // Someone new came in: the host sends them the game. Watchers can't send, so they can't ask.
+    let seen=new Set(R.people.map(p=>p.id));
+    R.on('people',list=>{const fresh=list.some(p=>!seen.has(p.id));seen=new Set(list.map(p=>p.id));
+      if(fresh&&isHost()&&S)run(()=>send({type:'state',S:pub()}));if(!S)lobby();else renderSide()});
+    R.on('error',e=>{$(S?'msg':'lobmsg').textContent=e.message});
+    R.on('closed',e=>leaveRoom(e.message));
+    $('onmsg').textContent='';lobby();
+  }catch(e){R=null;$('onmsg').textContent=e.message}
+  $('join').disabled=false;
+}
+$('join').addEventListener('click',join);
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter')join()});
+$('oleave').addEventListener('click',()=>leaveRoom());
+$('ostart').addEventListener('click',()=>{if(!isHost()||players().length<2)return;
+  begin(players().slice(0,4).map((p,i)=>({name:p.name,color:COLORS[i][1],pid:p.id,pos:0})),{exact:$('exact').checked,six:$('six').checked})});
+if(window.shelf?.room){$('online').hidden=false;$('code').value=Math.random().toString(36).slice(2,6).toUpperCase()}
+$('newg').addEventListener('click',()=>{S=null;$('toks').innerHTML='';$('play').hidden=true;$('setup').hidden=false;$('online').hidden=!window.shelf?.room;save()});
+
+const boot=d=>{if(d&&d.players&&!d.players[0].pid){S=d;S.hist=S.hist||[];show()}};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

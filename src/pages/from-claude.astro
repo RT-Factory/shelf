@@ -32,6 +32,7 @@ import { WEB_HOSTS } from '../lib/webdata';
     <li>Links to other websites. Shelf asks the viewer first, then opens a new tab.</li>
     <li>Remembering things between visits, on the viewer’s device. Both <code>localStorage</code> and Claude’s <code>window.storage</code> work.</li>
     <li>Data shared between everyone who opens it, with <code>window.storage</code> and <code>shared</code> set to true. People sign in to save it.</li>
+    <li>Playing or working together live, in a <a href="/rooms">room</a>. People sign in to take part.</li>
     <li>Asking an AI, with <code>window.claude.complete()</code> or the Anthropic Messages API. The answers come from Llama on Cloudflare, not from Claude, so they may be different. People sign in to use it, up to 30 times a day.</li>
   </ul>
 

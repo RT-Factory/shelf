@@ -4,7 +4,7 @@
 
 import { RULES } from '../lib/rules';
 
-type Handler = (data: unknown, artefact: string, tile: boolean) => Promise<unknown>;
+type Handler = (data: unknown, artefact: string, tile: boolean, win: Window) => Promise<unknown>;
 const handlers: Record<string, Handler> = {};
 
 export function on(type: string, h: Handler) {
@@ -21,7 +21,9 @@ export function start() {
   addEventListener('message', async (e) => {
     const m = e.data as { shelf?: number; shelfHello?: number; id?: number; type?: string; data?: unknown } | null;
     if (m?.shelfHello) {
-      if (frames().some((f) => f.contentWindow === e.source)) (e.source as Window).postMessage({ shelfReady: 1 }, '*');
+      if (!frames().some((f) => f.contentWindow === e.source)) return;
+      leaveAll(e.source as Window); // the frame loaded a new page, so its rooms go
+      (e.source as Window).postMessage({ shelfReady: 1 }, '*');
       return;
     }
     if (!m || m.shelf !== 1 || typeof m.id !== 'number' || typeof m.type !== 'string') return;
@@ -32,7 +34,7 @@ export function start() {
       // The frame's origin is opaque ("null"), so '*' is the only target. The reply only ever holds this artefact's own data.
       (e.source as Window).postMessage({ shelfReply: 1, id: m.id, ...r }, '*');
     try {
-      reply({ value: await h(m.data, frame.dataset.artefact!, frame.dataset.bridge === 'tile') });
+      reply({ value: await h(m.data, frame.dataset.artefact!, frame.dataset.bridge === 'tile', e.source as Window) });
     } catch (err) {
       reply({ error: err instanceof Error ? err.message : 'Something went wrong.' });
     }
@@ -154,13 +156,123 @@ on('ai', async (data, id, tile) => {
   if (!res.ok || !body) throw new Error(body?.error ?? 'The AI did not answer.');
   if (!told) {
     told = true;
-    const frame = document.querySelector<HTMLIFrameElement>(`iframe[data-bridge][data-artefact="${CSS.escape(id)}"]`);
-    const note = document.createElement('p');
-    note.className = 'ai-note';
-    note.setAttribute('role', 'status');
-    note.textContent = `This artefact uses AI. The answers come from ${RULES.aiModelName}, not from Claude or ChatGPT. They can be wrong.`;
-    const at = frame?.closest('.mat') ?? frame;
-    at?.parentNode?.insertBefore(note, at.nextSibling); // not after(): the Workers types clash with the DOM one
+    note(id).textContent = `This artefact uses AI. The answers come from ${RULES.aiModelName}, not from Claude or ChatGPT. They can be wrong.`;
   }
   return body;
+});
+
+/** A line under the artefact's frame. */
+function note(id: string) {
+  const frame = document.querySelector<HTMLIFrameElement>(`iframe[data-bridge][data-artefact="${CSS.escape(id)}"]`);
+  const p = document.createElement('p');
+  p.className = 'ai-note';
+  p.setAttribute('role', 'status');
+  const at = frame?.closest('.mat') ?? frame;
+  at?.parentNode?.insertBefore(p, at.nextSibling); // not after(): the Workers types clash with the DOM one
+  return p;
+}
+
+// §5e: live rooms. The socket opens here, in Shelf's own page, never in the frame (AGENTS.md rule 1).
+// Messages to the frame: { shelfRoom: 1, name, type: 'hello' | 'people' | 'message' | 'error' | 'closed', ... }.
+interface Hello { you: { id: string; name: string }; canSend: boolean; people: unknown[] }
+interface Live { ws: WebSocket | null; canSend: boolean; left: boolean }
+const rooms = new Map<Window, Map<string, Live>>();
+const roomsOf = (win: Window) => rooms.get(win) ?? rooms.set(win, new Map()).get(win)!;
+function leaveAll(win: Window) {
+  for (const live of rooms.get(win)?.values() ?? []) (live.left = true), live.ws?.close(1000);
+  rooms.delete(win);
+}
+addEventListener('pagehide', () => [...rooms.keys()].forEach(leaveAll));
+const ROOM_NAME = /^[\w-]{1,64}$/;
+let warned = false;
+
+/** Opens the socket. Resolves on the room's hello. A dropped connection is tried again once. */
+function connect(id: string, name: string, live: Live, win: Window, again = false): Promise<Hello> {
+  const tell = (type: string, rest: object) => win.postMessage({ shelfRoom: 1, name, type, ...rest }, '*');
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/a/${encodeURIComponent(id)}/room/${name}`);
+    live.ws = ws;
+    let open = false;
+    ws.onmessage = (e) => {
+      let m: { t?: string; list?: unknown[]; from?: unknown; data?: string; error?: string } & Partial<Hello>;
+      try { m = JSON.parse(e.data); } catch { return; }
+      if (m.t === 'hello') {
+        open = true;
+        live.canSend = !!m.canSend;
+        if (again) tell('hello', { you: m.you, canSend: m.canSend, people: m.people });
+        resolve(m as Hello);
+      } else if (m.t === 'people') tell('people', { list: m.list });
+      else if (m.t === 'error') tell('error', { error: m.error });
+      else if (m.t === 'closed') {
+        live.left = true;
+        ws.close(1000);
+        roomsOf(win).delete(name);
+        tell('closed', { error: m.error });
+      }
+      else if (m.t === 'msg') {
+        try { tell('message', { msg: JSON.parse(m.data!), from: m.from }); } catch {}
+      }
+    };
+    ws.onclose = (e) => {
+      if (live.left || live.ws !== ws) return;
+      const reason = e.code >= 4000 && e.reason ? e.reason : 'The connection to the room dropped.';
+      if (open && e.code < 4000 && !again)
+        return void connect(id, name, live, win, true).catch((err: Error) => (roomsOf(win).delete(name), tell('closed', { error: err.message })));
+      roomsOf(win).delete(name);
+      if (open) tell('closed', { error: reason });
+      else reject(new Error(reason));
+    };
+  });
+}
+
+type RoomRequest = { op?: 'join' | 'send' | 'leave'; name?: unknown; msg?: unknown };
+on('room', async (data, id, tile, win) => {
+  const r = (data ?? {}) as RoomRequest;
+  if (tile) throw new Error('Open the artefact to join a room.');
+  const name = String(r.name ?? '');
+  if (!ROOM_NAME.test(name)) throw new Error('Room names are 1 to 64 letters, numbers, - or _.');
+  const mine = roomsOf(win);
+  if (r.op === 'join') {
+    const old = mine.get(name);
+    if (old) (old.left = true), old.ws?.close(1000);
+    if (id === 'preview') {
+      // The Publish preview: a room with only you in it, never shared with the live artefact.
+      mine.set(name, { ws: null, canSend: true, left: false });
+      const you = { id: 'you', name: 'You' };
+      return { you, canSend: true, people: [{ ...you, watching: false }] };
+    }
+    const live: Live = { ws: null, canSend: false, left: false };
+    mine.set(name, live);
+    const hello = await connect(id, name, live, win);
+    if (!warned) {
+      warned = true;
+      const p = note(id);
+      p.textContent = 'People in this room see what you send. Don’t send private details.';
+      if (!hello.canSend) {
+        const a = document.createElement('a');
+        a.href = `/signin?next=${encodeURIComponent(location.pathname)}`;
+        a.textContent = 'Sign in to play.';
+        p.appendChild(document.createTextNode(' '));
+        p.appendChild(a); // not append(): the Workers types clash with the DOM one
+      }
+    }
+    return hello;
+  }
+  const live = mine.get(name);
+  if (!live) throw new Error('Join the room first.');
+  if (r.op === 'leave') {
+    live.left = true;
+    live.ws?.close(1000);
+    mine.delete(name);
+    return true;
+  }
+  if (r.op !== 'send') throw new Error('Unknown room call.');
+  // The room checks all of this too (src/room.ts). This is only so the artefact hears sooner.
+  const text = JSON.stringify(r.msg ?? null);
+  if (bytes(text) > RULES.roomMessageBytes) throw new Error(`One message can be up to ${RULES.roomMessageBytes / 1024} KB.`);
+  if (!live.canSend) throw new Error('Sign in to play.');
+  if (!live.ws) return true; // the preview: nobody else is there
+  if (live.ws.readyState !== WebSocket.OPEN) throw new Error('Not connected to the room.');
+  live.ws.send(text);
+  return true;
 });
