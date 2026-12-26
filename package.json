@@ -5,7 +5,7 @@
     "build": "wrangler types && astro check && astro build",
     "preview": "astro build && wrangler dev --port 4321",
     "deploy": "astro build && wrangler deploy",
-    "dev:sandbox": "wrangler dev -c sandbox/wrangler.jsonc --port 8788 --persist-to .wrangler/state --var SITE_URL:http://localhost:4321 --var FRAME_SECRET:dev-only-frame-secret",
+    "dev:sandbox": "X_LOCAL_OBSERVABILITY=false wrangler dev -c sandbox/wrangler.jsonc --port 8788 --persist-to .wrangler/state --var SITE_URL:http://localhost:4321 --var FRAME_SECRET:dev-only-frame-secret",
     "deploy:sandbox": "wrangler deploy -c sandbox/wrangler.jsonc",
     "db:migrate": "wrangler d1 migrations apply shelf-db --local",
     "test": "vitest run && playwright test",
@@ -18,19 +18,19 @@
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",
     "@fontsource/schibsted-grotesk": "^5.3.1",
-    "astro": "^7.5.1",
-    "better-auth": "^1.7.30",
-    "marked": "^18.4.1",
-    "sanitize-html": "^2.18.2"
+    "astro": "^7.5.2",
+    "better-auth": "^1.7.31",
+    "marked": "^18.4.2",
+    "sanitize-html": "^2.19.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/sanitize-html": "^2.16.2",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.0"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
