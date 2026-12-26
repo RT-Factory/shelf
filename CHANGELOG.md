@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.4](https://github.com/RT-Factory/shelf/compare/v0.0.3...v0.0.4) (2026-12-26)
+
+
+### Features
+
+* live rooms for playing together, and Snakes and ladders online ([#19](https://github.com/RT-Factory/shelf/issues/19)) ([40225c3](https://github.com/RT-Factory/shelf/commit/40225c31adcb32fe8de69f1c1ad8b61e1778489a))
+
 ## [0.0.3](https://github.com/RT-Factory/shelf/compare/v0.0.2...v0.0.3) (2026-12-17)
 
 
