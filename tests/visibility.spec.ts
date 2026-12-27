@@ -34,7 +34,7 @@ test('made private after someone saved it: removed tile; save, vote and report a
   const id = (await publish(maker, { title: 'Going private', content: '# g' }))!;
   const fan = await newUser(browser);
   const seen = await frameSrc(fan, id);
-  await fan.getByRole('button', { name: /to your dashboard/ }).click();
+  await fan.getByRole('button', { name: /^Add to dashboard/ }).click();
   const asFrame = { headers: { 'Sec-Fetch-Dest': 'iframe' } };
   expect((await fan.request.get(seen, asFrame)).status()).toBe(200);
   expect((await fan.request.get(seen.replace(/\/[^/]+\/$/, '/1/'), asFrame)).status()).toBe(404); // unsigned link

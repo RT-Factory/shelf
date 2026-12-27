@@ -31,7 +31,7 @@ test('signed-in pages', async ({ page }) => {
   const id = await publish(page, { title: 'A11y check', content: '# hi' });
   await page.getByLabel('Add a comment').fill('A comment.');
   await page.getByRole('button', { name: 'Post comment' }).click();
-  for (const p of [`/a/${id}`, `/a/${id}/code`, `/a/${id}/full`, '/publish', '/dashboard', '/settings', `/report?type=artefact&id=${id}`])
+  for (const p of ['/', `/a/${id}`, `/a/${id}/code`, `/a/${id}/full`, '/publish', '/dashboard', '/settings', `/report?type=artefact&id=${id}`])
     await check(page, p);
 });
 
@@ -56,7 +56,7 @@ test('profile, saved and removed tiles, admin', async ({ browser }) => {
   await signIn(page, email);
   for (const id of [keep, gone]) {
     await page.goto(`/a/${id}`);
-    await page.getByRole('button', { name: /to your dashboard/ }).click();
+    await page.getByRole('button', { name: /^Add to dashboard/ }).click();
   }
   await page.goto(`/report?type=artefact&id=${keep}`);
   await page.getByLabel('Spam or ads').check();

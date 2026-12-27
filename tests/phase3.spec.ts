@@ -24,7 +24,7 @@ test('settings: name, theme, delete account', async ({ browser }) => {
   const fan = await (await browser.newContext()).newPage();
   await signIn(fan);
   await fan.goto(`/a/${id}`);
-  await fan.getByRole('button', { name: /to your dashboard/ }).click();
+  await fan.getByRole('button', { name: /^Add to dashboard/ }).click();
   const other = await publish(fan, { title: 'Fan work', content: '# y' });
   await me.goto(`/a/${other}`);
   await me.getByRole('button', { name: /Vote for Fan work/ }).click();
