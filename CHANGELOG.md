@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.5](https://github.com/RT-Factory/shelf/compare/v0.0.4...v0.0.5) (2026-12-27)
+
+
+### Bug Fixes
+
+* give dropdown arrows the same space from the edge as the text ([#22](https://github.com/RT-Factory/shelf/issues/22)) ([8fe8b9d](https://github.com/RT-Factory/shelf/commit/8fe8b9d1a985e76e125307f4425ba5491f83c306))
+
 ## [0.0.4](https://github.com/RT-Factory/shelf/compare/v0.0.3...v0.0.4) (2026-12-26)
 
 
