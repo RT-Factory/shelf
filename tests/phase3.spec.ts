@@ -4,7 +4,7 @@ import pkg from '../package.json' with { type: 'json' };
 
 test.skip(!!process.env.SITE_URL, 'Needs the dev sign-in link');
 
-test('settings: name, theme, delete account', async ({ browser }) => {
+test('settings: name, delete account', async ({ browser }) => {
   const me = await (await browser.newContext()).newPage();
   await signIn(me);
   await me.goto('/settings');
@@ -15,10 +15,6 @@ test('settings: name, theme, delete account', async ({ browser }) => {
   await me.getByRole('button', { name: 'Save name' }).click();
   await expect(me.getByRole('status')).toHaveText('Saved.');
   await expect(me.getByRole('link', { name: 'AK, your profile' })).toBeVisible(); // header updated at once
-
-  await me.getByRole('radio', { name: 'Dark' }).check();
-  await me.getByRole('button', { name: 'Save theme' }).click();
-  await expect(me.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   const id = await publish(me, { title: 'Mine for now', content: '# x' });
   const fan = await (await browser.newContext()).newPage();
@@ -46,18 +42,16 @@ test('settings: name, theme, delete account', async ({ browser }) => {
   await expect(fan.getByRole('heading', { name: 'Comments 0' })).toBeVisible();
 });
 
-test('footer: a signed-out visitor picks a theme and keeps what they typed; the version shows', async ({ page }) => {
+test('header: a signed-out visitor picks a theme, it changes at once and keeps what they typed; the version shows', async ({ page }) => {
   await page.goto('/signin');
   await page.getByLabel('Email').fill('half-typed');
-  await page.getByLabel('Theme').selectOption({ label: 'Midnight' });
-  await page.getByRole('button', { name: 'Use theme' }).click();
+  await page.getByRole('banner').getByLabel('Theme').selectOption({ label: 'Midnight' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'midnight');
   await expect(page.getByLabel('Email')).toHaveValue('half-typed');
   await page.goto('/rules');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'midnight');
   await expect(page.getByLabel('Theme')).toHaveValue('midnight');
   await page.getByLabel('Theme').selectOption({ label: 'Same as my device' });
-  await page.getByRole('button', { name: 'Use theme' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme');
   await expect(page.getByRole('contentinfo')).toContainText(`Version ${pkg.version}`);
 });

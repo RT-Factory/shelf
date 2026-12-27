@@ -1,4 +1,4 @@
-// Saves the theme in a cookie, signed in or not. Used by the footer and Settings.
+// Saves the theme in a cookie, signed in or not. Used by the picker in the header.
 import type { APIRoute } from 'astro';
 import { safeNext } from '../lib/site';
 import { asTheme } from '../lib/theme';

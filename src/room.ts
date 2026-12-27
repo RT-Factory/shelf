@@ -9,7 +9,7 @@ import { RULES } from './lib/rules';
 import { SITE_URL } from './lib/site';
 
 /** What a room knows about one socket. `id` is per room: never an email or user id. */
-interface Who { id: string; name: string; send: boolean; at: number }
+interface Who { id: string; name: string; guest?: boolean; at: number }
 
 export const ROOM_PATH = /^\/api\/a\/([^/]+)\/room\/([^/]*)$/;
 export const ROOM_NAME = /^[\w-]{1,64}$/;
@@ -35,7 +35,7 @@ export async function roomRequest(req: Request, id: string, name: string) {
   const user = (await auth.api.getSession({ headers: req.headers }))?.user;
   if (!canOpen(await getArtefact(id), user?.id)) return refuse('This artefact is gone.');
   if (!(await listOf(id).enter(id, name))) return refuse('This artefact has too many rooms open. Try again later.');
-  const who: Who = { id: crypto.randomUUID().slice(0, 8), name: user?.name ?? 'Guest', send: !!user, at: Date.now() };
+  const who: Who = { id: crypto.randomUUID().slice(0, 8), name: user?.name ?? 'Guest', guest: !user, at: Date.now() };
   return roomOf(id, name).fetch('https://room/', { headers: { Upgrade: 'websocket', 'X-Shelf-Who': JSON.stringify(who) } });
 }
 
@@ -52,8 +52,15 @@ export class Room extends DurableObject<Env> {
     if (full) {
       server.close(4001, 'This room is full.');
     } else {
+      if (who.guest) {
+        // Signed out: "Guest 1", "Guest 2"… the lowest number free in this room.
+        const names = new Set(this.people().map((p) => p.name));
+        let n = 1;
+        while (names.has(`Guest ${n}`)) n++;
+        who.name = `Guest ${n}`;
+      }
       server.serializeAttachment(who);
-      server.send(JSON.stringify({ t: 'hello', you: { id: who.id, name: who.name }, canSend: who.send, people: this.people() }));
+      server.send(JSON.stringify({ t: 'hello', you: { id: who.id, name: who.name }, people: this.people() }));
       this.tell(server);
     }
     return new Response(null, { status: 101, webSocket: client });
@@ -63,7 +70,6 @@ export class Room extends DurableObject<Env> {
     const who = ws.deserializeAttachment() as Who | null;
     if (!who) return;
     const no = (error: string) => ws.send(JSON.stringify({ t: 'error', error }));
-    if (!who.send) return no('Sign in to play.');
     if (typeof msg !== 'string') return no('Send text.');
     if (bytes(msg) > RULES.roomMessageBytes) return no(`One message can be up to ${RULES.roomMessageBytes / 1024} KB.`);
     const now = Date.now();
@@ -92,7 +98,7 @@ export class Room extends DurableObject<Env> {
       .map((s) => s.deserializeAttachment() as Who | null)
       .filter((w): w is Who => !!w)
       .sort((a, b) => a.at - b.at)
-      .map((w) => ({ id: w.id, name: w.name, watching: !w.send }));
+      .map((w) => ({ id: w.id, name: w.name }));
   }
 
   /** Sends the people list to everyone. `changed` is the socket that came or went. */

@@ -74,7 +74,7 @@ ol li span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
 </section>
 <section id="online" hidden style="display:grid;gap:10px">
 <h2>Play online</h2>
-<p style="margin:0">Everyone plays on their own device. Pick a room code and send it to your friends.</p>
+<p style="margin:0">Everyone plays on their own device. Join a room, then send your friends the invite link. They don’t need an account.</p>
 <p style="margin:0"><label for="code">Room code</label>
 <input id="code" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters"></p>
 <button id="join">Join room</button>
@@ -84,7 +84,7 @@ ol li span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
 <h2>Room <span id="rc"></span></h2>
 <ol id="who"></ol>
 <p id="lobmsg" role="status" style="margin:0"></p>
-<div class="tools"><button id="ostart">Start game</button><button class="ghost" id="oleave">Leave room</button></div>
+<div class="tools"><button id="ostart">Start game</button><button class="ghost" id="olink">Copy invite link</button><button class="ghost" id="oleave">Leave room</button></div>
 </section>
 <section id="play" hidden style="display:grid;gap:14px">
 <ol id="list"></ol>
@@ -118,7 +118,7 @@ let S=null,busy=false;
 // starts, restarts and skips. A roll is sent as {type:'roll',n}; every device moves the token itself.
 let R=null,queue=Promise.resolve();
 const run=f=>(queue=queue.then(f).catch(e=>console.error(e)));
-const players=()=>R?R.people.filter(p=>!p.watching):[];
+const players=()=>R?R.people:[];
 const isHost=()=>!!R&&players()[0]?.id===R.you.id;
 const mine=()=>!R||(S&&S.players[S.turn].pid===R.you.id);
 const here=pid=>!R||R.people.some(p=>p.id===pid);
@@ -225,7 +225,7 @@ function lobby(){
   $('who').innerHTML=R.people.map(p=>`<li><span>${esc(p.name)}${p.id===R.you.id?' (you)':''}</span><span>${p.watching?'Watching':''}</span></li>`).join('');
   const n=players().length,h=players()[0];
   $('ostart').hidden=!isHost();$('ostart').disabled=n<2;
-  $('lobmsg').textContent=!R.canSend?'You are watching. Sign in to play.':isHost()?(n<2?'Waiting for one more player. Send them the room code.':`${Math.min(n,4)} players ready.`+(n>4?' Only the first 4 play.':'')):`Waiting for ${h?h.name:'the host'} to start.`;
+  $('lobmsg').textContent=isHost()?(n<2?'Waiting for one more player. Send them the invite link.':`${Math.min(n,4)} players ready.`+(n>4?' Only the first 4 play.':'')):`Waiting for ${h?h.name:'the host'} to start.`;
 }
 function leaveRoom(why){if(R)R.leave().catch(()=>{});R=null;S=null;queue=Promise.resolve();$('toks').innerHTML='';$('play').hidden=$('lobby').hidden=true;$('setup').hidden=$('online').hidden=false;$('onmsg').textContent=why||''}
 function onMessage(m,from){
@@ -240,10 +240,14 @@ async function join(){
   try{
     R=await window.shelf.room.join('sl-'+code);R.name=code;
     R.on('message',onMessage);
-    // Someone new came in: the host sends them the game. Watchers can't send, so they can't ask.
+    // Someone new came in: the host sends them the game. Someone who dropped out and came back has a
+    // new id, so the host gives them back the seat with their name.
+    const reseat=()=>{let hit=false;for(const s of S.players)if(!here(s.pid)){
+      const p=R.people.find(p=>p.name===s.name&&!S.players.some(x=>x.pid===p.id));if(p){s.pid=p.id;hit=true}}return hit};
     let seen=new Set(R.people.map(p=>p.id));
     R.on('people',list=>{const fresh=list.some(p=>!seen.has(p.id));seen=new Set(list.map(p=>p.id));
-      if(fresh&&isHost()&&S)run(()=>send({type:'state',S:pub()}));if(!S)lobby();else renderSide()});
+      if(S&&isHost())run(()=>{if(!R||!S)return;if(reseat()||fresh)send({type:'state',S:pub()});renderSide()});
+      if(!S)lobby();else renderSide()});
     R.on('error',e=>{$(S?'msg':'lobmsg').textContent=e.message});
     R.on('closed',e=>leaveRoom(e.message));
     $('onmsg').textContent='';lobby();
@@ -252,10 +256,13 @@ async function join(){
 }
 $('join').addEventListener('click',join);
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')join()});
+$('olink').addEventListener('click',()=>navigator.clipboard.writeText(R.link).then(()=>{$('lobmsg').textContent='Invite link copied. Send it to your friends.'},()=>{$('lobmsg').textContent=R.link||'The link works once the game is published.'}));
 $('oleave').addEventListener('click',()=>leaveRoom());
 $('ostart').addEventListener('click',()=>{if(!isHost()||players().length<2)return;
   begin(players().slice(0,4).map((p,i)=>({name:p.name,color:COLORS[i][1],pid:p.id,pos:0})),{exact:$('exact').checked,six:$('six').checked})});
-if(window.shelf?.room){$('online').hidden=false;$('code').value=Math.random().toString(36).slice(2,6).toUpperCase()}
+if(window.shelf?.room){$('online').hidden=false;$('code').value=Math.random().toString(36).slice(2,8).toUpperCase();
+  // Opened from an invite link: go straight into that room.
+  window.shelf.room.invited?.().then(n=>{if(n?.startsWith('sl-')){$('code').value=n.slice(3).toUpperCase();return join()}}).catch(()=>{})}
 $('newg').addEventListener('click',()=>{S=null;$('toks').innerHTML='';$('play').hidden=true;$('setup').hidden=false;$('online').hidden=!window.shelf?.room;save()});
 
 const boot=d=>{if(d&&d.players&&!d.players[0].pid){S=d;S.hist=S.hist||[];show()}};

@@ -128,7 +128,7 @@ No extra table needed.
 | `/dashboard` | Saved and Published by me. |
 | `/u/[userId]` | Maker profile. |
 | `/signin` | Sign in, and "check your email". |
-| `/settings` | Display name, theme, delete account. |
+| `/settings` | Display name, delete account. |
 | `/admin/reports` | Admin only. |
 | `/rules`, `/privacy`, `/safety` | Plain pages. |
 | `/api/auth/*` | Better Auth. |
@@ -208,7 +208,7 @@ hidden; admin Show again → back in Browse.
       ("Artefact crashed" is not built: the main site can't see errors inside the frame without
       adding a script to the maker's page. Decide later if it is worth it.)
 - [x] Dark theme check on every page (axe contrast in dark, `tests/a11y.spec.ts`).
-- [x] Settings: display name, theme, delete account.
+- [x] Settings: display name, delete account. (Theme moved to the header, 2026-12-27.)
 - [x] Rules, privacy and safety pages.
 - [x] SEO: titles, descriptions, share tags, sitemap, `robots.txt` (sandbox domain: `Disallow: /`).
 - [ ] Analytics without personal data. (Code done: Cloudflare Web Analytics loads when
@@ -246,7 +246,8 @@ How it works:
 
 Rules to add to `docs/business-rules.md` (new §5e) **(tunable)**:
 
-- Anyone who can open the artefact can join and watch. Only signed-in people can send.
+- Anyone who can open the artefact can join and send. Signed-out people show as Guest 1, Guest 2
+  (2026-12-27; before that they could only watch). Invite links: `/a/[id]?room=NAME`.
 - Up to **8** people in a room. The 9th gets "This room is full."
 - One message up to **4 KB**. Up to **10** messages a second per person. Over that, messages
   are dropped and the artefact gets an error.
@@ -282,7 +283,7 @@ Tasks:
 
 **Check:**
 - Two browsers join the same room: a move in one shows in the other in under a second.
-- Signed out: can watch, can't send ("Sign in to play.").
+- Signed out: opens an invite link, lands in the room and plays as "Guest 1".
 - 9th person refused; a 5 KB message refused; 11 messages in one second: the extra ones dropped.
 - The frame still can't open a socket or `fetch` on its own (sandbox test stays green).
 - A private artefact's room refuses anyone who isn't the owner.

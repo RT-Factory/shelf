@@ -1,10 +1,9 @@
 ---
-// Settings: display name (§2), theme, delete account (§2).
+// Settings: display name (§2), delete account (§2).
 import Base from '../layouts/Base.astro';
 import { auth } from '../lib/auth';
 import { deleteAccount } from '../lib/db';
 import { RULES } from '../lib/rules';
-import { asTheme, DEVICE, THEMES } from '../lib/theme';
 
 const user = Astro.locals.user;
 if (!user) return Astro.redirect('/signin?next=/settings');
@@ -12,7 +11,6 @@ if (!user) return Astro.redirect('/signin?next=/settings');
 let name = user.name;
 let nameError = '';
 let saved = '';
-const theme = asTheme(Astro.cookies.get('theme')?.value) ?? 'device';
 
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
@@ -67,23 +65,6 @@ saved = Astro.url.searchParams.get('saved') ?? '';
       </form>
     </section>
 
-    <section class="card sec" aria-labelledby="theme-h">
-      <h2 id="theme-h">Theme</h2>
-      <form method="post" action="/theme" class="stack">
-        <input type="hidden" name="next" value="/settings?saved=theme" />
-        <fieldset>
-          <legend class="visually-hidden">Theme</legend>
-          {[['device', DEVICE], ...Object.entries(THEMES).map(([k, t]) => [k, t.label])].map(([k, l]) => (
-            <label class="opt"><input type="radio" name="theme" value={k} checked={theme === k} />{l}</label>
-          ))}
-        </fieldset>
-        <div class="row">
-          <button class="btn primary">Save theme</button>
-          {saved === 'theme' && <span role="status" class="ok">Saved.</span>}
-        </div>
-      </form>
-    </section>
-
     <section class="card sec danger-zone" aria-labelledby="del-h">
       <h2 id="del-h">Delete your account</h2>
       <p>This deletes your account, everything you published and every comment you wrote. Votes you gave are removed.
@@ -109,10 +90,6 @@ saved = Astro.url.searchParams.get('saved') ?? '';
   .stack { display: flex; flex-direction: column; gap: 16px; }
   .row { display: flex; align-items: center; gap: 12px; }
   .ok { color: var(--room); font-weight: 600; }
-  fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .opt { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-control); cursor: pointer; }
-  .opt:has(:checked) { border-color: var(--room); background: var(--room-tint); font-weight: 600; }
-  .opt input { accent-color: var(--room); width: 18px; height: 18px; margin: 0; }
   .narrow { max-width: 240px; }
   .danger-zone h2 { color: var(--danger); }
 </style>

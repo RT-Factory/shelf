@@ -31,7 +31,7 @@ const state = (page: Page, i: number) =>
 const sendRaw = (page: Page, i: number, text: string) =>
   page.evaluate(([i, text]) => (window as unknown as { socks: { ws: WebSocket }[] }).socks[+i].ws.send(text), [String(i), text]);
 
-test('two people play Snakes and ladders online; a signed-out guest can only watch', async ({ browser }) => {
+test('two people play Snakes and ladders online, and one comes back after a reload', async ({ browser }) => {
   test.setTimeout(90_000);
   const host = await newUser(browser);
   const id = (await publish(host, { title: 'Snakes online', kind: 'game', content: GAME }))!;
@@ -57,16 +57,52 @@ test('two people play Snakes and ladders online; a signed-out guest can only wat
   await expect(f.locator('#log li').first()).toHaveText(/rolled \d/, { timeout: 5_000 });
   await expect(f.locator('#log li').first()).toHaveText(await h.locator('#log li').first().textContent() as string);
 
-  const guest = await (await browser.newContext()).newPage();
-  await guest.goto(`/a/${id}`);
-  const g = guest.frameLocator('iframe.frame');
-  await g.getByLabel('Room code').fill('test1');
-  await g.getByRole('button', { name: 'Join room' }).click();
-  await expect(guest.getByRole('link', { name: 'Sign in to play.' })).toBeVisible();
-  await expect(g.locator('#list li')).toHaveCount(2); // the host sent the game to the newcomer
-  const i = await sock(guest, id, 'sl-test1');
-  await sendRaw(guest, i, '{"type":"roll","n":6}');
-  await expect.poll(async () => (await state(guest, i)).got.find((m) => m.t === 'error')?.error).toBe('Sign in to play.');
+  // Someone who drops out and comes back gets their seat back.
+  await friend.reload();
+  await f.getByLabel('Room code').fill('test1');
+  await f.getByRole('button', { name: 'Join room' }).click();
+  await expect(f.locator('#list li')).toHaveCount(2);
+  await expect(h.locator('#msg')).not.toHaveText(/left the room/);
+  await expect(h.locator('#skip')).toBeHidden();
+});
+
+test('invite link: signed-out friends land in the room and play as Guest 1 and Guest 2', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const host = await newUser(browser);
+  await host.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const id = (await publish(host, { title: 'Snakes invite', kind: 'game', content: GAME }))!;
+  const h = host.frameLocator('iframe.frame');
+  await h.getByLabel('Room code').fill('party');
+  await h.getByRole('button', { name: 'Join room' }).click();
+  await host.getByRole('button', { name: 'Copy invite link' }).click();
+  await expect(host.getByRole('button', { name: 'Invite link copied' })).toBeVisible();
+  const link = await host.evaluate(() => navigator.clipboard.readText());
+  expect(link).toBe(`${BASE}/a/${id}?room=sl-party`);
+
+  const open = async () => {
+    const page = await (await browser.newContext()).newPage();
+    await page.goto(link);
+    return page.frameLocator('iframe.frame');
+  };
+  const g1 = await open();
+  await expect(g1.locator('#who li')).toHaveText([/./, 'Guest 1 (you)']);
+  const g2 = await open();
+  await expect(g2.locator('#who li')).toHaveText([/./, 'Guest 1', 'Guest 2 (you)']);
+
+  await h.getByRole('button', { name: 'Start game' }).click();
+  // The host rolls until the turn passes (a 6 rolls again), then the guest rolls.
+  const hostDie = h.getByRole('button', { name: /Roll the die/ });
+  await expect(async () => {
+    if (await hostDie.isEnabled()) await hostDie.click();
+    await expect(g1.getByRole('button', { name: /Roll the die/ })).toBeEnabled({ timeout: 4_000 });
+  }).toPass({ timeout: 40_000 });
+  await g1.getByRole('button', { name: /Roll the die/ }).click();
+  await expect(h.locator('#log li').first()).toHaveText(/^Guest 1 rolled \d/, { timeout: 5_000 });
+
+  // A bad room name in the link is ignored.
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(`/a/${id}?room=no%20spaces`);
+  await expect(page.frameLocator('iframe.frame').getByRole('button', { name: 'Join room' })).toBeVisible();
 });
 
 test('room limits: 8 people, 4 KB, 10 messages a second, names, Origin', async ({ browser }) => {

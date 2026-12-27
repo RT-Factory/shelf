@@ -7,12 +7,15 @@ const prompt = `This page will run on Shelf. To let people play or work together
   const room = await shelf.room.join('my-room');   // a name of 1 to 64 letters, numbers, - or _
   room.send({ any: 'JSON' });                       // up to ${RULES.roomMessageBytes / 1024} KB, up to ${RULES.roomMessagesPerSecond} a second
   room.on('message', (msg, from) => { ... });       // from = { id, name }. You don't get your own messages back.
-  room.on('people', (list) => { ... });             // list = [{ id, name, watching }], first to join first
+  room.on('people', (list) => { ... });             // list = [{ id, name }], first to join first
   room.on('error', (e) => { ... });                 // e.message says what went wrong
   room.on('closed', (e) => { ... });                // the room closed or the connection dropped
   room.you;      // { id, name }
-  room.canSend;  // false when the viewer is not signed in: they can only watch
+  room.link;     // an invite link. Whoever opens it should land in this room (null in the preview)
   room.leave();
+  const invited = await shelf.room.invited();       // the room name from an invite link, or null
+When the page opens, call invited(). If it gives a name, join that room straight away.
+Show a "Copy invite link" button that copies room.link.
 Up to ${RULES.roomPeople} people in a room. The room keeps nothing: when someone new joins, someone
 already in the room must send them the current state. Check window.shelf?.room first, and keep
 a one-device mode for when it is missing.`;
@@ -25,16 +28,16 @@ a one-device mode for when it is missing.`;
 
   <h2>How it works</h2>
   <ul>
-    <li>The artefact picks the room, often from a code you share with friends.</li>
-    <li>Anyone who can open the artefact can join and watch. Sign in to play or send.</li>
+    <li>The artefact picks the room, and Shelf gives you an invite link for it. Send it to friends and they land in the same room.</li>
+    <li>Anyone who can open the artefact can join and play. No account needed: people who are not signed in show as Guest 1, Guest 2 and so on.</li>
     <li>Up to {RULES.roomPeople} people in a room.</li>
-    <li>People see your display name. They never see your email.</li>
+    <li>If you are signed in, people see your display name. They never see your email.</li>
     <li>The room keeps nothing. When everyone leaves, it is gone.</li>
   </ul>
   <p>People in a room see what you send. Don’t send private details.</p>
 
   <h2>Make your artefact use rooms</h2>
-  <p>Paste this into your AI chat, then ask for what you want, like “make this game playable online with a room code”.</p>
+  <p>Paste this into your AI chat, then ask for what you want, like “make this game playable online with an invite link”.</p>
   <pre tabindex="0" aria-label="Text to paste into your AI chat"><code>{prompt}</code></pre>
 
   <h2>Limits</h2>

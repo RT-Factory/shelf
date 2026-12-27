@@ -71,7 +71,11 @@ Read this file for every task. Open a document when its subject is in scope.
   skip rooms (they need the dev sign-in). Open: update the live Snakes and ladders artefact from
   `tests/fixtures/rooms/snakes-and-ladders.html`, play it with two accounts, and do the usage check.
 - 2026-12-27: Themes Sepia, Ocean, Midnight and High contrast (`src/lib/theme.ts`, `tokens.css`), a
-  theme picker for everyone in the footer, and the version (from `package.json`) next to it.
+  theme picker for everyone, and the version (from `package.json`) in the footer.
+- 2026-12-27: Theme picker moved to an icon in the header (changes at once; gone from the footer and
+  Settings). Invite links for live rooms (`/a/<id>?room=NAME`, `shelf.room.invited()`, `room.link`),
+  and signed-out guests can play. Built and tested locally. After the release, update the live
+  Snakes and ladders artefact from the fixture: that also brings the dropdown arrow fix.
 
 Update this list when a phase starts or ends.
 
