@@ -132,6 +132,7 @@ No extra table needed.
 | `/admin/reports` | Admin only. |
 | `/rules`, `/privacy`, `/safety` | Plain pages. |
 | `/api/auth/*` | Better Auth. |
+| `POST /theme` | Saves the theme cookie. Works signed out. |
 | `POST /signin`, `POST /signout` | Sign-in form (social or email link), sign out. |
 | `POST /publish`, `POST /publish?edit=[id]` | Publish and edit. Plain form posts, work without JavaScript. |
 | `POST /a/[id]/save`, `POST /a/[id]/delete` | Save toggle (`saved=1|0`), maker delete. |
@@ -294,7 +295,7 @@ if people ask.
 
 ## After the website
 
-1. Android and iOS apps (Compose Multiplatform), using the app designs (kept by the maintainer, not in the repo).
+1. Android and iOS apps (Compose Multiplatform), which need designs first (the early ones were dropped).
    They need a public API, which the routes above already shape.
 2. Then, if people use it: search and tags, React artefacts, AI artefacts with the viewer's own key.
 

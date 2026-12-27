@@ -1,5 +1,5 @@
 /* Design tokens from DESIGN.md. Light by default, dark follows the device.
-   A user choice sets data-theme="light|dark" on <html> (Phase 1 settings). */
+   A user choice sets data-theme on <html> (names in src/lib/theme.ts). */
 :root {
   --wall: #ECEEEA;
   --mat: #FFFFFF;
@@ -47,7 +47,7 @@
 
 /* ponytail: dark values live twice (media query + data-theme) because CSS has no mixin. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme]) {
     --wall: #151816; --mat: #23282A; --card: #1F2320;
     --ink: #ECEFEB; --ink-2: #ECEFEB; --muted: #B8C0BA; --muted-2: #A9B1AB;
     --line: #2E3430; --field-line: #3A413C;
@@ -57,7 +57,7 @@
     color-scheme: dark;
   }
 }
-:root[data-theme="dark"] {
+:root[data-theme="dark"], :root[data-theme="midnight"] {
   --wall: #151816; --mat: #23282A; --card: #1F2320;
   --ink: #ECEFEB; --ink-2: #ECEFEB; --muted: #B8C0BA; --muted-2: #A9B1AB;
   --line: #2E3430; --field-line: #3A413C;
@@ -65,4 +65,38 @@
   --room-tint: #2C5E4D; --on-room-tint: #ECEFEB; --segment: #262B27;
   --danger: #FF9B8A; --on-danger: #2A0D08; --danger-tint: #4A1F18;
   color-scheme: dark;
+}
+
+/* Extra themes. Sepia, ocean and contrast start from light; midnight starts from dark (above). */
+:root[data-theme="sepia"] {
+  --wall: #F1E7D3; --mat: #FFFBF2; --card: #FFFBF2;
+  --ink: #2B2118; --ink-2: #3D3024; --muted: #574738; --muted-2: #65543F;
+  --line: #DCCDB2; --field-line: #CDBB9C;
+  --room: #6B3F1D; --room-hover: #54300F; --room-tint: #EBDABD; --on-room-tint: #54300F; --segment: #E6D8BC;
+  --band: #5A3518; --band-muted: #F0E0CB; --band-tint: #7A4E2B; --band-accent: #E3B98A;
+}
+:root[data-theme="ocean"] {
+  --wall: #E6EEF4;
+  --ink: #12202B; --ink-2: #25343F; --muted: #3A4B58; --muted-2: #4E5F6C;
+  --line: #CBD8E1; --field-line: #BCCBD6;
+  --room: #0F4C75; --room-hover: #0B3A5A; --room-tint: #D3E4F0; --on-room-tint: #0F4C75; --segment: #D6E3EC;
+  --band: #0F4C75; --band-muted: #D3E6F3; --band-tint: #2A6189; --band-accent: #8CC8EE;
+}
+:root[data-theme="midnight"] {
+  --wall: #000000; --mat: #14181F; --card: #0E1116;
+  --ink: #EDF1F7; --ink-2: #EDF1F7; --muted: #B6C0CE; --muted-2: #A3AEBD;
+  --line: #232A35; --field-line: #364152;
+  --room: #9CC4FF; --room-hover: #BBD7FF; --on-room: #07203F;
+  --room-tint: #1E3A5F; --on-room-tint: #EDF1F7; --segment: #1A202A;
+  --band: #12294A; --band-muted: #CFDDF0; --band-tint: #24446F; --band-accent: #9CC4FF;
+}
+:root[data-theme="contrast"] {
+  --wall: #FFFFFF;
+  --ink: #000000; --ink-2: #000000; --muted: #000000; --muted-2: #000000;
+  --line: #000000; --field-line: #000000;
+  --room: #00331F; --room-hover: #000000; --room-tint: #CFEBDD; --on-room-tint: #00331F; --segment: #E0E0E0;
+  --danger: #7A0000; --warn-line: #4A3500;
+  --band: #00331F; --band-muted: #FFFFFF; --band-tint: #00573A;
+  /* Cards get a real edge instead of a soft shadow. */
+  --shadow: 0 0 0 1px #000000; --shadow-hover: 0 0 0 3px #000000;
 }

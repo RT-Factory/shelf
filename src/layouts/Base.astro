@@ -8,6 +8,8 @@ import '../styles/tokens.css';
 import '../styles/base.css';
 import { env } from 'cloudflare:workers';
 import { SITE_URL } from '../lib/site';
+import { asTheme, DEVICE, THEMES } from '../lib/theme';
+import { version } from '../../package.json';
 
 interface Props { title: string; room?: boolean; description?: string; noindex?: boolean }
 const {
@@ -16,9 +18,8 @@ const {
   description = 'Small tools people made with AI. Use them. Keep the good ones.',
   noindex = false,
 } = Astro.props;
-// Theme: the device setting, unless the user picked one in Settings (cookie).
-const theme = Astro.cookies.get('theme')?.value;
-const dataTheme = theme === 'light' || theme === 'dark' ? theme : undefined;
+// Theme: the device setting, unless the person picked one in the footer or Settings (cookie).
+const theme = asTheme(Astro.cookies.get('theme')?.value);
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
 const fullTitle = `${title} · Shelf`;
 const path = Astro.url.pathname;
@@ -26,11 +27,11 @@ const user = Astro.locals.user;
 const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 ---
 <!doctype html>
-<html lang="en" data-theme={dataTheme}>
+<html lang="en" data-theme={theme}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content={dataTheme ?? 'light dark'} />
+    <meta name="color-scheme" content={theme ? THEMES[theme].scheme : 'light dark'} />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -88,6 +89,16 @@ const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).t
         <a href="/rules">Rules</a>
         <a href="/privacy">Privacy</a>
         {user && <a href="/settings">Settings</a>}
+        <form method="post" action="/theme" class="theme" data-theme-form>
+          <input type="hidden" name="next" value={path + Astro.url.search} />
+          <label for="site-theme">Theme</label>
+          <select id="site-theme" name="theme" class="select">
+            <option value="device" data-scheme="light dark" selected={!theme}>{DEVICE}</option>
+            {Object.entries(THEMES).map(([k, t]) => <option value={k} data-scheme={t.scheme} selected={theme === k}>{t.label}</option>)}
+          </select>
+          <button class="btn sm outline">Use theme</button>
+        </form>
+        <small class="version">Version {version}</small>
       </div>
     </footer>
     <script>
@@ -95,6 +106,19 @@ const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).t
       // Without JavaScript the forms still post and redirect back.
       document.addEventListener('submit', async (e) => {
         const form = e.target as HTMLFormElement;
+        // Theme: switch in place, so a half-written comment or Publish form is not lost.
+        if (form.matches('[data-theme-form]')) {
+          e.preventDefault();
+          const res = await fetch(form.action, { method: 'POST', body: new FormData(form), redirect: 'manual' }).catch(() => null);
+          if (res?.type !== 'opaqueredirect') return form.submit();
+          const pick = form.querySelector('select')!.selectedOptions[0];
+          if (pick.value === 'device') delete document.documentElement.dataset.theme;
+          else document.documentElement.dataset.theme = pick.value;
+          document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')!.content = pick.dataset.scheme!;
+          const radio = document.querySelector<HTMLInputElement>(`input[name="theme"][value="${pick.value}"]`);
+          if (radio) radio.checked = true; // Settings shows the same choice
+          return;
+        }
         if (!form.matches('form[data-swap][id]')) return;
         e.preventDefault();
         const res = await fetch(form.action, { method: 'POST', body: new FormData(form) });
@@ -162,5 +186,8 @@ const initials = user?.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).t
     display: flex; flex-wrap: wrap; gap: 12px 24px; padding-block: 24px; font-size: 14px; color: var(--muted);
   }
   .site-footer a { color: var(--muted); display: inline-flex; align-items: center; min-height: 44px; }
+  .site-footer .theme { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+  .site-footer .select { min-height: 44px; width: auto; font-size: 14px; }
+  .version { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; }
   .site-footer .name { font-weight: 700; color: var(--ink); display: inline-flex; align-items: center; }
 </style>

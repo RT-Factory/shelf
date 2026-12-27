@@ -10,8 +10,8 @@ If code and this file disagree, the code wins: fix this file in the same change.
 A public website where people publish small things they made with AI (Claude, ChatGPT, Gemini,
 others), browse what others made, use them, vote, comment, and add them to their own dashboard.
 
-**Scope now: website only.** The Android and iOS apps come after the website is live. Their
-screens are designed (kept by the maintainer, not in the repo) but nothing is built for them yet.
+**Scope now: website only.** The Android and iOS apps come after the website is live. Nothing
+is designed or built for them yet. Early designs were dropped; they are in git history at `976feae`.
 
 ## Documents
 
@@ -70,6 +70,8 @@ Read this file for every task. Open a document when its subject is in scope.
 - 2026-12-26: Phase 4 deployed in v0.0.4, with the Durable Object migration (`v1`). The live tests
   skip rooms (they need the dev sign-in). Open: update the live Snakes and ladders artefact from
   `tests/fixtures/rooms/snakes-and-ladders.html`, play it with two accounts, and do the usage check.
+- 2026-12-27: Themes Sepia, Ocean, Midnight and High contrast (`src/lib/theme.ts`, `tokens.css`), a
+  theme picker for everyone in the footer, and the version (from `package.json`) next to it.
 
 Update this list when a phase starts or ends.
 
