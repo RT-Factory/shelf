@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.6](https://github.com/RT-Factory/shelf/compare/v0.0.5...v0.0.6) (2026-12-27)
+
+
+### Features
+
+* four new themes, a theme picker for everyone, and the version in the footer ([#24](https://github.com/RT-Factory/shelf/issues/24)) ([9ff0bd0](https://github.com/RT-Factory/shelf/commit/9ff0bd0389d145bc9093fa9832673fb2d083595c))
+
 ## [0.0.5](https://github.com/RT-Factory/shelf/compare/v0.0.4...v0.0.5) (2026-12-27)
 
 
