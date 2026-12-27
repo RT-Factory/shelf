@@ -66,9 +66,10 @@ Read this file for every task. Open a document when its subject is in scope.
   Turnstile shows only when it needs a click, Full screen uses the browser's full screen (falls
   back to `/a/[id]/full`).
 - 2026-12-18: Phase 4 (live rooms) built and tested locally (`src/room.ts`, `src/worker.ts`,
-  business rules §5e, `/rooms`). Not deployed yet: the first deploy adds the Durable Object
-  migration. Then update the live Snakes and ladders artefact from
-  `tests/fixtures/rooms/snakes-and-ladders.html` and do the usage check.
+  business rules §5e, `/rooms`).
+- 2026-12-26: Phase 4 deployed in v0.0.4, with the Durable Object migration (`v1`). The live tests
+  skip rooms (they need the dev sign-in). Open: update the live Snakes and ladders artefact from
+  `tests/fixtures/rooms/snakes-and-ladders.html`, play it with two accounts, and do the usage check.
 
 Update this list when a phase starts or ends.
 
