@@ -131,6 +131,7 @@ export const runtime = (site: string) => `(() => {
   // Live rooms (§5e): Shelf's page holds the connection and passes messages in and out.
   // const room = await shelf.room.join('game-1'); room.send(msg); room.on('message', (msg, from) => …);
   // room.on('people', (list) => …); room.on('error', (e) => …); room.on('closed', (e) => …); room.leave().
+  // shelf.room.invited() is the room name from an invite link (or null). room.link is that link.
   const rooms = new Map();
   const join = async (name) => {
     name = String(name);
@@ -138,13 +139,14 @@ export const runtime = (site: string) => `(() => {
     const fns = { message: [], people: [], error: [], closed: [] };
     const fire = (t, ...a) => fns[t].forEach((f) => { try { f(...a); } catch (e) { console.error(e); } });
     const room = {
-      name, you: h.you, canSend: h.canSend, people: h.people,
+      name, you: h.you, people: h.people, link: h.link,
+      canSend: true, // artefacts made before guests could play still read this
       send: (msg) => call('room', { op: 'send', name, msg }),
       on: (t, f) => { if (fns[t] && typeof f === 'function') fns[t].push(f); return room; },
       leave: () => { rooms.delete(name); return call('room', { op: 'leave', name }); },
     };
     rooms.set(name, (m) => {
-      if (m.type === 'hello') { Object.assign(room, { you: m.you, canSend: m.canSend, people: m.people }); fire('people', m.people); }
+      if (m.type === 'hello') { Object.assign(room, { you: m.you, people: m.people }); fire('people', m.people); }
       else if (m.type === 'people') { room.people = m.list; fire('people', m.list); }
       else if (m.type === 'message') fire('message', m.msg, m.from);
       else if (m.type === 'error') fire('error', new Error(m.error));
@@ -153,5 +155,5 @@ export const runtime = (site: string) => `(() => {
     return room;
   };
 
-  window.shelf = { call, room: { join } };
+  window.shelf = { call, room: { join, invited: () => call('room', { op: 'invited' }) } };
 })();`;

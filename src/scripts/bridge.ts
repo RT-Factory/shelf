@@ -174,17 +174,51 @@ function note(id: string) {
 
 // §5e: live rooms. The socket opens here, in Shelf's own page, never in the frame (AGENTS.md rule 1).
 // Messages to the frame: { shelfRoom: 1, name, type: 'hello' | 'people' | 'message' | 'error' | 'closed', ... }.
-interface Hello { you: { id: string; name: string }; canSend: boolean; people: unknown[] }
-interface Live { ws: WebSocket | null; canSend: boolean; left: boolean }
+interface Hello { you: { id: string; name: string }; people: unknown[] }
+interface Live { ws: WebSocket | null; left: boolean }
 const rooms = new Map<Window, Map<string, Live>>();
 const roomsOf = (win: Window) => rooms.get(win) ?? rooms.set(win, new Map()).get(win)!;
 function leaveAll(win: Window) {
   for (const live of rooms.get(win)?.values() ?? []) (live.left = true), live.ws?.close(1000);
   rooms.delete(win);
+  invite();
 }
 addEventListener('pagehide', () => [...rooms.keys()].forEach(leaveAll));
 const ROOM_NAME = /^[\w-]{1,64}$/;
-let warned = false;
+const invitedTo = () => {
+  const name = new URLSearchParams(location.search).get('room');
+  return name && ROOM_NAME.test(name) ? name : null;
+};
+
+/** The line under the frame: what the room sees, and the link that brings a friend into it. No link = not in a room. */
+let line: HTMLElement | null = null;
+let link: string | undefined;
+function invite(id?: string, name?: string) {
+  link = id && name ? `${location.origin}/a/${encodeURIComponent(id)}?room=${name}` : undefined;
+  // iPhones open full screen as its own page: take the room along, there and back.
+  document.querySelectorAll<HTMLAnchorElement>('a[data-fullscreen], a[data-back]').forEach((a) => (a.search = link ? `?room=${name}` : ''));
+  if (!line && link) {
+    line = note(id!);
+    line.textContent = 'People in this room see what you send. Don’t send private details. ';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn outline sm';
+    b.addEventListener('click', () => {
+      const url = link;
+      if (!url) return;
+      // No clipboard: show the link, so it can be copied by hand.
+      const copied = navigator.clipboard?.writeText(url) ?? Promise.reject();
+      copied.then(() => (b.textContent = 'Invite link copied'), () => (b.textContent = url));
+    });
+    line.appendChild(b);
+  }
+  const b = line?.querySelector('button');
+  if (b) (b.hidden = !link), (b.textContent = 'Copy invite link');
+}
+function drop(win: Window, name: string) {
+  roomsOf(win).delete(name);
+  if (link?.endsWith(`?room=${name}`)) invite(); // still in another room: keep that one's link
+}
 
 /** Opens the socket. Resolves on the room's hello. A dropped connection is tried again once. */
 function connect(id: string, name: string, live: Live, win: Window, again = false): Promise<Hello> {
@@ -198,15 +232,14 @@ function connect(id: string, name: string, live: Live, win: Window, again = fals
       try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'hello') {
         open = true;
-        live.canSend = !!m.canSend;
-        if (again) tell('hello', { you: m.you, canSend: m.canSend, people: m.people });
+        if (again) tell('hello', { you: m.you, people: m.people });
         resolve(m as Hello);
       } else if (m.t === 'people') tell('people', { list: m.list });
       else if (m.t === 'error') tell('error', { error: m.error });
       else if (m.t === 'closed') {
         live.left = true;
         ws.close(1000);
-        roomsOf(win).delete(name);
+        drop(win, name);
         tell('closed', { error: m.error });
       }
       else if (m.t === 'msg') {
@@ -217,17 +250,18 @@ function connect(id: string, name: string, live: Live, win: Window, again = fals
       if (live.left || live.ws !== ws) return;
       const reason = e.code >= 4000 && e.reason ? e.reason : 'The connection to the room dropped.';
       if (open && e.code < 4000 && !again)
-        return void connect(id, name, live, win, true).catch((err: Error) => (roomsOf(win).delete(name), tell('closed', { error: err.message })));
-      roomsOf(win).delete(name);
+        return void connect(id, name, live, win, true).catch((err: Error) => (drop(win, name), tell('closed', { error: err.message })));
+      drop(win, name);
       if (open) tell('closed', { error: reason });
       else reject(new Error(reason));
     };
   });
 }
 
-type RoomRequest = { op?: 'join' | 'send' | 'leave'; name?: unknown; msg?: unknown };
+type RoomRequest = { op?: 'invited' | 'join' | 'send' | 'leave'; name?: unknown; msg?: unknown };
 on('room', async (data, id, tile, win) => {
   const r = (data ?? {}) as RoomRequest;
+  if (r.op === 'invited') return tile || id === 'preview' ? null : invitedTo();
   if (tile) throw new Error('Open the artefact to join a room.');
   const name = String(r.name ?? '');
   if (!ROOM_NAME.test(name)) throw new Error('Room names are 1 to 64 letters, numbers, - or _.');
@@ -237,40 +271,28 @@ on('room', async (data, id, tile, win) => {
     if (old) (old.left = true), old.ws?.close(1000);
     if (id === 'preview') {
       // The Publish preview: a room with only you in it, never shared with the live artefact.
-      mine.set(name, { ws: null, canSend: true, left: false });
+      mine.set(name, { ws: null, left: false });
       const you = { id: 'you', name: 'You' };
-      return { you, canSend: true, people: [{ ...you, watching: false }] };
+      return { you, people: [you], link: null };
     }
-    const live: Live = { ws: null, canSend: false, left: false };
+    const live: Live = { ws: null, left: false };
     mine.set(name, live);
     const hello = await connect(id, name, live, win);
-    if (!warned) {
-      warned = true;
-      const p = note(id);
-      p.textContent = 'People in this room see what you send. Don’t send private details.';
-      if (!hello.canSend) {
-        const a = document.createElement('a');
-        a.href = `/signin?next=${encodeURIComponent(location.pathname)}`;
-        a.textContent = 'Sign in to play.';
-        p.appendChild(document.createTextNode(' '));
-        p.appendChild(a); // not append(): the Workers types clash with the DOM one
-      }
-    }
-    return hello;
+    invite(id, name);
+    return { ...hello, link };
   }
   const live = mine.get(name);
   if (!live) throw new Error('Join the room first.');
   if (r.op === 'leave') {
     live.left = true;
     live.ws?.close(1000);
-    mine.delete(name);
+    drop(win, name);
     return true;
   }
   if (r.op !== 'send') throw new Error('Unknown room call.');
   // The room checks all of this too (src/room.ts). This is only so the artefact hears sooner.
   const text = JSON.stringify(r.msg ?? null);
   if (bytes(text) > RULES.roomMessageBytes) throw new Error(`One message can be up to ${RULES.roomMessageBytes / 1024} KB.`);
-  if (!live.canSend) throw new Error('Sign in to play.');
   if (!live.ws) return true; // the preview: nobody else is there
   if (live.ws.readyState !== WebSocket.OPEN) throw new Error('Not connected to the room.');
   live.ws.send(text);

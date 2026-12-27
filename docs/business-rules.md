@@ -186,8 +186,12 @@ Numbers marked **(tunable)** live in one config file so they can change without 
   (1 to 64 letters, numbers, `-` or `_`). People in the same room see each other's messages straight
   away. The room keeps nothing. When everyone leaves, it is gone.
 - The connection is held by Shelf's page, never by the frame. The frame keeps `connect-src 'none'`.
-- Anyone who can open the artefact can join and watch. Only signed-in people can send. Signed-out
-  viewers get "Sign in to play." Private artefacts: the maker only. Gallery tiles can't join.
+- Anyone who can open the artefact can join and send, signed in or not. Signed-out people are named
+  "Guest 1", "Guest 2" and so on (the lowest number free in the room). Private artefacts: the
+  maker only. Gallery tiles can't join.
+- **Invite link:** `/a/<id>?room=<name>`. Once the artefact is in a room, the page shows "Copy invite
+  link", and the artefact can show the same link (`room.link`). Whoever opens it gets the room name
+  through `shelf.room.invited()`, so the artefact can join at once. Anyone with the link can come in.
 - People are shown by display name and an id that is new in each room, never by email or user id.
 - Limits **(tunable)**: up to **8** people in a room (the 9th gets "This room is full."); one
   message up to **4 KB**; up to **10** messages a second per person (more are dropped and the
