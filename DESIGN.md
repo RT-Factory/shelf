@@ -15,7 +15,8 @@ The site is a quiet gallery. The artefacts bring all the colour.
   kind, and a number ("No. 0412").
 - **My dashboard is a green room**: its top band is the deep green. It tells you that you are in
   your own space.
-- Light and dark themes. The theme follows the device setting unless the user picks one.
+- Light and dark themes. The theme follows the device setting unless the user picks one, in the
+  footer or in Settings. They can also pick Sepia, Ocean, Midnight or High contrast.
 
 Things this design refuses: gradients, glass and blur, emoji as icons, a coloured bar down one
 side of a card, small labels above headings, fake numbers.
@@ -59,7 +60,16 @@ Dark theme.
 | `danger` | `#FF9B8A` (text on it: `#2A0D08`), tint `#4A1F18`. Added in Phase 3 for contrast. |
 | text on `room-tint` | `#ECEFEB` (avatars, badges). Added in Phase 3 for contrast. |
 
-Artefact previews keep their own colours in both themes. That is the point of the gallery.
+Extra themes (values in `src/styles/tokens.css`). Each one passes the same contrast checks.
+
+| Theme | Starts from | Look |
+|---|---|---|
+| Sepia | Light | Cream paper, brown accents and dashboard band. |
+| Ocean | Light | Pale blue-grey, deep blue accents and band. |
+| Midnight | Dark | Black background, soft blue accents, navy band. |
+| High contrast | Light | Black on white. Borders are black, and cards get a border instead of a shadow. |
+
+Artefact previews keep their own colours in every theme. That is the point of the gallery.
 
 ## Type
 
@@ -127,7 +137,7 @@ Sentence case everywhere. No all-caps labels.
 | Empty and error states | `Web-States.dc.html` |
 | Browse, dark | `Web-Browse-Dark.dc.html` |
 
-App screens are for later (kept by the maintainer, not in the repo). They use the same tokens. The app adds a bottom bar:
+App screens are for later and have no current designs. They will use the same tokens. The app adds a bottom bar:
 Browse, Dashboard, Publish, Profile.
 
 ## Open design items

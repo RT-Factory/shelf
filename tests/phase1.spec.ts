@@ -85,7 +85,7 @@ test('save, maker edits → "Updated"; maker deletes → removed tile', async ({
 
   await signIn(fan);
   await fan.goto(`/a/${id}`);
-  await fan.getByRole('button', { name: 'Add Will change to your dashboard' }).click();
+  await fan.getByRole('button', { name: 'Add to dashboard: Will change' }).click();
   await expect(fan.getByRole('button', { name: /is on your dashboard/ })).toBeVisible();
 
   await maker.goto(`/publish?edit=${id}`);
@@ -124,7 +124,7 @@ test('signed out: browse and use work; Save goes to sign in and back', async ({ 
   await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
   await page.getByRole('link', { name: 'open the sign-in link' }).click();
   await expect(page).toHaveURL(new RegExp(`/a/${id}$`));
-  await expect(page.getByRole('button', { name: 'Add Open to all to your dashboard' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add to dashboard: Open to all' })).toBeVisible();
 });
 
 test('publish preview runs in the sandbox frame, for HTML and Markdown', async ({ page }) => {

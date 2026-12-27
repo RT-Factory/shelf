@@ -10,7 +10,7 @@ const cls = `btn ${size === 'lg' ? 'lg' : 'sm'} ${saved ? 'selected' : size === 
   <form method="post" action={`/a/${id}/save`} id={`save-${id}`} data-swap class="swap-form">
     <input type="hidden" name="next" value={`${here}#p-${id}`} />
     <input type="hidden" name="saved" value={saved ? '0' : '1'} />
-    <button class={cls} aria-pressed={saved ? 'true' : 'false'} aria-label={saved ? `${title} is on your dashboard. Remove it` : `Add ${title} to your dashboard`}>
+    <button class={cls} aria-pressed={saved ? 'true' : 'false'} aria-label={saved ? `${title} is on your dashboard. Remove it` : `Add to dashboard: ${title}`}>
       {saved ? (
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
       ) : (

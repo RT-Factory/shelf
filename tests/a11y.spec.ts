@@ -2,13 +2,15 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
-import { publish, signIn } from './helpers';
+import { BASE, publish, signIn } from './helpers';
 
 test.skip(!!process.env.SITE_URL, 'Needs the dev sign-in link');
 
-async function check(page: Page, path: string) {
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
+/** Device light and dark, or the given picked themes. */
+async function check(page: Page, path: string, picked?: string[]) {
+  for (const scheme of picked ?? ['light', 'dark']) {
+    if (picked) await page.context().addCookies([{ name: 'theme', value: scheme, url: BASE }]);
+    else await page.emulateMedia({ colorScheme: scheme as 'light' | 'dark' });
     await page.goto(path);
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -29,8 +31,18 @@ test('signed-in pages', async ({ page }) => {
   const id = await publish(page, { title: 'A11y check', content: '# hi' });
   await page.getByLabel('Add a comment').fill('A comment.');
   await page.getByRole('button', { name: 'Post comment' }).click();
-  for (const p of [`/a/${id}`, `/a/${id}/code`, `/a/${id}/full`, '/publish', '/dashboard', '/settings', `/report?type=artefact&id=${id}`])
+  for (const p of ['/', `/a/${id}`, `/a/${id}/code`, `/a/${id}/full`, '/publish', '/dashboard', '/settings', `/report?type=artefact&id=${id}`])
     await check(page, p);
+});
+
+test('extra themes', async ({ page }) => {
+  test.setTimeout(120_000);
+  const themes = ['sepia', 'ocean', 'midnight', 'contrast'];
+  for (const p of ['/', '/rules']) await check(page, p, themes);
+  await signIn(page);
+  const id = await publish(page, { title: 'Themes check', content: '# hi' });
+  for (const p of [`/a/${id}`, `/a/${id}/full`, '/publish', '/dashboard', '/settings', `/report?type=artefact&id=${id}`])
+    await check(page, p, themes);
 });
 
 test('profile, saved and removed tiles, admin', async ({ browser }) => {
@@ -44,7 +56,7 @@ test('profile, saved and removed tiles, admin', async ({ browser }) => {
   await signIn(page, email);
   for (const id of [keep, gone]) {
     await page.goto(`/a/${id}`);
-    await page.getByRole('button', { name: /to your dashboard/ }).click();
+    await page.getByRole('button', { name: /^Add to dashboard/ }).click();
   }
   await page.goto(`/report?type=artefact&id=${keep}`);
   await page.getByLabel('Spam or ads').check();

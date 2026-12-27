@@ -4,12 +4,13 @@ import '../../../styles/tokens.css';
 import '../../../styles/base.css';
 import Frame from '../../../components/Frame.astro';
 import { canOpen, getArtefact } from '../../../lib/db';
+import { asTheme } from '../../../lib/theme';
 
 const a = await getArtefact(Astro.params.id!);
 if (!canOpen(a, Astro.locals.user?.id)) return Astro.rewrite('/404-artefact');
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme={asTheme(Astro.cookies.get('theme')?.value)}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
