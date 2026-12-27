@@ -100,6 +100,7 @@ Sentence case everywhere. No all-caps labels.
 - **Chips:** kind filters. Selected = ink fill, white text.
 - **Fields:** 48px tall, label above, help or error text below. Errors in `danger`, with an icon,
   and say how to fix it.
+  Dropdowns draw their own arrow, 14px from the edge like the text (`.select` in `base.css`).
 - **Safe-box note:** lock icon + "Runs in a safe box. It can’t see your account or your files."
   Shown under every running artefact.
 - **Removed tile:** dashed border, grey tile, "Its maker removed it", Remove button.
