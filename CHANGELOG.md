@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.7](https://github.com/RT-Factory/shelf/compare/v0.0.6...v0.0.7) (2026-12-27)
+
+
+### Features
+
+* invite links for live rooms, guests can play, and a theme picker in the header ([#26](https://github.com/RT-Factory/shelf/issues/26)) ([ccdc7e7](https://github.com/RT-Factory/shelf/commit/ccdc7e774e5705868165b7898add797888c1ecc4))
+
 ## [0.0.6](https://github.com/RT-Factory/shelf/compare/v0.0.5...v0.0.6) (2026-12-27)
 
 
