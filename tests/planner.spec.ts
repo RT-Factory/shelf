@@ -233,7 +233,7 @@ test('money, budgets and currencies', async ({ page }) => {
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.locator('.tx').filter({ hasText: 'Lunch' })).toContainText('−$12.50');
   await saved(page);
-  expect((await stored(page)).money[0].cents).toBe(1250); // whole cents
+  expect((await stored(page)).money[0].cents).toBe(12500); // whole thousandths, for every currency
   await page.getByLabel(/^Amount/).fill('12.555');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('Type an amount, like 12.50.')).toBeVisible();
@@ -261,7 +261,7 @@ test('money, budgets and currencies', async ({ page }) => {
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.locator('.tx').filter({ hasText: 'Ramen' })).toContainText('¥1,200');
   await saved(page);
-  expect((await stored(page)).money.find((m: { note: string }) => m.note === 'Ramen').cents).toBe(1200);
+  expect((await stored(page)).money.find((m: { note: string }) => m.note === 'Ramen').cents).toBe(1200000);
   await page.getByLabel(/^Amount/).fill('12.5');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('Type a whole amount')).toBeVisible();
@@ -359,7 +359,7 @@ test('a bad backup file is refused and nothing changes', async ({ page }, info) 
     ['other.json', JSON.stringify({ hello: 1 }), /not a planner backup/],
     ['shape.json', JSON.stringify({ app: 'night-sky-planner', version: 1, data: { habits: 'nope' } }), /has a problem/],
     ['date.json', JSON.stringify({ app: 'night-sky-planner', version: 1, data: { tasks: [{ id: 'a', title: 'x', date: '2026-13-45' }] } }), /has a problem/],
-    ['newer.json', JSON.stringify({ app: 'night-sky-planner', version: 2, data: {} }), /different version/],
+    ['newer.json', JSON.stringify({ app: 'night-sky-planner', version: 3, data: {} }), /different version/],
     ['pic.json', JSON.stringify({ app: 'night-sky-planner', version: 1, data: { vision: [{ id: 'p1', caption: '' }] }, images: { p1: 'data:text/html;base64,PGI+' } }), /not a picture/],
   ];
   for (const [name, body, msg] of cases) {
@@ -726,4 +726,159 @@ test('the scene: four skies, text stays readable, and it works at 14 stars', asy
       await page.locator('.scene').screenshot({ path: test.info().outputPath(`scene-${size.width}-${sky}.png`) });
     }
   }
+});
+
+
+// ---- second review: deleting everything, currency scale, saving at once, Sunday reset, loading from the first screen
+const v1Backup = (info: import('@playwright/test').TestInfo) => {
+  const f = info.outputPath('old.json');
+  writeFileSync(f, JSON.stringify({ app: 'night-sky-planner', version: 1, saved: '2026-03-01', data: seedState(), images: { p1: IMG } }));
+  return f;
+};
+
+test('Delete everything in one tab never lets another tab write the old data back', async ({ browser }) => {
+  const [a, b] = await twoTabs(browser);
+  await go(a, 'Settings');
+  await a.getByRole('button', { name: 'Delete everything' }).click();
+  await dialog(a).getByRole('button', { name: 'Delete everything' }).click();
+  await expect(a.getByRole('heading', { name: 'Welcome to your night sky' })).toBeVisible();
+  const gone = await a.evaluate(() => ({ main: JSON.parse(localStorage.getItem('planner:main')!), keys: Object.keys(localStorage).filter((k) => k.startsWith('planner:')) }));
+  expect(gone.keys).toEqual(['planner:main']);       // pictures are gone, a blank record stays
+  expect(gone.main.rev).toBeGreaterThan(0);
+  expect(gone.main.tasks).toEqual([]);
+  // tab two has unsaved work: it asks, and writes nothing
+  await addTask(b, 'Old tab edit');
+  await expect(b.getByRole('alert')).toContainText('Another tab saved newer changes');
+  expect((await stored(b)).tasks).toEqual([]);
+  // another tab with nothing unsaved goes to the first-open setup
+  const c = await b.context().newPage();
+  await open(c);
+  await expect(c.getByRole('heading', { name: 'Welcome to your night sky' })).toBeVisible();
+});
+
+test('a saved record that has vanished is never silently written over', async ({ browser }) => {
+  const [a, b] = await twoTabs(browser);
+  await addTask(a, 'Make a revision');
+  await saved(a);
+  await b.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(b.getByText('Make a revision')).toBeVisible();
+  await a.evaluate(() => localStorage.clear());               // emptied from outside
+  await addTask(b, 'After the clear');                          // unsaved work in b
+  await expect(b.getByRole('alert')).toContainText('deleted in another tab');
+  expect(await b.evaluate(() => localStorage.getItem('planner:main'))).toBeNull();
+  await b.getByRole('button', { name: 'Start with an empty planner' }).click();
+  await dialog(b).getByRole('button', { name: 'Start empty' }).click();
+  await expect(b.getByRole('heading', { name: 'Welcome to your night sky' })).toBeVisible();
+  // and with nothing unsaved the tab goes to the setup by itself
+  await start(b, 'New');
+  await saved(b);
+  await b.evaluate(() => localStorage.clear());
+  await b.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(b.getByRole('heading', { name: 'Welcome to your night sky' })).toBeVisible();
+});
+
+test('changing the currency changes the sign only, and old data moves to thousandths', async ({ page }) => {
+  await seed(page, seedState());                                  // version 1: cents
+  await open(page);
+  await go(page, 'Money');
+  await expect(page.locator('.tx').filter({ hasText: 'Lunch' })).toContainText('$12.50');
+  await go(page, 'Settings');
+  await expect(page.getByText('This changes the sign only. Amounts are not converted.')).toBeVisible();
+  await page.getByLabel('Currency').selectOption('JPY');
+  await go(page, 'Money');
+  await page.getByLabel('Amount (JPY)').fill('12.5');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText('Type a whole amount')).toBeVisible();
+  await saved(page);
+  let s = await stored(page);
+  expect(s.v).toBe(2);
+  expect(s.money.find((m: { id: string }) => m.id === 'm1').cents).toBe(12500);
+  expect(s.money.find((m: { id: string }) => m.id === 'm2').cents).toBe(2000000);
+  expect(s.budgets.Food).toBe(10000);
+  await go(page, 'Settings');
+  await page.getByLabel('Currency').selectOption('USD');
+  await go(page, 'Money');
+  await expect(page.locator('.tx').filter({ hasText: 'Lunch' })).toContainText('$12.50');
+  await saved(page);
+  expect(await stored(page)).toEqual({ ...s, profile: { ...s.profile, currency: 'USD' }, rev: (await stored(page)).rev });   // nothing changed but the revision
+  // three decimals
+  await go(page, 'Settings');
+  await page.getByLabel('Currency').selectOption('KWD');
+  await go(page, 'Money');
+  await page.getByLabel('Amount (KWD)').fill('1.2345');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText('Type an amount, like 12.50.')).toBeVisible();
+  await page.getByLabel('Amount (KWD)').fill('1.234');
+  await page.getByLabel('Note (optional)').fill('Tea');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.locator('.tx').filter({ hasText: 'Tea' })).toContainText('1.234');
+  await saved(page);
+  s = await stored(page);
+  expect(s.money.find((m: { note: string }) => m.note === 'Tea').cents).toBe(1234);
+  await go(page, 'Settings');
+  await page.getByLabel('Currency').selectOption('USD');
+  await page.getByLabel('Currency').selectOption('KWD');
+  await saved(page);
+  expect((await stored(page)).money.find((m: { note: string }) => m.note === 'Tea').cents).toBe(1234);
+});
+
+test('an old backup file (version 1) is moved to thousandths when loaded', async ({ page }, info) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Load my data' }).click({ trial: true });   // on the first screen, before any setup
+  await page.locator('#restorefile').setInputFiles(v1Backup(info));
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Sam');          // no question first: there is nothing to replace
+  await expect(dialog(page)).toHaveCount(0);
+  await saved(page);
+  const s = await stored(page);
+  expect(s.v).toBe(2);
+  expect(s.money.find((m: { id: string }) => m.id === 'm1').cents).toBe(12500);
+  await go(page, 'Money');
+  await expect(page.locator('.tx').filter({ hasText: 'Lunch' })).toContainText('$12.50');
+});
+
+test('single actions save at once, and a reload straight after loses nothing', async ({ page }) => {
+  await open(page);
+  await start(page, 'Quick');
+  await addTask(page, 'Just before reload');
+  await page.reload();
+  await expect(page.getByText('Just before reload')).toBeVisible();
+  await go(page, 'Notes');
+  await page.getByRole('button', { name: 'New note' }).click();
+  await page.getByLabel('Title').fill('Typed then gone');      // typing: waits a moment, but leaving still writes it
+  await page.reload();
+  await go(page, 'Notes');
+  await expect(page.getByText('Typed then gone').first()).toBeVisible();
+});
+
+test('a task added just before reloading is kept in the locked frame', async ({ browser }) => {
+  test.skip(!!process.env.SITE_URL, 'Needs the dev sign-in link');
+  test.setTimeout(120_000);
+  const page = await newUser(browser);
+  await page.context().route('https://fonts.googleapis.com/**', (r) => r.abort());
+  await publish(page, { title: 'Night sky planner', kind: 'tool', content: readFileSync(FILE, 'utf8') });
+  const f = page.frameLocator('iframe.frame');
+  await f.getByLabel('What should we call you?').fill('Frame');
+  await f.getByRole('button', { name: 'Start planning' }).click();
+  await expect(f.locator('#status')).toHaveText('Saved');
+  await f.getByLabel('New task').fill('Right before reload');
+  await f.getByRole('button', { name: 'Add task' }).click();
+  await page.reload();
+  await expect(f.getByText('Right before reload')).toBeVisible();
+});
+
+test('Sunday reset: a "times a week" habit made today is not counted as 0 of 3', async ({ page }) => {
+  const st = seedState() as ReturnType<typeof seedState> & { habits: Array<Record<string, unknown>>; log: Record<string, Record<string, number>> };
+  st.habits = [
+    { id: 'w1', name: 'Swim', icon: 'leaf', kind: 'check', target: 1, step: 1, unit: '', sched: { type: 'week', days: [0, 1, 2, 3, 4, 5, 6], times: 3 }, area: '', created: '2026-03-10' },
+    { id: 'w2', name: 'Not yet', icon: 'leaf', kind: 'check', target: 1, step: 1, unit: '', sched: { type: 'week', days: [0, 1, 2, 3, 4, 5, 6], times: 3 }, area: '', created: '2026-03-11' },
+    { id: 'w3', name: 'Yoga', icon: 'leaf', kind: 'check', target: 1, step: 1, unit: '', sched: { type: 'week', days: [0, 1, 2, 3, 4, 5, 6], times: 3 }, area: '', created: '2026-03-04' },
+  ];
+  st.log = { '2026-03-10': { w1: 1 } };
+  await seed(page, st);
+  await open(page);
+  await go(page, 'Sunday reset');
+  const row = (n: string) => page.locator('.hb').filter({ hasText: n });
+  await expect(row('Swim')).toContainText('1 of 1');      // existed one day: at least 1, never more than 1
+  await expect(row('Not yet')).toHaveCount(0);            // did not exist yet
+  await expect(row('Yoga')).toContainText('0 of 3');      // existed all 7 days: the full target
 });

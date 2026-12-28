@@ -408,19 +408,20 @@ const levelOf = (pts) => 1 + Math.floor(Math.sqrt(pts / 50));
 const gProg = (g) => g.mode === 'ms' ? (g.ms.length ? g.ms.filter((m) => m.done).length / g.ms.length : 0)
   : g.target === g.start ? (g.current >= g.target ? 1 : 0) : clamp((g.current - g.start) / (g.target - g.start), 0, 1);
 
-// ---------- money (pure). Amounts are whole cents (or whole units for currencies without decimals).
+// ---------- money (pure). Every amount is kept in whole thousandths, for every currency (data version 2).
+// So changing the currency sign never changes an amount. Version 1 kept cents (or whole units), and is moved up when it is loaded.
 const decimals = (cur) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).resolvedOptions().maximumFractionDigits; } catch { return 2; } };
-const money = (c, cur) => new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(c / 10 ** decimals(cur));
+const money = (c, cur) => new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(c / 1000);
 /** "12.50" or "12,5" -> 1250. Returns null if it is not an amount. */
 function toCents(str, d) {
   const m = /^(\d{1,10})(?:[.,](\d*))?$/.exec(String(str).trim());
   if (!m) return null;
   const f = m[2] || '';
   if (f.length > d) return null;
-  const c = Number(m[1]) * 10 ** d + Number((f + '0'.repeat(d)).slice(0, d) || 0);
+  const c = Number(m[1]) * 1000 + Number((f + '000').slice(0, 3));
   return Number.isSafeInteger(c) && c > 0 ? c : null;
 }
-const centsText = (c, d) => (c / 10 ** d).toFixed(d);
+const centsText = (c, d) => (c / 1000).toFixed(d);
 const OUT = ['Food', 'Home', 'Transport', 'Health', 'Fun', 'Bills', 'Shopping', 'Other'];
 const INN = ['Pay', 'Gift', 'Other income'];
 const monthTotals = (S, m) => {
@@ -446,11 +447,11 @@ const STARTERS = [
 const MOODS = ['Awful', 'Low', 'Okay', 'Good', 'Great'];
 const KEY = 'planner:main', IMGK = 'planner:img:';
 const MAXPIC = 12, LIMIT = 1024 * 1024;
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'INR', 'JPY', 'AUD', 'CAD', 'CHF', 'CNY', 'BRL', 'MXN', 'ZAR', 'NGN', 'KRW', 'SGD', 'NZD', 'SEK', 'AED'];
+const CURRENCIES = ['USD', 'EUR', 'GBP', 'INR', 'JPY', 'AUD', 'CAD', 'CHF', 'CNY', 'BRL', 'MXN', 'ZAR', 'NGN', 'KRW', 'SGD', 'NZD', 'SEK', 'AED', 'KWD'];
 const okImg = (u) => typeof u === 'string' && u.length < 200000 && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/]+=*$/.test(u);
 
 const blank = () => ({
-  v: 1, rev: 0,
+  v: 2, rev: 0,
   profile: { name: '', currency: 'USD', weekStart: 1, areas: AREAS0.map((n, i) => ({ id: 'a' + i, name: n })), scene: 'auto', collapsed: false, waterGoal: 8, setup: false },
   habits: [], log: {}, days: {}, tasks: [], events: [], goals: [], journal: {}, books: [], money: [], budgets: {}, vision: [], notes: [], reviews: [], draft: null, timer: null,
 });
@@ -478,7 +479,7 @@ const idKey = (k) => /^[\w-]{1,40}$/.test(k) && k !== '__proto__';
 
 function clean(o) {
   if (!isO(o)) bad('The data', 'is not valid');
-  if (o.v != null && o.v !== 1) bad('The data', 'was saved by a newer version of the planner');
+  if (o.v != null && o.v !== 1 && o.v !== 2) bad('The data', 'was saved by a newer version of the planner');
   const P = isO(o.profile) ? o.profile : {};
   const dflt = blank().profile;
   const profile = {
@@ -491,8 +492,10 @@ function clean(o) {
   };
   const area = (v, p) => { v = fT(v, p, 40); return profile.areas.some((a) => a.id === v) ? v : ''; };
   const now = today();
+  const up = o.v === 2 ? 1 : 10 ** (3 - decimals(profile.currency));   // version 1 kept cents: move up to thousandths
+  const mx = o.v === 2 ? 1e15 : 1e12;
   const S = {
-    v: 1, rev: fI(o.rev, 'Revision', 0, 1e12), profile,
+    v: 2, rev: fI(o.rev, 'Revision', 0, 1e12), profile,
     habits: fA(o.habits, 'Habit', (h, p) => {
       const kind = fE(h.kind, p, ['check', 'count', 'time'], 'check');
       const s = isO(h.sched) ? h.sched : {};
@@ -521,9 +524,9 @@ function clean(o) {
     }), 1000),
     money: fA(o.money, 'Money entry', (m, p) => {
       const type = fE(m.type, p, ['in', 'out'], 'out');
-      return { id: fId(m.id, p), date: fD(m.date, p), type, cents: fI(m.cents, p, 1, 1e12, 1), cat: fE(m.cat, p, type === 'out' ? OUT : INN, type === 'out' ? 'Other' : 'Other income'), note: fT(m.note, p, 200) };
+      return { id: fId(m.id, p), date: fD(m.date, p), type, cents: fI(m.cents, p, 1, mx, 1) * up, cat: fE(m.cat, p, type === 'out' ? OUT : INN, type === 'out' ? 'Other' : 'Other income'), note: fT(m.note, p, 200) };
     }, 20000),
-    budgets: fM(o.budgets, 'Budgets', (n, p) => fI(n, p, 1, 1e12), (k) => OUT.includes(k)),
+    budgets: fM(o.budgets, 'Budgets', (n, p) => fI(n, p, 1, mx) * up, (k) => OUT.includes(k)),
     vision: fA(o.vision, 'Picture', (v, p) => ({ id: fId(v.id, p), caption: fT(v.caption, p, 120) }), MAXPIC),
     notes: fA(o.notes, 'Note', (n, p) => ({ id: fId(n.id, p), title: fT(n.title, p, 120), body: fT(n.body, p, 20000), pinned: fB(n.pinned, p), updated: fN(n.updated, p, 0, 1e15) }), 2000),
     reviews: fA(o.reviews, 'Review', (r, p) => ({
@@ -567,7 +570,7 @@ let aside = null;        // what was set aside, for the message
 let rawText = '';        // the saved text exactly as it was found
 let saveErr = null;
 let loadedRev = 0;       // the revision of the saved record this tab has seen
-let dirty = false, saveT = 0, chain = Promise.resolve();
+let dirty = false, saveT = 0, chain = Promise.resolve(), typing = false, seen = true;   // seen: this tab looked at the saved revision when it last woke up, and found no conflict
 const IM = {};           // picture id -> data URL
 const ui = { view: 'today', date: null, area: '', lit: '', cal: { m: '', sel: '' }, jr: { sel: '', q: '' }, nt: { sel: '', q: '' }, mo: { m: '' }, rv: {}, loadedImgs: false };
 
@@ -578,7 +581,8 @@ const nice = (e) => (/too much|full|quota|space/i.test((e?.name || '') + ' ' + (
 /** One bar at the top for everything that needs a person to look: another tab, set-aside items, a failed save. */
 function bar() {
   const a = [];
-  if (conflict) a.push(`<div class="alert" role="alert"><span><b>Another tab saved newer changes.</b> Nothing is lost yet. Your changes in this tab are not saved.</span><button class="btn" data-act="cTheirs">Use the other tab’s version</button><button class="btn" data-act="cMine">Keep mine</button><button class="btn" data-act="backup">Download mine</button><button class="btn" data-act="dlTheirs">Download theirs</button></div>`);
+  if (conflict === 'empty') a.push(`<div class="alert" role="alert"><span><b>The saved data was deleted in another tab.</b> Your changes in this tab are not saved, so the old data is not written back.</span><button class="btn" data-act="cEmpty">Start with an empty planner</button><button class="btn" data-act="cMine">Keep mine</button><button class="btn" data-act="backup">Download mine</button></div>`);
+  else if (conflict) a.push(`<div class="alert" role="alert"><span><b>Another tab saved newer changes.</b> Nothing is lost yet. Your changes in this tab are not saved.</span><button class="btn" data-act="cTheirs">Use the other tab’s version</button><button class="btn" data-act="cMine">Keep mine</button><button class="btn" data-act="backup">Download mine</button><button class="btn" data-act="dlTheirs">Download theirs</button></div>`);
   if (hold && aside) a.push(`<div class="alert" role="alert"><span><b>${aside.length} saved ${aside.length === 1 ? 'item' : 'items'} could not be read</b> and ${aside.length === 1 ? 'was' : 'were'} set aside (${esc(aside.slice(0, 4).join(', '))}${aside.length > 4 ? '…' : ''}). Saving is paused so your original stays safe.</span><button class="btn" data-act="rawdl">Download what is saved</button><button class="btn" data-act="goOn">Continue and save</button></div>`);
   if (saveErr) a.push(`<div class="alert" role="alert"><span>Your last changes are not saved yet. ${esc(nice(saveErr))}</span><button class="btn" data-act="retry">Try again</button><button class="btn" data-act="backup">Download my data</button></div>`);
   $('#savebar').innerHTML = a.join('');
@@ -589,13 +593,13 @@ function touch() {
   dirty = true;
   if (hold || conflict) { setStatus('Not saved yet'); return; }
   setStatus('Saving…');
-  clearTimeout(saveT); saveT = setTimeout(flush, 250);
+  clearTimeout(saveT); saveT = setTimeout(flush, typing ? 250 : 0);   // one action: save at once. Typing: wait a moment.
 }
 /** The saved copy as it is now, and its revision. */
 async function remote() {
   const raw = await store.get(KEY); let rev = 0;
   if (raw != null) try { const r = JSON.parse(raw).rev; if (Number.isInteger(r)) rev = r; } catch { /* unreadable: counts as revision 0 */ }
-  return { raw, rev };
+  return { raw, rev, empty: raw == null };
 }
 /** Writes the main record in one piece, so a failed save leaves what was saved before as it was.
  *  It never writes over a copy another tab saved after this tab loaded. (Two tabs saving in the same
@@ -607,7 +611,7 @@ function flush() {
     dirty = false;
     try {
       const r = await remote();
-      if (r.rev > loadedRev) { dirty = true; conflict = true; setStatus('Not saved yet'); bar(); return; }
+      if (r.rev > loadedRev || (r.empty && loadedRev > 0)) { dirty = true; conflict = r.empty ? 'empty' : true; setStatus('Not saved yet'); bar(); return; }
       S.rev = loadedRev + 1;
       await store.set(KEY, JSON.stringify(S));
       loadedRev = S.rev; setStatus('Saved'); saveAlert(null);
@@ -623,10 +627,17 @@ async function adopt(raw) {
 async function checkRemote() {
   if (!S || blocked || conflict || dlg.open) return;
   await chain;
+  seen = false;
   let r; try { r = await remote(); } catch { return; }
-  if (r.rev <= loadedRev || conflict || dlg.open) return;
+  if (conflict || dlg.open) return;
+  if (r.empty && loadedRev > 0) {   // everything was deleted in another tab (or the browser): never write the old data back
+    if (dirty || hold) { conflict = 'empty'; bar(); return; }
+    S = blank(); loadedRev = 0; for (const k of Object.keys(IM)) delete IM[k]; Object.assign(ui, { view: 'today', date: null, area: '' });
+    setStatus(''); bar(); render('h1'); say('Your saved data was deleted in another tab, so this is a new planner.'); seen = true; return;
+  }
+  if (r.rev <= loadedRev) { seen = true; return; }
   if (dirty || hold) { conflict = true; bar(); return; }
-  try { await adopt(r.raw); say('Updated with changes from another tab.'); } catch { conflict = true; bar(); }
+  try { await adopt(r.raw); say('Updated with changes from another tab.'); seen = true; } catch { conflict = true; bar(); }
 }
 async function loadImgs() {
   await Promise.all(S.vision.filter((v) => !(v.id in IM)).map(async (v) => {
@@ -643,7 +654,7 @@ async function backupText() {
   await loadImgs();
   const images = {};
   for (const v of S.vision) if (IM[v.id]) images[v.id] = IM[v.id];
-  return JSON.stringify({ app: 'night-sky-planner', version: 1, saved: ymd(new Date()), data: S, images });
+  return JSON.stringify({ app: 'night-sky-planner', version: 2, saved: ymd(new Date()), data: S, images });
 }
 
 // ---------- screen helpers
@@ -914,7 +925,10 @@ function rvStats() {
   const hs = S.habits.map((h) => {
     let of = 0, done = 0;
     for (const d of days) if (h.created <= d && sched(h, d)) { of++; if (isDone(S, h, d)) done++; }
-    return h.sched.type === 'week' ? { name: h.name, of: h.sched.times, done: Math.min(done, h.sched.times) } : { name: h.name, of, done };
+    if (h.sched.type !== 'week') return { name: h.name, of, done };
+    const ex = days.filter((d) => h.created <= d).length;   // days it existed in this window
+    const of2 = ex ? clamp(Math.round((h.sched.times * ex) / 7), 1, ex) : 0;
+    return { name: h.name, of: of2, done: Math.min(done, of2) };
   }).filter((h) => h.of);
   const tot = hs.reduce((n, h) => n + h.of, 0), dn = hs.reduce((n, h) => n + h.done, 0);
   return { from, to: T, days, hs, pct: tot ? Math.round((dn / tot) * 100) : 0, lit: days.map((d) => anyDone(S, d)), tasks: S.tasks.filter((t) => t.doneOn >= from && t.doneOn <= T).length, points: days.reduce((n, d) => n + dayPts(S, d), 0) };
@@ -1060,7 +1074,7 @@ const used = () => bytes(JSON.stringify(S)) + S.vision.reduce((n, v) => n + (IM[
 VIEWS.settings = () => {
   const u = used(), p = clamp(Math.round((u / LIMIT) * 100), 0, 100), P = S.profile;
   return `${head('Settings')}<div class="stack">
-<section class="panel stack" aria-labelledby="s1"><h2 id="s1">You</h2><div class="row2">${field('Your name', `<input id="sn" type="text" maxlength="40" value="${esc(P.name)}" data-inp="sname">`, 'sn')}${field('Currency', `<select id="sc" data-chg="scur">${[...new Set([P.currency, ...CURRENCIES])].map((c) => `<option value="${c}"${c === P.currency ? ' selected' : ''}>${c} · ${esc(curName(c))}</option>`).join('')}</select>`, 'sc')}${field('Week starts on', `<select id="sw" data-chg="sweek">${[[1, 'Monday'], [0, 'Sunday'], [6, 'Saturday']].map(([v, n]) => `<option value="${v}"${P.weekStart === v ? ' selected' : ''}>${n}</option>`).join('')}</select>`, 'sw')}${field('Glasses of water a day', `<input id="sg" type="number" min="1" max="30" value="${P.waterGoal}" data-chg="swater">`, 'sg')}</div></section>
+<section class="panel stack" aria-labelledby="s1"><h2 id="s1">You</h2><div class="row2">${field('Your name', `<input id="sn" type="text" maxlength="40" value="${esc(P.name)}" data-inp="sname">`, 'sn')}${field('Currency', `<select id="sc" data-chg="scur" aria-describedby="scn">${[...new Set([P.currency, ...CURRENCIES])].map((c) => `<option value="${c}"${c === P.currency ? ' selected' : ''}>${c} · ${esc(curName(c))}</option>`).join('')}</select><span class="soft mini" id="scn">This changes the sign only. Amounts are not converted.</span>`, 'sc')}${field('Week starts on', `<select id="sw" data-chg="sweek">${[[1, 'Monday'], [0, 'Sunday'], [6, 'Saturday']].map(([v, n]) => `<option value="${v}"${P.weekStart === v ? ' selected' : ''}>${n}</option>`).join('')}</select>`, 'sw')}${field('Glasses of water a day', `<input id="sg" type="number" min="1" max="30" value="${P.waterGoal}" data-chg="swater">`, 'sg')}</div></section>
 <section class="panel stack" aria-labelledby="s2"><h2 id="s2">Life areas</h2><p class="soft">Use them to group habits, goals and tasks. You can have up to 12.</p>${P.areas.map((a) => `<div class="row" style="flex-wrap:nowrap"><label class="sr" for="ar-${esc(a.id)}">Area name</label><input id="ar-${esc(a.id)}" type="text" maxlength="40" value="${esc(a.name)}" data-chg="areaname" data-id="${esc(a.id)}"><button class="ib" data-act="areadel" data-id="${esc(a.id)}" aria-label="Remove ${esc(a.name)}">${ic('trash', 'sm')}</button></div>`).join('')}${P.areas.length < 12 ? `<form class="addrow" data-form="areaadd"><label class="sr" for="aan">New life area</label><input id="aan" name="name" type="text" maxlength="40" placeholder="New life area" autocomplete="off"><button class="btn gold icon" aria-label="Add life area">${ic('plus')}</button></form>` : ''}</section>
 <section class="panel stack" aria-labelledby="s3"><h2 id="s3">Your data</h2><p><b>Your data lives only in this browser.</b> It is not sent anywhere. If you clear your browser’s data, it can be lost. Download a copy now and then.</p>
 <div><div class="bar meter" role="progressbar" aria-label="Space used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><i style="width:${p}%"></i></div><p class="soft mini" id="space">Using ${(u / 1024).toFixed(0)} KB of ${LIMIT / 1024} KB (${p}%).</p></div>
@@ -1074,6 +1088,7 @@ function setupHtml() {
   return `<div style="max-width:560px;margin:0 auto" class="stack"><div><h1>Welcome to your night sky</h1><p class="soft">Every habit you finish lights a star. Two quick questions, then pick some habits to start with. You can change everything later.</p></div>
 <form class="panel stack" data-form="setup"><div class="row2">${field('What should we call you?', '<input id="un" name="name" type="text" maxlength="40" autocomplete="given-name">', 'un')}${field('Your currency', `<select id="uc" name="currency">${CURRENCIES.map((c) => `<option value="${c}"${c === S.profile.currency ? ' selected' : ''}>${c} · ${esc(curName(c))}</option>`).join('')}</select>`, 'uc')}</div>
 <fieldset style="border:0;padding:0;margin:0"><legend class="lab">Habits to start with (optional)</legend>${STARTERS.map((s, i) => `<label class="chk"><input type="checkbox" name="h" value="${i}"><span>${esc(s.name)}</span></label>`).join('')}</fieldset><button class="btn gold">${ic('star', 'sm fill')}Start planning</button></form>
+<section class="panel stack"><h2 style="font-size:1.1rem">Already have a backup file?</h2><p class="soft">If you use this planner on another device, load your backup file here. You do not need to answer the questions above.</p><div class="row"><button class="btn" type="button" data-act="restore">${ic('up', 'sm')}Load my data</button><input id="restorefile" data-chg="restorefile" type="file" accept=".json,application/json" hidden></div></section>
 <p class="soft">Your data stays in this browser. Nothing is sent anywhere.</p></div>`;
 }
 const NAV = [['today', 'Today', 'sun'], ['calendar', 'Calendar', 'calendar'], ['goals', 'Goals', 'target'], ['journal', 'Journal', 'journal'], ['library', 'Library', 'library'], ['money', 'Money', 'money'], ['vision', 'Vision board', 'image'], ['notes', 'Notes', 'note'], ['reset', 'Sunday reset', 'reset']];
@@ -1308,9 +1323,14 @@ A.cTheirs = async () => {
   if (!(await confirmBox('This drops the changes you made in this tab that are not saved. Download them first if you want to keep them.', 'Use the other version', false))) return;
   const r = await remote(); await adopt(r.raw);
 };
+A.cEmpty = async () => {
+  if (!(await confirmBox('This drops the changes you made in this tab that are not saved. Download them first if you want to keep them.', 'Start empty', false))) return;
+  S = blank(); loadedRev = 0; dirty = false; conflict = false; hold = false; aside = null; seen = true; for (const k of Object.keys(IM)) delete IM[k];
+  Object.assign(ui, { view: 'today', date: null, area: '' }); setStatus(''); bar(); render('h1');
+};
 A.cMine = async () => {
   if (!(await confirmBox('This saves what is in this tab over the newer copy from the other tab. Download theirs first if you want to keep it.', 'Keep mine'))) return;
-  loadedRev = (await remote()).rev; conflict = false; bar(); touch(); flush();
+  loadedRev = (await remote()).rev; conflict = false; seen = true; bar(); touch(); flush();
 };
 A.dlTheirs = async () => { const r = await remote(); download('night-sky-planner-other-tab.json', r.raw ?? ''); };
 A.goOn = async () => {
@@ -1324,12 +1344,12 @@ C.restorefile = async (el) => {
   if (file.size > 5 * 1024 * 1024) throw new Error('That file is too big to be a planner backup.');
   let o; try { o = JSON.parse(await file.text()); } catch { throw new Error('That file is not a planner backup, so nothing was changed.'); }
   if (!isO(o) || o.app !== 'night-sky-planner') throw new Error('That file is not a planner backup, so nothing was changed.');
-  if (o.version !== 1) throw new Error('That backup comes from a different version, so nothing was changed.');
+  if (o.version !== 1 && o.version !== 2) throw new Error('That backup comes from a different version, so nothing was changed.');
   let data; try { data = clean(o.data); } catch (e) { throw new Error(`That backup has a problem, so nothing was changed. ${e.message}`); }
   const images = {};
   for (const v of data.vision) { const u = isO(o.images) ? o.images[v.id] : null; if (!okImg(u)) throw new Error('A picture in that backup is missing or is not a picture, so nothing was changed.'); images[v.id] = u; }
   if (bytes(JSON.stringify(data)) + Object.values(images).reduce((n, u) => n + u.length, 0) > LIMIT - 20000) throw new Error('That backup is too big to fit here, so nothing was changed.');
-  if (!(await confirmBox(`This replaces everything in your planner now (${counts(S)}) with the backup (${counts(data)}). It cannot be undone. Download your data first if you want to keep it.`, 'Replace my data'))) return;
+  if (S.profile.setup && !(await confirmBox(`This replaces everything in your planner now (${counts(S)}) with the backup (${counts(data)}). It cannot be undone. Download your data first if you want to keep it.`, 'Replace my data'))) return;
   await replaceAll(data, images);
   say('Your data was loaded.');
 };
@@ -1358,8 +1378,11 @@ async function replaceAll(data, images) {
 A.wipe = async () => {
   if (!(await confirmBox('This deletes all your habits, goals, journal, notes, money, books and pictures from this browser. It cannot be undone. Download your data first if you want to keep it.', 'Delete everything'))) return;
   dirty = false; clearTimeout(saveT); await chain;
-  for (const k of await store.keys('planner:')) await store.del(k);
-  S = blank(); loadedRev = 0; conflict = false; hold = false; aside = null; saveErr = null; bar(); for (const k of Object.keys(IM)) delete IM[k];
+  const rev = Math.max(loadedRev, (await remote()).rev) + 1;
+  for (const k of await store.keys('planner:')) if (k !== KEY) await store.del(k);
+  S = blank(); S.rev = rev;
+  await store.set(KEY, JSON.stringify(S));   // a blank record with a higher revision, so other open tabs notice and do not write old data back
+  loadedRev = rev; seen = true; conflict = false; hold = false; aside = null; saveErr = null; bar(); for (const k of Object.keys(IM)) delete IM[k];
   ui.view = 'today'; ui.date = null; ui.area = ''; setStatus('');
   render('h1');
 };
@@ -1403,7 +1426,7 @@ document.addEventListener('click', (e) => {
   if (b && !b.disabled && A[b.dataset.act]) run(() => A[b.dataset.act](b.dataset, b));
 });
 document.addEventListener('change', (e) => { const k = e.target.dataset?.chg; if (k && C[k]) run(() => C[k](e.target)); });
-document.addEventListener('input', (e) => { const k = e.target.dataset?.inp; if (k && I[k]) I[k](e.target); });
+document.addEventListener('input', (e) => { const k = e.target.dataset?.inp; if (k && I[k]) { typing = true; try { I[k](e.target); } finally { typing = false; } } });
 document.addEventListener('submit', (e) => {
   const f = e.target.closest?.('[data-form]'); if (!f) return;
   e.preventDefault(); const d = $('.derr', f); if (d) d.textContent = '';
@@ -1413,8 +1436,16 @@ document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); if (S && !dlg.open) run(A.quick); }
   else if (e.key === 'Escape') { const m = $('details.menu[open]'); if (m) { m.open = false; $('summary', m).focus(); } }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else { clockTick(); checkRemote(); } });
-addEventListener('pagehide', flush);
+/** Leaving the page: send the write at once, without reading first (there may be no time). Only when this tab looked at the saved revision when it woke up and saw no conflict. */
+function leave() {
+  clearTimeout(saveT);
+  if (!dirty || blocked || hold || conflict) return;
+  if (!seen) { flush(); return; }
+  dirty = false; S.rev = loadedRev + 1; loadedRev = S.rev;
+  Promise.resolve(store.set(KEY, JSON.stringify(S))).catch((e) => { dirty = true; loadedRev = S.rev - 1; saveAlert(e); });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); else { clockTick(); checkRemote(); } });
+addEventListener('pagehide', leave);
 addEventListener('focus', () => { clockTick(); checkRemote(); });
 
 // midnight, clock changes and the sky: checked every few seconds and whenever the page comes back
@@ -1444,10 +1475,10 @@ A.fresh = async () => {
 };
 /** Our own saved data: keep every item that is valid and set the rest aside, so one bad item never blocks the planner. */
 function salvage(o) {
-  if (!isO(o) || (o.v != null && o.v !== 1)) return null;
-  const out = [], kept = { v: 1 };
-  try { clean({ v: 1, profile: o.profile }); kept.profile = o.profile; } catch { if (o.profile != null) out.push('settings'); }
-  const base = { v: 1, profile: kept.profile };
+  if (!isO(o) || (o.v != null && o.v !== 1 && o.v !== 2)) return null;
+  const out = [], kept = { v: o.v ?? 1 };
+  try { clean({ v: o.v ?? 1, profile: o.profile }); kept.profile = o.profile; } catch { if (o.profile != null) out.push('settings'); }
+  const base = { v: o.v ?? 1, profile: kept.profile };
   for (const k of ['habits', 'tasks', 'events', 'goals', 'books', 'money', 'vision', 'notes', 'reviews']) {
     if (o[k] == null) continue;
     if (!Array.isArray(o[k])) { out.push(k); continue; }
