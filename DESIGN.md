@@ -16,7 +16,9 @@ The site is a quiet gallery. The artefacts bring all the colour.
 - **My dashboard is a green room**: its top band is the deep green. It tells you that you are in
   your own space.
 - Light and dark themes. The theme follows the device setting unless the user picks one with
-  the icon in the header. It changes as soon as they pick. They can also pick Sepia, Ocean, Midnight or High contrast.
+  the icon in the header. The icon opens a small menu. Each theme has a round swatch to the left of
+  its name (one half the page colour, one half the main colour; the device option is half light, half dark),
+  with a thin outline and a check mark on the current one. It changes as soon as they pick. They can also pick Sepia, Ocean, Midnight or High contrast.
 
 Things this design refuses: gradients, glass and blur, emoji as icons, a coloured bar down one
 side of a card, small labels above headings, fake numbers.

@@ -35,6 +35,16 @@ test('signed-in pages', async ({ page }) => {
     await check(page, p);
 });
 
+test('theme menu open', async ({ page }) => {
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/');
+    await page.locator('[data-theme-menu] summary').click();
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).exclude('astro-dev-toolbar').analyze();
+    expect(violations.map((v) => `${scheme}: ${v.id}`)).toEqual([]);
+  }
+});
+
 test('extra themes', async ({ page }) => {
   test.setTimeout(120_000);
   const themes = ['sepia', 'ocean', 'midnight', 'contrast'];
