@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
 import { BASE, newUser, publish } from './helpers';
 
 const FILE = new URL('./fixtures/rooms/ludo.html', import.meta.url);
@@ -76,6 +77,25 @@ test.describe('Ludo rules', () => {
     expect(r.same).toBe(0);
     expect(r.phase).toBe('roll');
     expect(r.bad).toBeNull();
+  });
+
+  test('a 6 with no legal move still keeps the turn, except the third 6; every roll, move and skip raises the step', async ({ page }) => {
+    await rules(page);
+    const r = await inPage<Record<string, unknown>>(page, `(() => {
+      const S = mk(2, { 0: [56,56,56,55] });
+      const a = R.rollStep(S, 6); const out = { pass: a.pass, turn: S.turn, phase: S.phase, sixes: S.sixes, log: S.log[0] };
+      R.rollStep(S, 6); out.second = [S.turn, S.sixes];
+      const t = R.rollStep(S, 6); out.third = [t.three, S.turn, S.sixes];
+      const T = mk(2, { 0: [56,56,56,55] }); R.rollStep(T, 3); out.five = [T.turn, T.step];
+      const U = mk(2, { 0: [3,-1,-1,-1] }); R.rollStep(U, 2); R.moveStep(U, 0); const s2 = U.step; R.skip(U);
+      out.steps = [s2, U.step, R.rollStep(U, 9), U.step];
+      return out })()`);
+    expect([r.pass, r.turn, r.phase, r.sixes]).toEqual([true, 0, 'roll', 1]);
+    expect(r.log).toBe('P0 rolled 6. No token can move. Rolls again.');
+    expect(r.second).toEqual([0, 2]);
+    expect(r.third).toEqual([true, 1, 0]);
+    expect(r.five).toEqual([1, 1]);
+    expect(r.steps).toEqual([2, 3, null, 3]);
   });
 
   test('capture sends every opponent token on an unsafe square home, and gives another roll', async ({ page }) => {
@@ -423,7 +443,7 @@ test.describe('Ludo online', () => {
     const game = (over: object = {}) => ({
       type: 'state',
       S: { players: [{ name: xid.name, seat: 0, pid: xid.id, tok: [-1, -1, -1, -1] }, { name: fr.name, seat: 2, pid: fr.id, tok: [-1, -1, -1, -1] }],
-        turn: 0, phase: 'roll', roll: 0, sixes: 0, places: [], log: [], last: 1, ...over },
+        turn: 0, phase: 'roll', roll: 0, sixes: 0, step: 0, places: [], log: [], last: 1, ...over },
     });
     await say(maker, x, game());
     await expect(f.locator('#list li')).toHaveCount(2);
@@ -431,7 +451,7 @@ test.describe('Ludo online', () => {
     await expect(f.getByRole('button', { name: /Roll the die/ })).toBeDisabled();
 
     // The player on turn sends bad rolls and a move in the wrong phase: all ignored.
-    for (const m of [{ type: 'roll', n: 7 }, { type: 'roll', n: 0 }, { type: 'roll', n: 2.5 }, { type: 'roll', n: '3' }, { type: 'move', t: 0 }, { type: 'move', t: 9 }, { type: 'roll' }, 'junk', { type: 'dance' }])
+    for (const m of [{ type: 'roll', n: 7, s: 0 }, { type: 'roll', n: 0, s: 0 }, { type: 'roll', n: 2.5, s: 0 }, { type: 'roll', n: '3', s: 0 }, { type: 'move', t: 0, s: 0 }, { type: 'move', t: 9, s: 0 }, { type: 'roll', n: 3 }, { type: 'roll' }, 'junk', { type: 'dance' }])
       await say(maker, x, m);
     // A bad state from the host (a token on square 99) is refused too.
     await say(maker, x, game({ players: [{ name: 'a', seat: 0, pid: xid.id, tok: [99, 0, 0, 0] }, { name: 'b', seat: 2, pid: fr.id, tok: [-1, -1, -1, -1] }] }));
@@ -447,12 +467,209 @@ test.describe('Ludo online', () => {
     await expect(f.getByRole('button', { name: /Roll the die/ })).toBeDisabled();
 
     // A good roll goes through. 3 with all tokens in the yard: no move, so the turn passes to F.
-    await say(maker, x, { type: 'roll', n: 3 });
+    await say(maker, x, { type: 'roll', n: 3, s: 0 });
     await expect(f.locator('#log li').first()).toHaveText(`${xid.name} rolled 3. No token can move.`, { timeout: 8_000 });
     await expect(f.getByRole('button', { name: /Roll the die/ })).toBeEnabled({ timeout: 8_000 });
     // Now it is F's turn: another roll from X is ignored.
-    await say(maker, x, { type: 'roll', n: 4 });
+    await say(maker, x, { type: 'roll', n: 4, s: 1 });
     await maker.waitForTimeout(1500);
     await expect(f.locator('#log li')).toHaveCount(1);
+  });
+});
+
+// ---- More one-device checks ----
+const saved = (page: Page, d: object) => page.addInitScript((x) => { (window as never as { claude: unknown }).claude = { hot: { data: x } }; }, d);
+const game = (players: object[], over: object = {}) => ({ players, turn: 0, phase: 'roll', roll: 0, sixes: 0, step: 0, places: [], log: [], last: 1, ...over });
+const rigged = (page: Page, n: number) => page.evaluate((n) => { Math.random = () => (n - 0.5) / 6; }, n);
+
+test('a capture: the token goes home, the capturer rolls again, and it can be watched', async ({ page }) => {
+  await saved(page, game([{ name: 'Asha', seat: 0, tok: [3, -1, -1, -1] }, { name: 'Ben', seat: 1, tok: [44, -1, -1, -1] }]));
+  await page.route('**/fonts.*/**', (r) => r.abort());
+  await page.goto(FILE.href);
+  await rigged(page, 2);
+  await page.getByRole('button', { name: /Roll the die/ }).click();
+  await expect(page.locator('.burst')).toHaveCount(1, { timeout: 3_000 });
+  await expect(page.getByRole('button', { name: 'Green token 1, in the yard' })).toBeVisible({ timeout: 5_000 });
+  await expect(page.locator('#msg')).toHaveText(/Captured 1 Ben token, sent home\. Rolls again\. Asha, your turn/);
+  await expect(page.getByRole('button', { name: /Roll the die/ })).toBeEnabled();
+});
+
+test('phone: stacked tokens are one token with a count, 24px to pick; the die is under the board', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await saved(page, game([{ name: 'Asha', seat: 0, tok: [8, 8, 8, -1] }, { name: 'Ben', seat: 1, tok: [47, 47, -1, -1] }, { name: 'Cy', seat: 2, tok: [56, 56, 56, -1] }], { turn: 0, phase: 'move', roll: 3 }));
+  await page.route('**/fonts.*/**', (r) => r.abort());
+  await page.goto(FILE.href);
+  const stack = page.getByRole('button', { name: 'Red tokens 1, 2 and 3, square 9, can move to 12' });
+  await expect(stack).toBeVisible();
+  expect((await stack.boundingBox())!.width).toBeGreaterThanOrEqual(24);
+  await expect(stack.locator('.n')).toHaveText('3');
+  await expect(page.getByRole('button', { name: 'Green tokens 1 and 2, square 48' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Yellow tokens 1, 2 and 3, in the centre' })).toBeVisible();
+  // Tokens on one square are one move, so a single hint ring and no choice list.
+  await expect(page.locator('#picks')).toBeHidden();
+  // Board, die and message are all on screen at 390 x 844 without scrolling.
+  const die = (await page.locator('#die').boundingBox())!, msg = (await page.locator('#msg').boundingBox())!;
+  expect(die.y + die.height).toBeLessThan(844);
+  expect(msg.y + msg.height).toBeLessThan(844);
+  await stack.click();
+  await expect(page.getByRole('button', { name: 'Red tokens 2 and 3, square 9' })).toBeVisible({ timeout: 4_000 });
+});
+
+test('keyboard: focus follows the die and the picks, and is never taken from elsewhere', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.route('**/fonts.*/**', (r) => r.abort());
+  await page.goto(FILE.href);
+  await page.getByRole('button', { name: 'Start game' }).click();
+  await rigged(page, 6);
+  const die = page.locator('#die');
+  await die.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Red token 1, square 1' })).toBeVisible({ timeout: 6_000 });
+  await expect(die).toBeFocused();            // it is still this player's turn to roll
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#picks button')).toHaveCount(2, { timeout: 6_000 });
+  await expect(page.locator('#picks button').first()).toBeFocused();
+  await page.keyboard.press('Enter');         // pick: token 1 moves, a 6 gives another roll
+  await expect(page.getByRole('button', { name: 'Red token 1, square 7' })).toBeVisible({ timeout: 6_000 });
+  await expect(die).toBeFocused();
+  // Someone typing elsewhere keeps focus.
+  await page.getByRole('button', { name: 'Undo move' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Undo move' })).toBeFocused();
+});
+
+// ---- Accessibility (axe, WCAG 2.2 AA) on setup, lobby and play, light and dark ----
+test('axe: setup, lobby and play in light and dark', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    const people = [{ id: 'a1', name: 'Asha' }, { id: 'b2', name: 'Ben' }];
+    (window as never as { shelf: unknown }).shelf = { room: { invited: () => Promise.resolve(null), join: async (n: string) => ({ name: n, link: 'x', people, you: people[0], on() {}, send: async () => {}, leave: async () => {} }) } };
+  });
+  await page.route('**/fonts.*/**', (r) => r.abort());
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto(FILE.href);
+    const axe = async (where: string) => {
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(violations.map((v) => `${scheme} ${where}: ${v.id} → ${v.nodes.map((n) => n.target.join(' ')).slice(0, 4).join(' | ')}`)).toEqual([]);
+    };
+    await axe('setup');
+    await page.getByRole('button', { name: 'Join room' }).click();
+    await expect(page.locator('#lobby')).toBeVisible();
+    await axe('lobby');
+    await page.getByRole('button', { name: 'Start game' }).click();
+    await expect(page.locator('#list li')).toHaveCount(2);
+    await axe('play');
+  }
+});
+
+// ---- Online: a slow device, and a dropped message ----
+test.describe('Ludo online: drift', () => {
+  test.skip(!!process.env.SITE_URL, 'Needs the dev sign-in link');
+  const frameOf = async (page: Page) => (await page.locator('iframe.frame').elementHandle())!.contentFrame();
+  const rig = async (page: Page, n: number) => (await frameOf(page))!.evaluate((n) => { Math.random = () => (n - 0.5) / 6; }, n);
+  const join = async (page: Page, code: string) => {
+    const g = page.frameLocator('iframe.frame');
+    await g.getByLabel('Room code').fill(code);
+    await g.getByRole('button', { name: 'Join room' }).click();
+    return g;
+  };
+
+  test('a slow device gets rolls and moves during its animation, and both end up equal', async ({ browser }) => {
+    test.setTimeout(150_000);
+    const host = await newUser(browser);
+    const id = (await publish(host, { title: 'Ludo slow', kind: 'game', content: GAME }))!;
+    const friend = await newUser(browser);
+    await friend.goto(`/a/${id}`);
+    const h = await join(host, 'slow1');
+    const f = await join(friend, 'slow1');
+    await expect(h.locator('#who li')).toHaveCount(2);
+    await h.getByRole('button', { name: 'Start game' }).click();
+    await expect(f.locator('#list li')).toHaveCount(2);
+    // The friend's animations run four times slower.
+    await (await frameOf(friend))!.evaluate(() => { const o = window.setTimeout; window.setTimeout = ((fn: TimerHandler, ms?: number, ...a: unknown[]) => o(fn, (ms || 0) * 4, ...a)) as typeof setTimeout; });
+    const hd = h.getByRole('button', { name: /Roll the die/ });
+    await rig(host, 6);
+    await hd.click();                                   // 6: out of the yard, roll again
+    await expect(hd).toBeEnabled({ timeout: 8_000 });
+    await hd.click();                                   // another 6: a choice, so the host picks
+    await expect(h.locator('#picks button')).toHaveCount(2, { timeout: 8_000 });
+    await h.locator('#picks button').first().click();   // token 1 to square 7
+    await expect(hd).toBeEnabled({ timeout: 8_000 });
+    await rig(host, 3);
+    await hd.click();                                   // 3: token 1 to square 10, turn passes
+    await expect(h.getByRole('button', { name: 'Red token 1, square 10' })).toBeVisible({ timeout: 8_000 });
+    // The friend is still working through them. It catches up, in order.
+    await expect(f.getByRole('button', { name: 'Red token 1, square 10' })).toBeVisible({ timeout: 40_000 });
+    await expect(f.getByRole('button', { name: /Roll the die/ })).toBeEnabled({ timeout: 40_000 });
+    expect(await f.locator('#log li').allTextContents()).toEqual(await h.locator('#log li').allTextContents());
+    const rows = async (g: typeof f) => (await g.locator('#list li').allTextContents()).map((t) => t.replace(' (you)', ''));
+    expect(await rows(f)).toEqual(await rows(h));
+  });
+
+  test('a dropped message: the device asks for the game, and the answer sets it right', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const maker = await newUser(browser);
+    const id = (await publish(maker, { title: 'Ludo sync', kind: 'game', content: GAME }))!;
+    await maker.goto(`/a/${id}`);
+    const sk = (name: string) => maker.evaluate(([id, name]) => new Promise<number>((res) => {
+      const w = window as unknown as { socks: { ws: WebSocket; got: { t: string; data?: string; you?: { id: string; name: string }; list?: { id: string; name: string }[] }[] }[] };
+      w.socks ??= [];
+      const s = { ws: new WebSocket(`ws://${location.host}/api/a/${id}/room/${name}`), got: [] as never[] };
+      const i = w.socks.push(s) - 1;
+      s.ws.onmessage = (e) => { const m = JSON.parse(e.data); s.got.push(m as never); if (m.t === 'hello') res(i); };
+    }), [id, name]);
+    const x = await sk('lu-drop');
+    const got = () => maker.evaluate((i) => (window as unknown as { socks: { got: { t: string; data?: string; you?: { id: string; name: string }; list?: { id: string; name: string }[] }[] }[] }).socks[i].got, x);
+    const say = (m: unknown) => maker.evaluate(([i, t]) => (window as unknown as { socks: { ws: WebSocket }[] }).socks[+i].ws.send(t as string), [String(x), JSON.stringify(m)]);
+    const friend = await newUser(browser);
+    await friend.goto(`/a/${id}`);
+    const f = await join(friend, 'drop');
+    await expect(f.locator('#who li')).toHaveCount(2);
+    const me = (await got()).find((m) => m.t === 'hello')!.you!;
+    const fr = (await got()).filter((m) => m.t === 'people').at(-1)!.list!.find((p) => p.id !== me.id)!;
+    const st = (over: object) => ({ type: 'state', S: { players: [{ name: me.name, seat: 0, pid: me.id, tok: [-1, -1, -1, -1] }, { name: fr.name, seat: 2, pid: fr.id, tok: [-1, -1, -1, -1] }], turn: 0, phase: 'roll', roll: 0, sixes: 0, step: 5, places: [], log: ['start'], last: 1, ...over } });
+    await say(st({}));
+    await expect(f.locator('#log li')).toHaveText(['start']);
+    // Steps 5 and 6 never arrive. The next roll says it was made at step 7.
+    await say({ type: 'roll', n: 3, s: 7 });
+    await expect.poll(async () => (await got()).some((m) => m.t === 'msg' && JSON.parse(m.data!).type === 'sync' && JSON.parse(m.data!).s === 5)).toBe(true);
+    await maker.waitForTimeout(500);
+    await expect(f.locator('#log li')).toHaveText(['start']); // the gap roll was not played
+    // The answer is newer, so it is taken. An older one is not.
+    await say(st({ step: 8, turn: 1, log: ['start', 'recovered'] }));
+    await expect(f.locator('#log li').first()).toHaveText('recovered');
+    await expect(f.getByRole('button', { name: /Roll the die/ })).toBeEnabled();
+    await say(st({ step: 2, turn: 0, log: ['old'] }));
+    await maker.waitForTimeout(1200);
+    await expect(f.locator('#log li').first()).toHaveText('recovered');
+  });
+
+  test('the host is the one behind: it asks, and takes the newer game from a seated player', async ({ browser }) => {
+    test.setTimeout(90_000);
+    type M = { t: string; data?: string; you?: { id: string; name: string }; list?: { id: string; name: string }[] };
+    const host = await newUser(browser);
+    const id = (await publish(host, { title: 'Ludo host behind', kind: 'game', content: GAME }))!;
+    const h = await join(host, 'behind');
+    await expect(h.locator('#who li')).toHaveCount(1);
+    const other = await newUser(browser);
+    await other.goto(`/a/${id}`);
+    const x = await other.evaluate((id) => new Promise<number>((res) => {
+      const w = window as unknown as { socks: { ws: WebSocket; got: M[] }[] };
+      w.socks ??= [];
+      const s = { ws: new WebSocket(`ws://${location.host}/api/a/${id}/room/lu-behind`), got: [] as M[] };
+      const i = w.socks.push(s) - 1;
+      s.ws.onmessage = (e) => { const m = JSON.parse(e.data); s.got.push(m); if (m.t === 'hello') res(i); };
+    }), id);
+    const got = () => other.evaluate((i) => (window as unknown as { socks: { got: M[] }[] }).socks[i].got, x);
+    const say = (m: unknown) => other.evaluate(([i, t]) => (window as unknown as { socks: { ws: WebSocket }[] }).socks[+i].ws.send(t as string), [String(x), JSON.stringify(m)]);
+    await expect(h.locator('#who li')).toHaveCount(2);
+    await h.getByRole('button', { name: 'Start game' }).click();
+    const hello = (await got()).find((m) => m.t === 'hello')!;
+    const me = hello.you!, hostP = (await got()).filter((m) => m.t === 'people').at(-1)!.list!.find((p) => p.id !== me.id)!;
+    await say({ type: 'roll', n: 3, s: 9 });   // made at step 9; the host is at step 1
+    await expect.poll(async () => (await got()).some((m) => m.t === 'msg' && JSON.parse(m.data!).type === 'sync' && JSON.parse(m.data!).s === 1)).toBe(true);
+    await say({ type: 'state', S: { players: [{ name: hostP.name, seat: 0, pid: hostP.id, tok: [-1, -1, -1, -1] }, { name: me.name, seat: 2, pid: me.id, tok: [-1, -1, -1, -1] }], turn: 1, phase: 'roll', roll: 0, sixes: 0, step: 10, places: [], log: ['ahead'], last: 1 } });
+    await expect(h.locator('#log li').first()).toHaveText('ahead');
   });
 });
