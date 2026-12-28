@@ -66,6 +66,47 @@ test('two people play Snakes and ladders online, and one comes back after a relo
   await expect(h.locator('#skip')).toBeHidden();
 });
 
+test('Snakes and ladders online: the host sets the options, and both devices show the same board', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const host = await newUser(browser);
+  const id = (await publish(host, { title: 'Snakes same', kind: 'game', content: GAME }))!;
+  const friend = await newUser(browser);
+  await friend.goto(`/a/${id}`);
+  const h = host.frameLocator('iframe.frame');
+  const f = friend.frameLocator('iframe.frame');
+  for (const g of [h, f]) {
+    await g.getByLabel('Room code').fill('same1');
+    await g.getByRole('button', { name: 'Join room' }).click();
+  }
+  await expect(h.locator('#who li')).toHaveCount(2);
+  // The options are in the lobby for the host only.
+  await expect(h.getByLabel(/Special snakes/)).toBeVisible();
+  await expect(f.getByLabel(/Special snakes/)).toBeHidden();
+  await h.getByRole('button', { name: 'Start game' }).click();
+  await expect(f.locator('#list li')).toHaveCount(2);
+  await expect(f.locator('#status')).toContainText('Round 1');
+  // Play eight rolls (whoever's turn it is). A 6 rolls again, so just click what is enabled.
+  for (let k = 0; k < 8; k++) {
+    await expect(async () => {
+      for (const g of [h, f]) {
+        const die = g.getByRole('button', { name: /Roll the die/ });
+        if (await die.isEnabled()) { await die.click(); return; }
+      }
+      throw new Error('no turn yet');
+    }).toPass({ timeout: 15_000 });
+    await host.waitForTimeout(1800);
+  }
+  await expect(async () => {
+    const [a, b] = await Promise.all([h, f].map(async (g) => ({
+      status: await g.locator('#status').textContent(),
+      log: await g.locator('#log').textContent(),
+      list: await g.locator('#list').textContent(),
+      heads: await g.locator('.sn').evaluateAll((e) => e.map((x) => (x as HTMLElement).dataset.h + (x.classList.contains('asleep') ? 'z' : '')).join()),
+    })));
+    expect(b).toEqual(a);
+  }).toPass({ timeout: 15_000 });
+});
+
 test('invite link: signed-out friends land in the room and play as Guest 1 and Guest 2', async ({ browser }) => {
   test.setTimeout(90_000);
   const host = await newUser(browser);
