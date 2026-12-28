@@ -90,6 +90,12 @@ test('Snakes and ladders online: the host sets the options, and both devices sho
   const idle = async () => {
     for (const g of [h, f]) await expect.poll(() => g.locator('body').evaluate(() => (window as never as { SL: { busy: boolean } }).SL.busy), { timeout: 90_000 }).toBe(false);
   };
+  // The first roll is a 2, never a 6 (a 6 would keep the turn with the host). Later rolls are random.
+  await h.locator('body').evaluate(() => {
+    const real = Math.random;
+    Math.random = () => 0.2;
+    document.getElementById('die')!.addEventListener('click', () => { Math.random = real; }, { once: true });
+  });
   // Six rolls, whoever's turn it is. A 6 rolls again, so just click what is enabled.
   for (let k = 0; k < 6; k++) {
     await expect(async () => {
