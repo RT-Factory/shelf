@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { BASE, publish, signIn } from './helpers';
+import { BASE, publish, signIn, newUser } from './helpers';
 import pkg from '../package.json' with { type: 'json' };
 
 test.skip(!!process.env.SITE_URL, 'Needs the dev sign-in link');
@@ -63,6 +63,19 @@ test('header: a signed-out visitor picks a theme, it changes at once and keeps w
   await themeItem(page, 'Same as my device').click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme');
   await expect(page.getByRole('contentinfo')).toContainText(`Version ${pkg.version}`);
+});
+
+test('theme menu stays on screen on phones when signed in', async ({ browser }) => {
+  const page = await newUser(browser);
+  for (const width of [360, 390, 600]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/dashboard');
+    await themeIcon(page).click();
+    const box = (await page.locator('[data-theme-menu] .menu').boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    if (width === 360) await page.screenshot({ path: 'test-results/menu-360.png' });
+  }
 });
 
 test('theme menu: keyboard, Escape, click outside, and it stays on screen at 360px', async ({ page }) => {
