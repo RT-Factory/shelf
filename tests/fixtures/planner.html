@@ -84,6 +84,10 @@ input::placeholder,textarea::placeholder{color:#97a3d0}
 textarea{resize:vertical;min-height:120px;line-height:1.5}
 select{appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b0bade' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
 input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(--gold);flex:none;margin:0}
+input[type=checkbox]{appearance:none;display:inline-grid;place-content:center;border:2px solid #8397dc;border-radius:7px;background:var(--bg);cursor:pointer}
+input[type=checkbox]:checked{background:var(--gold);border-color:var(--gold)}
+input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid var(--onGold);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.areas .chev{margin-left:auto;transition:transform .2s}.areas[open] .chev{transform:rotate(180deg)}
 .chk{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:500;cursor:pointer}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
@@ -117,22 +121,34 @@ dialog::backdrop{background:#02061acc}
 .status{position:fixed;right:12px;bottom:6px;font-size:12px;color:var(--soft);z-index:5;pointer-events:none}
 @media(max-width:760px){.status{bottom:62px}}
 /* today scene */
-.scene{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);min-height:240px;background:#0b1233}
+.scene{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1000/340;min-height:250px;background:#0b1233}
 .scene svg.sky{position:absolute;inset:0;width:100%;height:100%}
-.scene .txt{position:relative;padding:22px 24px;max-width:min(520px,100%);text-shadow:0 1px 8px #000a}
-.scene .txt::before{content:"";position:absolute;inset:0 -60px 0 0;background:linear-gradient(90deg,#060c26cc 60%,transparent);z-index:-1}
-@media(max-width:760px){.scene{display:flex;flex-direction:column;min-height:0}.scene .txt{order:-1;max-width:none;padding:18px 16px 8px}.scene .txt::before{display:none}.scene svg.sky{position:relative;height:200px;flex:none}.skysel{bottom:8px}}
+.scene .txt{position:relative;z-index:2;padding:22px 24px;width:fit-content;max-width:min(430px,100%);text-shadow:0 1px 8px #000a}
+.scene .scrim{position:absolute;inset:0;background:radial-gradient(ellipse 450px 215px at 150px 85px,#050a1ed6 0,#050a1ec4 62%,#050a1e00 100%)}
+@media(max-width:760px){.scene{display:flex;flex-direction:column;min-height:0;aspect-ratio:auto}.scene .txt{order:-1;max-width:none;padding:18px 16px 8px}.scene .scrim{display:none}.scene .txt{background:#0a1230}.scene svg.sky{position:relative;height:270px;flex:none}.skysel{bottom:8px}}
 .scene .date{color:#dfe5ff;font-size:15px}
 .scene h1{margin:4px 0 14px}
 .stats{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;margin:0;padding:0}
 .stats li{display:flex;align-items:center;gap:6px;font-size:15px}
 .stats b{font-size:17px;color:var(--gold2)}
-.skysel{position:absolute;right:12px;bottom:10px;display:flex;align-items:center;gap:8px;background:#060c26cc;border-radius:12px;padding:2px 4px 2px 12px;font-size:14px;color:#dfe5ff}
+.skysel{z-index:3;position:absolute;right:12px;bottom:10px;display:flex;align-items:center;gap:8px;background:#060c26cc;border-radius:12px;padding:2px 4px 2px 12px;font-size:14px;color:#dfe5ff}
 .skysel select{min-height:40px;width:auto;border:0;background-color:transparent}
-.star.on{animation:glow 3.6s ease-in-out infinite}
-.star.new{animation:pop .9s ease-out}
-@keyframes glow{50%{opacity:.78}}
-@keyframes pop{0%{transform:scale(.2)}60%{transform:scale(1.5)}}
+.star.on{animation:glow 5s ease-in-out infinite}
+.star.new{animation:pop 1s cubic-bezier(.2,.8,.3,1.2)}
+.burst{transform-box:fill-box;transform-origin:center;animation:burst 1.1s ease-out forwards}
+@keyframes glow{50%{opacity:.8}}
+@keyframes pop{0%{transform:scale(.1) rotate(-40deg)}55%{transform:scale(1.6) rotate(8deg)}100%{transform:scale(1)}}
+@keyframes burst{0%{transform:scale(.4);opacity:1}100%{transform:scale(3.4);opacity:0}}
+.drift{animation:drift 60s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translateX(-24px)}to{transform:translateX(24px)}}
+.mist{animation:drift 40s ease-in-out infinite alternate}
+.aur{animation:aur 18s ease-in-out infinite alternate}
+@keyframes aur{from{opacity:.5;transform:translateX(-18px)}to{opacity:1;transform:translateX(18px)}}
+.rip{animation:drift 9s ease-in-out infinite alternate}
+.bgs .t0{animation:tw 3s ease-in-out infinite}.bgs .t1{animation:tw 4.3s ease-in-out -1s infinite}.bgs .t2{animation:tw 5.7s ease-in-out -2s infinite}
+@keyframes tw{50%{opacity:.25}}
+.shoot{animation:shoot 13s linear infinite;opacity:0}
+@keyframes shoot{0%,90%{opacity:0;transform:translate(0,0)}92%{opacity:1}100%{opacity:0;transform:translate(-260px,120px)}}
 .star{transform-box:fill-box;transform-origin:center}
 .cols{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(280px,1fr);gap:16px;margin-top:16px;align-items:start}
 @media(max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)}}
@@ -295,6 +311,7 @@ dialog::backdrop{background:#02061acc}
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v8"/></symbol>
 <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="1.500"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.500-7 10-7 10z"/></symbol>
 <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></symbol>
 <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.5.400.5 1.100.5 2.100h6c0-1 0-1.700.5-2.100A6 6 0 0 0 12 3z"/></symbol>
@@ -433,7 +450,7 @@ const CURRENCIES = ['USD', 'EUR', 'GBP', 'INR', 'JPY', 'AUD', 'CAD', 'CHF', 'CNY
 const okImg = (u) => typeof u === 'string' && u.length < 200000 && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/]+=*$/.test(u);
 
 const blank = () => ({
-  v: 1,
+  v: 1, rev: 0,
   profile: { name: '', currency: 'USD', weekStart: 1, areas: AREAS0.map((n, i) => ({ id: 'a' + i, name: n })), scene: 'auto', collapsed: false, waterGoal: 8, setup: false },
   habits: [], log: {}, days: {}, tasks: [], events: [], goals: [], journal: {}, books: [], money: [], budgets: {}, vision: [], notes: [], reviews: [], draft: null, timer: null,
 });
@@ -475,7 +492,7 @@ function clean(o) {
   const area = (v, p) => { v = fT(v, p, 40); return profile.areas.some((a) => a.id === v) ? v : ''; };
   const now = today();
   const S = {
-    v: 1, profile,
+    v: 1, rev: fI(o.rev, 'Revision', 0, 1e12), profile,
     habits: fA(o.habits, 'Habit', (h, p) => {
       const kind = fE(h.kind, p, ['check', 'count', 'time'], 'check');
       const s = isO(h.sched) ? h.sched : {};
@@ -543,30 +560,73 @@ const store = typeof window.storage?.get === 'function'
   };
 
 let S = null;            // everything the planner knows (pictures are kept apart, under their own keys)
-let blocked = false;     // true while saved data could not be read: nothing is written until the person decides
+let blocked = false;     // true while saved data could not be read at all: nothing is written until the person decides
+let hold = false;        // true while some saved items were set aside: saving waits until the person has seen the message
+let conflict = false;    // true when another tab saved newer data than this tab has
+let aside = null;        // what was set aside, for the message
+let rawText = '';        // the saved text exactly as it was found
+let saveErr = null;
+let loadedRev = 0;       // the revision of the saved record this tab has seen
 let dirty = false, saveT = 0, chain = Promise.resolve();
 const IM = {};           // picture id -> data URL
 const ui = { view: 'today', date: null, area: '', lit: '', cal: { m: '', sel: '' }, jr: { sel: '', q: '' }, nt: { sel: '', q: '' }, mo: { m: '' }, rv: {}, loadedImgs: false };
 
 const setStatus = (t) => { $('#status').textContent = t; };
-function saveAlert(e) {
-  $('#savebar').innerHTML = e ? `<div class="alert" role="alert"><span>Your last changes are not saved yet. ${esc(e.message || '')}</span><button class="btn" data-act="retry">Try again</button><button class="btn" data-act="backup">Download my data</button></div>` : '';
+const nice = (e) => (/too much|full|quota|space/i.test((e?.name || '') + ' ' + (e?.message || ''))
+  ? 'There is no space left in this planner. Delete a picture or some old notes, or download your data first. The saved copy is not damaged.'
+  : e?.message || 'Something went wrong.');
+/** One bar at the top for everything that needs a person to look: another tab, set-aside items, a failed save. */
+function bar() {
+  const a = [];
+  if (conflict) a.push(`<div class="alert" role="alert"><span><b>Another tab saved newer changes.</b> Nothing is lost yet. Your changes in this tab are not saved.</span><button class="btn" data-act="cTheirs">Use the other tab’s version</button><button class="btn" data-act="cMine">Keep mine</button><button class="btn" data-act="backup">Download mine</button><button class="btn" data-act="dlTheirs">Download theirs</button></div>`);
+  if (hold && aside) a.push(`<div class="alert" role="alert"><span><b>${aside.length} saved ${aside.length === 1 ? 'item' : 'items'} could not be read</b> and ${aside.length === 1 ? 'was' : 'were'} set aside (${esc(aside.slice(0, 4).join(', '))}${aside.length > 4 ? '…' : ''}). Saving is paused so your original stays safe.</span><button class="btn" data-act="rawdl">Download what is saved</button><button class="btn" data-act="goOn">Continue and save</button></div>`);
+  if (saveErr) a.push(`<div class="alert" role="alert"><span>Your last changes are not saved yet. ${esc(nice(saveErr))}</span><button class="btn" data-act="retry">Try again</button><button class="btn" data-act="backup">Download my data</button></div>`);
+  $('#savebar').innerHTML = a.join('');
 }
+const saveAlert = (e) => { saveErr = e; bar(); };
 function touch() {
   if (blocked) return;
-  dirty = true; setStatus('Saving…');
-  clearTimeout(saveT); saveT = setTimeout(flush, 500);
+  dirty = true;
+  if (hold || conflict) { setStatus('Not saved yet'); return; }
+  setStatus('Saving…');
+  clearTimeout(saveT); saveT = setTimeout(flush, 250);
 }
-/** Writes the main record in one piece, so a failed save leaves what was saved before as it was. */
+/** The saved copy as it is now, and its revision. */
+async function remote() {
+  const raw = await store.get(KEY); let rev = 0;
+  if (raw != null) try { const r = JSON.parse(raw).rev; if (Number.isInteger(r)) rev = r; } catch { /* unreadable: counts as revision 0 */ }
+  return { raw, rev };
+}
+/** Writes the main record in one piece, so a failed save leaves what was saved before as it was.
+ *  It never writes over a copy another tab saved after this tab loaded. (Two tabs saving in the same
+ *  few milliseconds can still cross: the storage has no lock. ponytail: a lock would need a server.) */
 function flush() {
   clearTimeout(saveT);
   chain = chain.then(async () => {
-    if (!dirty || blocked) return;
+    if (!dirty || blocked || hold || conflict) return;
     dirty = false;
-    try { await store.set(KEY, JSON.stringify(S)); setStatus('Saved'); saveAlert(null); }
-    catch (e) { dirty = true; setStatus('Not saved'); saveAlert(e); }
+    try {
+      const r = await remote();
+      if (r.rev > loadedRev) { dirty = true; conflict = true; setStatus('Not saved yet'); bar(); return; }
+      S.rev = loadedRev + 1;
+      await store.set(KEY, JSON.stringify(S));
+      loadedRev = S.rev; setStatus('Saved'); saveAlert(null);
+    } catch (e) { dirty = true; setStatus('Not saved'); saveAlert(e); }
   });
   return chain;
+}
+async function adopt(raw) {
+  const n = clean(JSON.parse(raw));
+  S = n; loadedRev = n.rev; dirty = false; conflict = false; setStatus('Saved'); bar(); render();
+}
+/** When the tab wakes up: if another tab saved newer data, take it quietly, or ask if there are unsaved changes here. */
+async function checkRemote() {
+  if (!S || blocked || conflict || dlg.open) return;
+  await chain;
+  let r; try { r = await remote(); } catch { return; }
+  if (r.rev <= loadedRev || conflict || dlg.open) return;
+  if (dirty || hold) { conflict = true; bar(); return; }
+  try { await adopt(r.raw); say('Updated with changes from another tab.'); } catch { conflict = true; bar(); }
 }
 async function loadImgs() {
   await Promise.all(S.vision.filter((v) => !(v.id in IM)).map(async (v) => {
@@ -630,22 +690,77 @@ const confirmBox = (text, ok = 'Yes, do it', danger = true) => modal({ title: 'A
 const infoBox = (title, body) => modal({ title, body, ok: 'Close', cancel: '' });
 
 // ---------- the sky scene
-const SKY = { morning: ['#1b2d63', '#8a5a86', '#f2b27a'], day: ['#1d4a8c', '#3f78bd', '#8fb8e6'], evening: ['#141c4d', '#6a3d72', '#e0804e'], night: ['#050a22', '#0e1a4a', '#25407f'] };
 const starP = (cx, cy, R) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.45 : R; d += (i ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1); } return d + 'Z'; };
 const narrow = matchMedia('(max-width:760px)');
+// Four skies. Each has its own colours, its own sun or moon, and its own weather.
+const PAL = {
+  morning: { sky: ['#2a3a78', '#b9809f', '#ffd3a1'], far: '#7d77a8', mid: '#575792', near: '#36396f', mist: '#ffdcc6', pine: '#1b2152', lake: ['#eab9a0', '#4a4d86'], cloud: '#ffd2b8', co: 0.75, bg: 12 },
+  day: { sky: ['#1b5aa6', '#4f9be0', '#c4e6ff'], far: '#8aaedb', mid: '#5d8abd', near: '#37628f', mist: '#ffffff', pine: '#133b55', lake: ['#8fc6ee', '#2a6a9c'], cloud: '#ffffff', co: 0.92, bg: 0 },
+  evening: { sky: ['#161a50', '#8a3f7b', '#f4814c'], far: '#7d4a82', mid: '#503373', near: '#2a2056', mist: '#ffb08a', pine: '#130f35', lake: ['#d96a56', '#2a1f55'], cloud: '#ff9c7a', co: 0.8, bg: 36 },
+  night: { sky: ['#03071b', '#0b1a47', '#1f3f80'], far: '#1a2a62', mid: '#101c4c', near: '#09123a', mist: '#7fa0e8', pine: '#040a1e', lake: ['#2a4682', '#050c28'], cloud: '#8fa8e8', co: 0.16, bg: 90 },
+};
+const lcg = (seed) => { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+/** A mountain ridge: peaks between the points, closed along the base line. */
+function ridge(W, base, amp, seed) {
+  const r = lcg(seed), n = 9, p = Array.from({ length: n + 1 }, (_, i) => [(i * W) / n, base - amp * (0.2 + 0.8 * r())]);
+  let d = `M0 ${base}L0 ${p[0][1].toFixed(0)}`;
+  for (let i = 1; i <= n; i++) d += `Q${((p[i - 1][0] + p[i][0]) / 2).toFixed(0)} ${(Math.min(p[i - 1][1], p[i][1]) - amp * 0.2).toFixed(0)} ${p[i][0].toFixed(0)} ${p[i][1].toFixed(0)}`;
+  return d + `L${W} ${base}Z`;
+}
+const pine = (x, y, h) => { const t = [[0, -1], [-0.2, -0.62], [-0.09, -0.62], [-0.3, -0.3], [-0.13, -0.3], [-0.4, 0], [0.4, 0], [0.13, -0.3], [0.3, -0.3], [0.09, -0.62], [0.2, -0.62]]; return `M${t.map(([a, b]) => `${(x + a * h).toFixed(1)} ${(y + b * h).toFixed(1)}`).join('L')}Z`; };
+const phase = (d) => `animation-duration:${d}s;animation-delay:-${((Date.now() / 1000) % d).toFixed(1)}s`;
+/** Where the habit stars sit: a constellation across the sky, snaking over one to three rows. */
+function constel(n, W, H, nar) {
+  const [x0, x1, y0, y1] = nar ? [0.12 * W, 0.8 * W, 0.2 * H, 0.46 * H] : [0.6 * W, 0.86 * W, 0.12 * H, 0.46 * H];
+  const rows = n > 14 ? 3 : n > 6 ? 2 : 1, per = Math.ceil(n / rows), r = lcg(11);
+  return Array.from({ length: n }, (_, i) => {
+    const row = Math.floor(i / per), col = i % per, cnt = Math.min(per, n - row * per);
+    let t = cnt < 2 ? 0.5 : col / (cnt - 1); if (row % 2) t = 1 - t;
+    const yb = rows === 1 ? (y0 + y1) / 2 : y0 + (row / (rows - 1)) * (y1 - y0);
+    return [x0 + t * (x1 - x0) + (r() - 0.5) * ((x1 - x0) / Math.max(per, 3)) * 0.45, yb + Math.sin(i * 1.9 + 0.5) * (rows === 1 ? (y1 - y0) * 0.36 : (y1 - y0) / (rows * 2.6))];
+  });
+}
+const sparkle = (x, y, R) => `M${x} ${y - R * 2.1}L${x + R * 0.22} ${y - R * 0.22}L${x + R * 2.1} ${y}L${x + R * 0.22} ${y + R * 0.22}L${x} ${y + R * 2.1}L${x - R * 0.22} ${y + R * 0.22}L${x - R * 2.1} ${y}L${x - R * 0.22} ${y - R * 0.22}Z`;
 function sceneSvg(list, D, per) {
-  const c = SKY[per], n = list.length, W = narrow.matches ? 560 : 1000, x0 = narrow.matches ? 120 : 560, x1 = W - 60;
-  const pts = list.map((h, i) => [n < 2 ? (x0 + x1) / 2 : x0 + (i / (n - 1)) * (x1 - x0), 118 + Math.round(34 * Math.sin(i * 2.1 + 0.7)) + (i % 3) * 8 - 8]);
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const bg = Array.from({ length: { night: 70, evening: 30, morning: 14, day: 0 }[per] }, () => `<circle cx="${(rnd() * W).toFixed(0)}" cy="${(rnd() * 170).toFixed(0)}" r="${(0.6 + rnd() * 1.3).toFixed(1)}" fill="#fff" opacity="${(0.3 + rnd() * 0.6).toFixed(2)}"/>`).join('');
-  const mx = W - 32, body = { morning: `<circle cx="${W * 0.15}" cy="196" r="34" fill="#ffd9a0"/>`, day: `<circle cx="${mx}" cy="40" r="20" fill="#fff1c2"/>`, evening: `<circle cx="${W * 0.72}" cy="205" r="30" fill="#ffb066"/>`, night: `<path d="M${mx} 22a18 18 0 1 0 8 30 14 14 0 0 1-8-30z" fill="#f5efd5"/>` }[per];
-  const lines = pts.slice(1).map((p, i) => { const a = pts[i], lit = isDone(S, list[i], D) && isDone(S, list[i + 1], D); return `<line x1="${a[0]}" y1="${a[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${lit ? '#f3c969' : '#9fb0ee'}" stroke-width="${lit ? 2 : 1}" ${lit ? '' : 'stroke-dasharray="4 6" opacity=".4"'}/>`; }).join('');
-  const stars = pts.map(([x, y], i) => {
-    const on = isDone(S, list[i], D);
-    return on ? `<g class="star on${ui.lit === list[i].id ? ' new' : ''}"><circle cx="${x}" cy="${y}" r="26" fill="url(#halo)"/><path d="${starP(x, y, 13)}" fill="#f3c969" stroke="#ffe3a0" stroke-width="1"/></g>`
-      : `<path class="star" d="${starP(x, y, 10)}" fill="#0b1233" stroke="#b4c2f5" stroke-width="1.5" opacity=".85"/>`;
-  }).join('');
-  return `<svg class="sky" viewBox="0 0 ${W} 260" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false"><defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".65" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient><radialGradient id="halo"><stop offset="0" stop-color="#f3c969" stop-opacity=".6"/><stop offset="1" stop-color="#f3c969" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="260" fill="url(#skyg)"/>${bg}${body}${lines}${stars}<g transform="scale(${W / 1000} 1)"><path d="M0 214Q140 170 300 206T620 200T1000 186V260H0z" fill="#0a1232" opacity=".75"/><path d="M0 232Q200 198 420 228T1000 214V260H0z" fill="#060b22"/></g></svg>`;
+  const nar = narrow.matches, W = nar ? 450 : 1000, H = 340, c = PAL[per], Hz = H * 0.8, n = list.length;
+  const pts = constel(n, W, H, nar), R = n <= 7 ? 16 : n <= 14 ? 13 : 10, on = list.map((h) => isDone(S, h, D));
+  const rn = lcg(5), bg = Array.from({ length: c.bg }, (_, i) => `<circle cx="${(rn() * W).toFixed(0)}" cy="${(rn() * Hz * 0.8).toFixed(0)}" r="${(0.6 + rn() * 1.4).toFixed(1)}" class="t${i % 3}"/>`).join('');
+  const body = { morning: [0.5 * W, 0.62 * H, 34, '#ffe2b0'], day: [0.88 * W, 0.17 * H, 24, '#fff4c8'], evening: [0.62 * W, 0.62 * H, 34, '#ffb060'], night: [0.9 * W, 0.15 * H, 22, '#f5efd5'] }[per];
+  const [bx, by, br, bc] = body;
+  const clouds = [[0.18, 0.2, 1], [0.5, 0.33, 0.8], [0.78, 0.12, 1.1], [0.3, 0.5, 0.7]].map(([x, y, k], i) => `<g class="drift" style="${phase(60 + i * 17)}" opacity="${c.co}"><ellipse cx="${x * W}" cy="${y * H}" rx="${70 * k}" ry="${13 * k}"/><ellipse cx="${x * W + 40 * k}" cy="${y * H - 9 * k}" rx="${42 * k}" ry="${12 * k}"/><ellipse cx="${x * W - 38 * k}" cy="${y * H - 5 * k}" rx="${34 * k}" ry="${10 * k}"/></g>`).join('');
+  const aurora = per === 'night' ? `<g class="aur" style="${phase(18)}" filter="url(#blur8)"><path d="M0 ${0.3 * H}C${0.2 * W} ${0.08 * H} ${0.4 * W} ${0.4 * H} ${0.62 * W} ${0.16 * H}S${0.9 * W} ${0.1 * H} ${W} ${0.26 * H}V${0.4 * H}C${0.8 * W} ${0.3 * H} ${0.6 * W} ${0.5 * H} ${0.4 * W} ${0.36 * H}S${0.1 * W} ${0.5 * H} 0 ${0.44 * H}Z" fill="url(#aurg)"/></g>` : '';
+  const shoot = per === 'night' || per === 'evening' ? `<g class="shoot" style="${phase(per === 'night' ? 13 : 29)}"><line x1="${0.34 * W}" y1="${0.1 * H}" x2="${0.34 * W + 70}" y2="${0.1 * H - 30}" stroke="url(#tail)" stroke-width="2.4" stroke-linecap="round"/><circle cx="${0.34 * W}" cy="${0.1 * H}" r="2.2" fill="#fff"/></g>` : '';
+  const lines = []; for (let i = 0; i + 1 < n; i++) lines.push([i, i + 1, 1]); for (let i = 0; i + 2 < n; i += 3) lines.push([i, i + 2, 0.5]);
+  const ln = lines.map(([a, b, o]) => { const lit = on[a] && on[b]; return `<line x1="${pts[a][0].toFixed(1)}" y1="${pts[a][1].toFixed(1)}" x2="${pts[b][0].toFixed(1)}" y2="${pts[b][1].toFixed(1)}" stroke="${lit ? '#ffd978' : '#cfd9ff'}" stroke-width="${lit ? 2.6 : 1.4}" ${lit ? '' : `stroke-dasharray="3 7" opacity="${0.55 * o}"`}/>`; }).join('');
+  const stars = pts.map(([x, y], i) => on[i]
+    ? `<g class="star on${ui.lit === list[i].id ? ' new' : ''}" style="${phase(5 + (i % 3))}"><circle cx="${x}" cy="${y}" r="${R * 2.8}" fill="url(#halo)"/><path d="${sparkle(x, y, R)}" fill="#fff0b8" opacity=".85"/><path d="${starP(x, y, R)}" fill="url(#gold)" stroke="#fff6d6" stroke-width="1.5" stroke-linejoin="round"/>${ui.lit === list[i].id ? `<circle class="burst" cx="${x}" cy="${y}" r="${R * 1.4}" fill="none" stroke="#ffe9a8" stroke-width="3"/>` : ''}</g>`
+      : `<path class="star" d="${starP(x, y, R)}" fill="#0c1544" fill-opacity=".85" stroke="#dbe4ff" stroke-width="2.4" stroke-linejoin="round"/>`).join('');
+  const land = (flip) => { const m = (x) => (flip ? W - x : x); return `<path d="M${m(0)} ${0.78 * H}Q${m(0.07 * W)} ${0.76 * H} ${m(0.15 * W)} ${0.85 * H}Q${m(0.2 * W)} ${0.93 * H} ${m(0.13 * W)} ${H}L${m(0)} ${H}Z" fill="${c.pine}"/>`; };
+  const pines = [[0.03, 0.84, 78], [0.075, 0.87, 58], [0.115, 0.9, 42], [0.015, 0.95, 50]].map(([x, y, h]) => [[x, y, h], [1 - x - 0.01, y, h * 0.92]]).flat().map(([x, y, h]) => pine(x * W, y * H, h * (nar ? 0.8 : 1))).join('');
+  const rip = Array.from({ length: 6 }, (_, i) => `<path d="M${(0.2 + i * 0.11) * W} ${Hz + 14 + i * 9}h${50 + i * 6}" stroke="#fff" stroke-opacity=".16" stroke-width="1.5" stroke-linecap="round"/>`).join('');
+  return `<svg class="sky" viewBox="0 0 ${W} ${H}" preserveAspectRatio="${nar ? 'xMidYMax' : 'xMaxYMid'} slice" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.sky[0]}"/><stop offset=".6" stop-color="${c.sky[1]}"/><stop offset="1" stop-color="${c.sky[2]}"/></linearGradient>
+<linearGradient id="lakeg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.lake[0]}"/><stop offset="1" stop-color="${c.lake[1]}"/></linearGradient>
+<linearGradient id="mistg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${c.mist}" stop-opacity="0"/><stop offset=".5" stop-color="${c.mist}" stop-opacity=".5"/><stop offset="1" stop-color="${c.mist}" stop-opacity="0"/></linearGradient>
+<linearGradient id="aurg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3cf0b0" stop-opacity="0"/><stop offset=".3" stop-color="#3cf0b0" stop-opacity=".5"/><stop offset=".65" stop-color="#5aa8ff" stop-opacity=".45"/><stop offset="1" stop-color="#b08cff" stop-opacity="0"/></linearGradient>
+<linearGradient id="tail" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#f3b94d"/></linearGradient>
+<radialGradient id="halo"><stop offset="0" stop-color="#ffd978" stop-opacity=".75"/><stop offset="1" stop-color="#ffd978" stop-opacity="0"/></radialGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="${bc}" stop-opacity=".7"/><stop offset="1" stop-color="${bc}" stop-opacity="0"/></radialGradient>
+<filter id="blur8"><feGaussianBlur stdDeviation="9"/></filter><filter id="blur3"><feGaussianBlur stdDeviation="3"/></filter>
+<clipPath id="lakec"><rect x="0" y="${Hz}" width="${W}" height="${H - Hz}"/></clipPath>
+<g id="mts"><path d="${ridge(W, Hz, 0.36 * H, 3)}" fill="${c.far}"/><path d="${ridge(W, Hz, 0.27 * H, 8)}" fill="${c.mid}"/><path d="${ridge(W, Hz, 0.16 * H, 21)}" fill="${c.near}"/></g>
+<g id="cons">${ln}${stars}</g></defs>
+<rect width="${W}" height="${H}" fill="url(#skyg)"/><g fill="#fff" class="bgs">${bg}</g>${aurora}
+<circle cx="${bx}" cy="${by}" r="${br * 4}" fill="url(#glow)"/><circle cx="${bx}" cy="${by}" r="${br}" fill="${bc}"/>${per === 'night' ? `<circle cx="${bx - 7}" cy="${by - 4}" r="5" fill="#000" opacity=".08"/><circle cx="${bx + 8}" cy="${by + 7}" r="3.5" fill="#000" opacity=".08"/>` : ''}
+<g fill="${c.cloud}" filter="url(#blur3)">${clouds}</g>${shoot}
+<use href="#mts"/><rect x="0" y="${0.5 * H}" width="${W}" height="${0.3 * H}" fill="url(#mistg)" class="mist" style="${phase(40)}" filter="url(#blur8)" opacity=".7"/>
+<use href="#cons"/>
+<rect x="0" y="${Hz}" width="${W}" height="${H - Hz}" fill="url(#lakeg)"/>
+<g clip-path="url(#lakec)"><g opacity=".4"><use href="#mts" transform="translate(0 ${Hz * 1.6}) scale(1 -.6)"/></g><g opacity=".5"><use href="#cons" transform="translate(0 ${Hz + 6 + 0.46 * H * 0.45}) scale(1 -.45)"/></g>
+<ellipse cx="${bx}" cy="${Hz + 30}" rx="${br * 1.2}" ry="22" fill="${bc}" opacity=".35" filter="url(#blur3)"/><g class="rip" style="${phase(9)}">${rip}</g></g>
+<rect x="0" y="${Hz - 2}" width="${W}" height="14" fill="${c.mist}" opacity=".18" filter="url(#blur3)"/>
+${land(false)}${land(true)}<path d="${pines}" fill="${c.pine}"/></svg>`;
 }
 
 // ---------- Today
@@ -676,8 +791,8 @@ VIEWS.today = () => {
   const rec = S.days[D] || { water: 0, mood: 0, sleep: 0 }, goal = S.profile.waterGoal;
   const tasks = S.tasks.filter((t) => inArea(t) && (t.date === D || (D === T && !t.done && (!t.date || t.date < T))));
   const days = Array.from({ length: 7 }, (_, i) => addD(T, i - 6));
-  const sk = Object.keys(SKY).map((k) => `<option value="${k}"${S.profile.scene === k ? ' selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('');
-  return `<section class="scene" aria-labelledby="hello">${sceneSvg(all, D, per)}<div class="txt"><p class="date">${esc(longD(T))}</p><h1 id="hello">${hello}${S.profile.name ? ', ' + esc(S.profile.name) : ''}</h1>
+  const sk = Object.keys(PAL).map((k) => `<option value="${k}"${S.profile.scene === k ? ' selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('');
+  return `<section class="scene" aria-labelledby="hello">${sceneSvg(all, D, per)}<div class="scrim"></div><div class="txt"><p class="date">${esc(longD(T))}</p><h1 id="hello">${hello}${S.profile.name ? ', ' + esc(S.profile.name) : ''}</h1>
 <ul class="stats">${all.length ? `<li>${ic('star', 'sm fill')}<b>${dn} of ${all.length}</b> done</li>` : '<li>Add a habit to light your first star.</li>'}<li>${ic('flame', 'sm fill')}<b>${dayStreak(S, T)}</b> day streak</li><li>${ic('plus', 'sm')}<b>${dayPts(S, T)}</b> points today</li></ul></div>
 <div class="skysel"><label for="sky">Sky</label><select id="sky" data-chg="sky"><option value="auto"${S.profile.scene === 'auto' ? ' selected' : ''}>Follow the clock</option>${sk}</select></div></section>
 <div class="cols"><section class="panel" aria-labelledby="hh"><div class="ph"><h2 id="hh">Habits</h2><div class="days" role="group" aria-label="Pick a day">${days.map((d) => {
@@ -968,7 +1083,7 @@ function sideHtml() {
   return `<div class="brand"><b>${ic('star', 'fill')}<span>Night sky</span></b><button class="ib" data-act="collapse" aria-label="${col ? 'Open' : 'Collapse'} the menu" aria-expanded="${!col}">${ic('panel')}</button></div>
 <button class="quick" data-act="quick" aria-keyshortcuts="Control+K Meta+K"><span>${ic('plus')}<span class="lbl">Quick add</span></span><kbd>${/Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'}</kbd></button>
 ${NAV.map(([k, t, i]) => navBtn(k, t, i)).join('')}
-<details class="areas"><summary>${ic('heart')}Life areas</summary><button class="nav" data-act="area" data-id="" aria-pressed="${!ui.area}">All areas</button>${S.profile.areas.map((a) => `<button class="nav" data-act="area" data-id="${esc(a.id)}" aria-pressed="${ui.area === a.id}">${esc(a.name)}</button>`).join('')}<button class="nav" data-act="go" data-id="settings">Edit areas</button></details>
+<details class="areas"><summary>${ic('heart')}<span class="lbl">Life areas</span>${ic('chev', 'chev sm')}</summary><button class="nav" data-act="area" data-id="" aria-pressed="${!ui.area}">All areas</button>${S.profile.areas.map((a) => `<button class="nav" data-act="area" data-id="${esc(a.id)}" aria-pressed="${ui.area === a.id}">${esc(a.name)}</button>`).join('')}<button class="nav" data-act="go" data-id="settings">Edit areas</button></details>
 <div class="grow"></div>${navBtn('settings', 'Settings', 'settings')}
 <div class="lvl"><span class="badge" aria-hidden="true">${lv}</span><span class="meta"><b>Level ${lv}</b>${pts} points<span class="bar" style="display:block;margin-top:4px" aria-hidden="true"><i style="width:${Math.round(((pts - lo) / (hi - lo)) * 100)}%"></i></span></span></div>`;
 }
@@ -976,7 +1091,6 @@ const tabHtml = () => [['today', 'Today', 'sun'], ['calendar', 'Calendar', 'cale
 
 // ---------- showing things
 const F = {};
-let rawText = '';
 function render(focus) {
   if (!S) return;
   const sel = focus === undefined ? sigOf(document.activeElement) : focus;
@@ -1160,7 +1274,7 @@ A.vnew = () => {
       try {
         const u = await shrink(file), id = uid();
         try { await store.set(IMGK + id, u); } catch { throw new Error('There is no space left for this picture. Remove a picture or a note and try again.'); }
-        IM[id] = u; S.vision.push({ id, caption: fd.get('caption').trim() }); touch(); render(); say('Picture added.');
+        IM[id] = u; S.vision.push({ id, caption: fd.get('caption').trim() }); touch(); render(); say('Picture added.'); await flush(); // record it at once, so no tab sees the picture without its record
       } finally { btn.disabled = false; }
     },
   });
@@ -1189,7 +1303,20 @@ A.areadel = async ({ id }) => {
 F.areaadd = (fd) => { const n = fd.get('name').trim(); if (!n) return; S.profile.areas.push({ id: uid(), name: n.slice(0, 40) }); touch(); render('#aan'); };
 A.area = ({ id }) => { ui.area = id; if (ui.view !== 'today' && ui.view !== 'goals') ui.view = 'today'; render(); };
 A.backup = async () => { download(`night-sky-planner-${today()}.json`, await backupText()); say('Your data is downloading.'); };
-A.retry = () => flush();
+A.retry = () => { saveErr = null; bar(); return flush(); };
+A.cTheirs = async () => {
+  if (!(await confirmBox('This drops the changes you made in this tab that are not saved. Download them first if you want to keep them.', 'Use the other version', false))) return;
+  const r = await remote(); await adopt(r.raw);
+};
+A.cMine = async () => {
+  if (!(await confirmBox('This saves what is in this tab over the newer copy from the other tab. Download theirs first if you want to keep it.', 'Keep mine'))) return;
+  loadedRev = (await remote()).rev; conflict = false; bar(); touch(); flush();
+};
+A.dlTheirs = async () => { const r = await remote(); download('night-sky-planner-other-tab.json', r.raw ?? ''); };
+A.goOn = async () => {
+  if (!(await confirmBox('From now on the planner saves its cleaned copy over the original. The items that were set aside are gone from it. Download what is saved first if you want to keep them.', 'Continue and save', false))) return;
+  hold = false; aside = null; bar(); touch(); flush();
+};
 A.restore = () => $('#restorefile').click();
 C.restorefile = async (el) => {
   const file = el.files[0]; el.value = '';
@@ -1207,12 +1334,24 @@ C.restorefile = async (el) => {
   say('Your data was loaded.');
 };
 async function replaceAll(data, images) {
-  dirty = false; clearTimeout(saveT); await chain;
-  const old = S.vision.map((v) => v.id), wrote = [];
-  try { for (const id of Object.keys(images)) { await store.set(IMGK + id, images[id]); wrote.push(id); } await store.set(KEY, JSON.stringify(data)); }
-  catch (e) { for (const id of wrote) if (!old.includes(id)) await store.del(IMGK + id).catch(() => {}); throw new Error(`Could not save it, so nothing was changed. ${e.message || ''}`); }
-  for (const id of old) if (!(id in images)) await store.del(IMGK + id).catch(() => {});
-  S = data; for (const k of Object.keys(IM)) delete IM[k]; Object.assign(IM, images);
+  await flush();
+  if (dirty || conflict) throw new Error('Your current changes could not be saved first, so nothing was changed.');
+  await loadImgs();
+  const r = await remote();
+  if (r.rev > loadedRev) throw new Error('Another tab saved newer changes, so nothing was changed. Reload this tab first.');
+  const old = S.vision.map((v) => v.id), oldIM = { ...IM }, wrote = [], gone = [];
+  data.rev = loadedRev + 1;
+  try {
+    for (const id of old) if (!(id in images)) { await store.del(IMGK + id); gone.push(id); }   // makes room first
+    for (const id of Object.keys(images)) { await store.set(IMGK + id, images[id]); wrote.push(id); }
+    await store.set(KEY, JSON.stringify(data));    // last, so a failure before this leaves the saved record untouched
+  } catch (e) {
+    let back = true;
+    for (const id of wrote) if (!old.includes(id)) await store.del(IMGK + id).catch(() => { back = false; });
+    for (const id of [...gone, ...wrote.filter((i) => old.includes(i))]) if (oldIM[id]) await store.set(IMGK + id, oldIM[id]).catch(() => { back = false; });
+    throw new Error(`Could not load it, so your data is unchanged. ${nice(e)}${back ? '' : ' Some pictures could not be put back. Download your data now.'}`);
+  }
+  S = data; loadedRev = data.rev; for (const k of Object.keys(IM)) delete IM[k]; Object.assign(IM, images);
   Object.assign(ui, { date: null, area: '' }); ui.jr = { sel: '', q: '' }; ui.nt = { sel: '', q: '' }; ui.cal = { m: '', sel: '' }; ui.mo = { m: '' };
   setStatus('Saved'); render('h1');
 }
@@ -1220,7 +1359,7 @@ A.wipe = async () => {
   if (!(await confirmBox('This deletes all your habits, goals, journal, notes, money, books and pictures from this browser. It cannot be undone. Download your data first if you want to keep it.', 'Delete everything'))) return;
   dirty = false; clearTimeout(saveT); await chain;
   for (const k of await store.keys('planner:')) await store.del(k);
-  S = blank(); for (const k of Object.keys(IM)) delete IM[k];
+  S = blank(); loadedRev = 0; conflict = false; hold = false; aside = null; saveErr = null; bar(); for (const k of Object.keys(IM)) delete IM[k];
   ui.view = 'today'; ui.date = null; ui.area = ''; setStatus('');
   render('h1');
 };
@@ -1274,9 +1413,9 @@ document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); if (S && !dlg.open) run(A.quick); }
   else if (e.key === 'Escape') { const m = $('details.menu[open]'); if (m) { m.open = false; $('summary', m).focus(); } }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else clockTick(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else { clockTick(); checkRemote(); } });
 addEventListener('pagehide', flush);
-addEventListener('focus', () => clockTick());
+addEventListener('focus', () => { clockTick(); checkRemote(); });
 
 // midnight, clock changes and the sky: checked every few seconds and whenever the page comes back
 let lastDay = today(), lastPer = period(new Date().getHours());
@@ -1301,18 +1440,54 @@ A.reopen = () => boot();
 A.rawdl = () => download('night-sky-planner-saved.json', rawText);
 A.fresh = async () => {
   if (!(await confirmBox('Start with an empty planner? The saved data that could not be read is replaced as soon as you finish the first-open steps. Download it first if you want to keep it.', 'Start fresh'))) return;
-  blocked = false; S = blank(); $('#boot').hidden = true; render('h1');
+  blocked = false; S = blank(); loadedRev = (await remote()).rev; $('#boot').hidden = true; render('h1');
 };
+/** Our own saved data: keep every item that is valid and set the rest aside, so one bad item never blocks the planner. */
+function salvage(o) {
+  if (!isO(o) || (o.v != null && o.v !== 1)) return null;
+  const out = [], kept = { v: 1 };
+  try { clean({ v: 1, profile: o.profile }); kept.profile = o.profile; } catch { if (o.profile != null) out.push('settings'); }
+  const base = { v: 1, profile: kept.profile };
+  for (const k of ['habits', 'tasks', 'events', 'goals', 'books', 'money', 'vision', 'notes', 'reviews']) {
+    if (o[k] == null) continue;
+    if (!Array.isArray(o[k])) { out.push(k); continue; }
+    kept[k] = o[k].filter((it, i) => { try { clean({ ...base, [k]: [it] }); return true; } catch { out.push(`${k} ${i + 1}`); return false; } });
+  }
+  for (const k of ['log', 'days', 'journal', 'budgets']) {
+    if (o[k] == null) continue;
+    if (!isO(o[k])) { out.push(k); continue; }
+    kept[k] = {};
+    for (const key of Object.keys(o[k])) { try { clean({ ...base, [k]: { [key]: o[k][key] } }); kept[k][key] = o[k][key]; } catch { out.push(`${k} ${key}`); } }
+  }
+  for (const k of ['draft', 'timer']) if (o[k] != null) { try { clean({ ...base, [k]: o[k] }); kept[k] = o[k]; } catch { out.push(k); } }
+  kept.rev = Number.isInteger(o.rev) ? o.rev : 0;
+  try { const n = clean(kept); if (!kept.profile) n.profile.setup = true; return { S: n, aside: out }; } catch { return null; }
+}
 async function boot() {
   let raw;
   try { raw = await store.get(KEY); } catch (e) { return fatal('read', e); }
+  rawText = raw ?? ''; hold = false; aside = null; conflict = false;
   if (raw == null) S = blank();
   else {
-    try { let o; try { o = JSON.parse(raw); } catch { throw new Error('The saved data is damaged.'); } S = clean(o); }
-    catch (e) { rawText = raw; return fatal('data', e); }
+    let o;
+    try { try { o = JSON.parse(raw); } catch { throw new Error('The saved data is damaged.'); } S = clean(o); }
+    catch (e) {
+      const sv = salvage(o);
+      if (!sv) return fatal('data', e);
+      S = sv.S; aside = sv.aside; hold = aside.length > 0;
+    }
   }
-  blocked = false; lastDay = today(); render(null);
-  if (raw != null) store.keys(IMGK).then((ks) => ks.forEach((k) => { if (!S.vision.some((v) => IMGK + v.id === k)) store.del(k).catch(() => {}); })).catch(() => {});
+  loadedRev = S.rev; blocked = false; lastDay = today(); render(null); bar();
+  if (raw != null && !hold) setTimeout(cleanPictures, 15000);
+}
+/** Pictures nobody points to any more. Looks at the saved record again right before deleting, because another tab may have just added one. */
+async function cleanPictures() {
+  if (!S || blocked || hold || conflict) return;
+  try {
+    const ks = await store.keys(IMGK), r = await remote(), ids = new Set(S.vision.map((v) => v.id));
+    for (const v of JSON.parse(r.raw).vision || []) ids.add(v.id);
+    for (const k of ks) if (!ids.has(k.slice(IMGK.length))) await store.del(k);
+  } catch { /* leave them: a few spare bytes are better than a lost picture */ }
 }
 boot();
 })();

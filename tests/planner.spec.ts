@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { newUser, publish } from './helpers';
+import type { BrowserContext } from '@playwright/test';
 
 // The night sky planner (tests/fixtures/planner.html). Most tests open the file on its own, where it keeps
 // its data in localStorage. One test publishes it and checks window.storage inside the locked frame.
@@ -288,6 +289,7 @@ test('a picture is shrunk before it is saved', async ({ page }) => {
     const url = localStorage.getItem(k[0])!;
     return { n: k.length, len: url.length, type: url.slice(0, 15) };
   });
+  expect((await stored(page)).vision).toHaveLength(1); // the record is saved straight after the picture, not later
   expect(info.n).toBe(1);
   expect(info.len).toBeLessThanOrEqual(45000);
   expect(info.type).toMatch(/^data:image\/(webp|jpeg)/);
@@ -499,4 +501,229 @@ test('keeps its data with window.storage inside the locked frame, and downloads 
   const file = info.outputPath('frame.json');
   await dl.saveAs(file);
   expect(JSON.parse(readFileSync(file, 'utf8')).data.profile.name).toBe('Frame');
+});
+
+
+// ---- two tabs, backups near the limit, damaged data, the scene
+const PIC = (n: number) => 'data:image/jpeg;base64,' + 'A'.repeat(n);
+const QUOTA = () => {
+  // the same 1 MB rule the host applies, and a switch to make the main record fail
+  const set = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k: string, v: string) {
+    if (String(k).startsWith('planner:')) {
+      let n = String(k).length + String(v).length;
+      for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i)!; if (kk.startsWith('planner:') && kk !== k) n += kk.length + localStorage.getItem(kk)!.length; }
+      if (n > 1000000) throw new DOMException('full', 'QuotaExceededError');
+      if ((window as unknown as { __failMain?: boolean }).__failMain && k === 'planner:main') throw new Error('disk error');
+    }
+    return set.call(this, k, v);
+  };
+};
+const twoTabs = async (browser: import('@playwright/test').Browser) => {
+  const ctx: BrowserContext = await browser.newContext({ timezoneId: 'Europe/London', locale: 'en-US' });
+  await ctx.addInitScript(([s, img]) => { if (!localStorage.getItem('planner:main')) { localStorage.setItem('planner:main', s); localStorage.setItem('planner:img:p1', img); } }, [JSON.stringify(seedState()), IMG]);
+  const a = await ctx.newPage(), b = await ctx.newPage();
+  await open(a); await open(b);
+  return [a, b] as const;
+};
+const addTask = async (p: Page, t: string) => { await p.getByLabel('New task').fill(t); await p.getByRole('button', { name: 'Add task' }).click(); };
+
+test('two tabs: a tab that has nothing unsaved quietly takes the newer data', async ({ browser }) => {
+  const [a, b] = await twoTabs(browser);
+  await addTask(a, 'From tab one');
+  await saved(a);
+  await b.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(b.getByText('From tab one')).toBeVisible();
+  await expect(b.getByRole('alert')).toHaveCount(0);
+  await addTask(b, 'From tab two');
+  await saved(b);
+  const s = await stored(b);
+  expect(s.tasks.map((t: { title: string }) => t.title)).toEqual(expect.arrayContaining(['From tab one', 'From tab two']));
+});
+
+test('two tabs: a tab with unsaved typing never overwrites newer data, and the person chooses', async ({ browser }) => {
+  const [a, b] = await twoTabs(browser);
+  await addTask(a, 'From tab one');
+  await saved(a);
+  await addTask(b, 'From tab two'); // b still has the old copy
+  await expect(b.getByRole('alert')).toContainText('Another tab saved newer changes');
+  let s = await stored(b);
+  expect(s.tasks.map((t: { title: string }) => t.title)).toContain('From tab one');
+  expect(s.tasks.map((t: { title: string }) => t.title)).not.toContain('From tab two');
+  await b.getByRole('button', { name: 'Keep mine' }).click();
+  await b.getByRole('dialog').getByRole('button', { name: 'Keep mine' }).click();
+  await saved(b);
+  s = await stored(b);
+  expect(s.tasks.map((t: { title: string }) => t.title)).toContain('From tab two');
+  // and the other way round
+  await addTask(a, 'Third'); // a is now behind
+  await expect(a.getByRole('alert')).toContainText('Another tab saved newer changes');
+  await a.getByRole('button', { name: 'Use the other tab’s version' }).click();
+  await a.getByRole('dialog').getByRole('button', { name: 'Use the other version' }).click();
+  await expect(a.getByText('From tab two')).toBeVisible();
+  await expect(a.getByText('Third')).toHaveCount(0);
+  await expect(a.getByRole('alert')).toHaveCount(0);
+});
+
+test('two tabs, in the real locked frame', async ({ browser }) => {
+  test.skip(!!process.env.SITE_URL, 'Needs the dev sign-in link');
+  test.setTimeout(120_000);
+  const a = await newUser(browser);
+  await a.context().route('https://fonts.googleapis.com/**', (r) => r.abort());
+  const id = (await publish(a, { title: 'Night sky planner', kind: 'tool', content: readFileSync(FILE, 'utf8') }))!;
+  const fa = a.frameLocator('iframe.frame');
+  await fa.getByLabel('What should we call you?').fill('Frame');
+  await fa.getByRole('button', { name: 'Start planning' }).click();
+  await expect(fa.locator('#status')).toHaveText('Saved');
+  const b = await a.context().newPage();
+  await b.goto(`/a/${id}`);
+  const fb = b.frameLocator('iframe.frame');
+  await expect(fb.getByRole('heading', { level: 1 })).toContainText('Frame');
+  const add = async (f: typeof fa, t: string) => { await f.getByLabel('New task').fill(t); await f.getByRole('button', { name: 'Add task' }).click(); };
+  await add(fa, 'From tab one');
+  await expect(fa.locator('#status')).toHaveText('Saved');
+  await add(fb, 'From tab two'); // b has the old copy
+  // tab two either takes tab one's data quietly when it wakes, or stops and asks: it never overwrites
+  await expect(fb.getByText('From tab one').or(fb.getByRole('alert'))).toBeVisible();
+  await a.reload();
+  await expect(fa.getByText('From tab one')).toBeVisible(); // what tab one saved is still there
+});
+
+test.describe('near the 1 MB limit', () => {
+  const oldState = () => { const s = seedState(); s.profile.name = 'Old'; s.vision = Array.from({ length: 12 }, (_, i) => ({ id: 'o' + i, caption: 'old' + i })); return s; };
+  const backupFile = () => {
+    const d = seedState(); d.profile.name = 'Backup'; d.vision = Array.from({ length: 12 }, (_, i) => ({ id: 'b' + i, caption: 'new' + i }));
+    const images = Object.fromEntries(d.vision.map((v) => [v.id, PIC(44000)]));
+    const f = join(mkdtempSync(join(tmpdir(), 'pl-')), 'backup.json');
+    writeFileSync(f, JSON.stringify({ app: 'night-sky-planner', version: 1, data: d, images }));
+    return f;
+  };
+  const prep = async (page: Page) => {
+    await page.addInitScript(([s]) => { if (!localStorage.getItem('planner:main')) { localStorage.setItem('planner:main', s); for (let i = 0; i < 12; i++) localStorage.setItem('planner:img:o' + i, 'data:image/jpeg;base64,' + 'B'.repeat(44000)); } }, [JSON.stringify(oldState())]);
+    await page.addInitScript(QUOTA);
+    await open(page);
+    await go(page, 'Settings');
+  };
+  test('a backup that fits on its own always loads', async ({ page }) => {
+    await prep(page);
+    await page.locator('#restorefile').setInputFiles(backupFile());
+    await dialog(page).getByRole('button', { name: 'Replace my data' }).click();
+    await expect(page.locator('#toast')).toHaveText('Your data was loaded.');
+    const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('planner:img:')).sort());
+    expect(keys).toHaveLength(12);
+    expect(keys.every((k) => k.includes(':b'))).toBe(true);
+    expect((await stored(page)).profile.name).toBe('Backup');
+  });
+  test('if a step fails in the middle the old data comes back untouched', async ({ page }) => {
+    await prep(page);
+    await page.locator('#restorefile').setInputFiles(backupFile());
+    await page.evaluate(() => { (window as unknown as { __failMain: boolean }).__failMain = true; });
+    await dialog(page).getByRole('button', { name: 'Replace my data' }).click();
+    await expect(page.locator('#toast')).toContainText('your data is unchanged');
+    const r = await page.evaluate(() => ({
+      keys: Object.keys(localStorage).filter((k) => k.startsWith('planner:img:')).sort(),
+      same: Array.from({ length: 12 }, (_, i) => localStorage.getItem('planner:img:o' + i) === 'data:image/jpeg;base64,' + 'B'.repeat(44000)).every(Boolean),
+      name: JSON.parse(localStorage.getItem('planner:main')!).profile.name,
+    }));
+    expect(r.keys).toHaveLength(12);
+    expect(r.keys.every((k) => k.includes(':o'))).toBe(true);
+    expect(r.same).toBe(true);
+    expect(r.name).toBe('Old');
+    await go(page, 'Today');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Old'); // still showing the old data
+  });
+});
+
+test('picture cleanup keeps a picture another tab just recorded', async ({ page }) => {
+  await seed(page);
+  await open(page);
+  await page.evaluate((img) => {
+    const m = JSON.parse(localStorage.getItem('planner:main')!); m.rev = 5; m.vision.push({ id: 'zz', caption: 'new' }); // as if another tab saved it
+    localStorage.setItem('planner:img:zz', img); localStorage.setItem('planner:main', JSON.stringify(m)); localStorage.setItem('planner:img:orphan', img);
+  }, IMG);
+  await page.clock.fastForward(16_000);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('planner:img:orphan'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('planner:img:zz'))).not.toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('planner:img:p1'))).not.toBeNull();
+});
+
+test('one bad saved item does not block the planner, and the original is kept until you say so', async ({ page }) => {
+  const s = seedState() as Record<string, unknown>;
+  (s.habits as unknown[]).push({ id: 'bad', name: '' });
+  (s.money as unknown[]).push({ id: 'badm', date: 'nope', type: 'out', cents: 5, cat: 'Food' });
+  const raw = JSON.stringify(s);
+  await page.addInitScript((r) => { if (!localStorage.getItem('planner:main')) localStorage.setItem('planner:main', r); }, raw);
+  await open(page);
+  await expect(page.getByRole('alert')).toContainText('2 saved items could not be read');
+  await expect(card(page, 'Read')).toBeVisible(); // the valid items are all there
+  await addTask(page, 'While paused');
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => localStorage.getItem('planner:main'))).toBe(raw); // the original is untouched
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download what is saved' }).click()]);
+  expect(readFileSync((await dl.path())!, 'utf8')).toBe(raw);
+  await page.getByRole('button', { name: 'Continue and save' }).click();
+  await dialog(page).getByRole('button', { name: 'Continue and save' }).click();
+  await saved(page);
+  const n = await stored(page);
+  expect(n.habits).toHaveLength(3);
+  expect(n.money).toHaveLength(2);
+  expect(n.tasks.some((t: { title: string }) => t.title === 'While paused')).toBe(true);
+});
+
+test('a save refused because the storage is full says so in the planner (locked frame)', async ({ browser }) => {
+  test.skip(!!process.env.SITE_URL, 'Needs the dev sign-in link');
+  test.setTimeout(120_000);
+  const page = await newUser(browser);
+  await page.context().route('https://fonts.googleapis.com/**', (r) => r.abort());
+  await publish(page, { title: 'Night sky planner', kind: 'tool', content: readFileSync(FILE, 'utf8') });
+  const f = page.frameLocator('iframe.frame');
+  await f.getByLabel('What should we call you?').fill('Full');
+  await f.getByRole('button', { name: 'Start planning' }).click();
+  await expect(f.locator('#status')).toHaveText('Saved');
+  await f.locator('body').evaluate(() => (window as unknown as { storage: { set: (k: string, v: string, s: boolean) => Promise<unknown> } }).storage.set('pad', 'x'.repeat(1_030_000), false));
+  await f.getByRole('button', { name: 'Notes', exact: true }).click();
+  await f.getByRole('button', { name: 'New note' }).click();
+  await f.locator('#ntb').fill('y'.repeat(60_000));
+  await expect(f.getByRole('alert')).toContainText('no space left');
+  await f.locator('body').evaluate(() => (window as unknown as { storage: { delete: (k: string, s: boolean) => Promise<unknown> } }).storage.delete('pad', false));
+  await f.getByRole('button', { name: 'Try again' }).click();
+  await expect(f.locator('#status')).toHaveText('Saved');
+  await expect(f.getByRole('alert')).toHaveCount(0);
+});
+
+test('the scene: four skies, text stays readable, and it works at 14 stars', async ({ page }) => {
+  test.setTimeout(120_000);
+  const s = seedState();
+  s.habits = Array.from({ length: 14 }, (_, i) => ({ ...s.habits[0], id: 'k' + i, name: 'Habit ' + i }));
+  s.log = { '2026-03-10': Object.fromEntries(Array.from({ length: 9 }, (_, i) => ['k' + i, 20])) } as never;
+  await seed(page, s);
+  await open(page);
+  await page.addStyleTag({ content: '.scene .txt>*{visibility:hidden!important}' });
+  for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await page.waitForTimeout(400);
+    for (const sky of ['morning', 'day', 'evening', 'night']) {
+      await page.getByLabel('Sky').selectOption(sky);
+      await expect(page.locator('.scene .star.on')).toHaveCount(9);
+      expect(await page.locator('.scene .star:not(.on)').count()).toBe(5);
+      const bx = (await page.locator('.scene .txt').evaluate((e) => { // the words themselves: the box around the date, the heading and the numbers
+        const r = [...e.children].map((c) => c.getBoundingClientRect());
+        const x = Math.min(...r.map((q) => q.left)), y = Math.min(...r.map((q) => q.top));
+        return { x, y, width: Math.max(...r.map((q) => q.right)) - x, height: Math.max(...r.map((q) => q.bottom)) - y };
+      }));
+      const png = (await page.screenshot({ clip: { x: bx.x, y: bx.y, width: bx.width, height: bx.height } })).toString('base64'); // 2px in, so a neighbour's edge pixel is not counted
+      // the brightest pixel behind the text must still give 4.5:1 with the palest text colour (#ffe3a0)
+      const worst = await page.evaluate(async (b64) => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
+        const d = x.getImageData(0, 0, c.width, c.height).data; let max = 0;
+        const lin = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+        for (let i = 0; i < d.length; i += 4) max = Math.max(max, 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]));
+        return max;
+      }, png);
+      const text = 0.78; // luminance of #ffe3a0
+      expect((text + 0.05) / (worst + 0.05), `${sky} at ${size.width}px`).toBeGreaterThanOrEqual(4.5);
+      await page.locator('.scene').screenshot({ path: test.info().outputPath(`scene-${size.width}-${sky}.png`) });
+    }
+  }
 });
