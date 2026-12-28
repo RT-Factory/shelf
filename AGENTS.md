@@ -68,14 +68,14 @@ Read this file for every task. Open a document when its subject is in scope.
 - 2026-12-18: Phase 4 (live rooms) built and tested locally (`src/room.ts`, `src/worker.ts`,
   business rules §5e, `/rooms`).
 - 2026-12-26: Phase 4 deployed in v0.0.4, with the Durable Object migration (`v1`). The live tests
-  skip rooms (they need the dev sign-in). Open: update the live Snakes and ladders artefact from
-  `tests/fixtures/rooms/snakes-and-ladders.html`, play it with two accounts, and do the usage check.
+  skip rooms (they need the dev sign-in). Open: the usage check (one hour, 2 people).
 - 2026-12-27: Themes Sepia, Ocean, Midnight and High contrast (`src/lib/theme.ts`, `tokens.css`), a
   theme picker for everyone, and the version (from `package.json`) in the footer.
 - 2026-12-27: Theme picker moved to an icon in the header (changes at once; gone from the footer and
   Settings). Invite links for live rooms (`/a/<id>?room=NAME`, `shelf.room.invited()`, `room.link`),
-  and signed-out guests can play. Built and tested locally. After the release, update the live
-  Snakes and ladders artefact from the fixture: that also brings the dropdown arrow fix.
+  and signed-out guests can play. Deployed in v0.0.7.
+- 2026-12-28: Live Snakes and ladders artefact updated from the fixture (online play, dropdown arrow
+  fix). Checked live with two signed-out browsers joining by invite link. Not tried on real phones.
 
 Update this list when a phase starts or ends.
 
