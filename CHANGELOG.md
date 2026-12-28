@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.0.8](https://github.com/RT-Factory/shelf/compare/v0.0.7...v0.0.8) (2026-12-28)
+
+
+### Features
+
+* a night sky planner that keeps its data in your browser ([#32](https://github.com/RT-Factory/shelf/issues/32)) ([6db21b2](https://github.com/RT-Factory/shelf/commit/6db21b2698ead2e3b9a4543265e09452ab066e6a))
+* coloured circles in the theme menu ([#29](https://github.com/RT-Factory/shelf/issues/29)) ([6fdba64](https://github.com/RT-Factory/shelf/commit/6fdba64c4b20a4e1fb0121ffd98745d088b3106c))
+* Ludo, for two to four players on one device or online ([#33](https://github.com/RT-Factory/shelf/issues/33)) ([6244f8a](https://github.com/RT-Factory/shelf/commit/6244f8ab9c613acdef19cde471d49ba2105814df))
+* more snakes, with special ones, in Snakes and ladders ([#31](https://github.com/RT-Factory/shelf/issues/31)) ([ccaaa16](https://github.com/RT-Factory/shelf/commit/ccaaa1607c8b1ec1fb4aae99671e8459be2fbbbc))
+
 ## [0.0.7](https://github.com/RT-Factory/shelf/compare/v0.0.6...v0.0.7) (2026-12-27)
 
 
