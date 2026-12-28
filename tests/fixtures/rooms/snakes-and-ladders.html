@@ -21,6 +21,32 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:20
 .board{background:var(--edge);padding:10px;border-radius:18px;box-shadow:0 10px 0 rgba(0,0,0,.25)}
 svg{display:block;width:100%;height:auto;border-radius:10px}
 .tok{transition:transform .17s ease-in-out}
+.tk{transform-box:fill-box;transform-origin:center;transition:transform .5s,opacity .5s}
+.tk.swal{transform:scale(.15);opacity:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sn .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+.tongue{transform-box:fill-box;transform-origin:left center;animation:flick 3s infinite}
+@keyframes flick{0%,72%,100%{transform:scaleX(0)}78%,90%{transform:scaleX(1)}}
+.wig{animation:wig 3.2s ease-in-out infinite alternate}
+@keyframes wig{from{transform:rotate(-1.3deg)}to{transform:rotate(1.3deg)}}
+.rat{transform-box:fill-box;transform-origin:left center;animation:rat .22s linear infinite alternate}
+@keyframes rat{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.zz{animation:zz 2.6s ease-in-out infinite}
+@keyframes zz{0%{opacity:.35;transform:translateY(4px)}60%{opacity:1}100%{opacity:.35;transform:translateY(-6px)}}
+.glow{animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{50%{opacity:.35}}
+.head{transform-box:fill-box;transform-origin:center}
+.mouth{opacity:0}.bite .mouth{opacity:1}
+.bite .head{animation:lunge .8s ease-in-out}
+@keyframes lunge{40%{transform:scale(1.5)}}
+.arrive{animation:arrive 1s ease-out}
+@keyframes arrive{from{opacity:0}}
+#status{margin:10px 0 0;color:#fff;background:#1a0b08;border-radius:10px;padding:6px 12px;font-size:16px}
+html.paused *{animation-play-state:paused!important}
+details{background:light-dark(#fff,#34201a);border-radius:12px;padding:0 12px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+details ul{margin:0 0 10px;padding-left:20px}
 .tok.slide{transition:transform .7s cubic-bezier(.5,0,.3,1)}
 aside{background:var(--panel);border-radius:18px;padding:18px;display:grid;gap:14px}
 h2{margin:0;font-size:20px;line-height:1.2}
@@ -50,7 +76,7 @@ ol li span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
 .tools{display:flex;gap:10px;flex-wrap:wrap}
 .win{background:#1f6fd1;color:#fff;border-radius:12px;padding:12px;font-size:18px;font-weight:700}
 [hidden]{display:none!important}
-@media(prefers-reduced-motion:reduce){.tok,.tok.slide{transition:none}.die.shake{animation:none}}
+@media(prefers-reduced-motion:reduce){.tok,.tok.slide,.tk{transition:none}.die.shake,.sn .eye,.tongue,.wig,.rat,.zz,.glow,.bite .head,.arrive{animation:none}}
 </style>
 </head>
 <body>
@@ -59,16 +85,17 @@ ol li span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
 <p>Two to four players, on one device or online. First to square 100 wins.</p>
 </header>
 <main>
-<div class="board"><svg id="svg" viewBox="0 0 1000 1000" role="img" aria-label="Snakes and ladders board"></svg></div>
+<div class="board"><svg id="svg" viewBox="0 0 1000 1000" role="img" aria-label="Snakes and ladders board" aria-describedby="boardtxt"></svg><p id="status" hidden></p><p id="boardtxt" class="sr"></p></div>
 <aside>
 <section id="setup">
 <h2>New game</h2>
 <p><label for="count">Players</label>
 <select id="count"><option value="2">2 players</option><option value="3">3 players</option><option value="4" selected>4 players</option></select></p>
 <div id="names" style="display:grid;gap:8px"></div>
-<div class="checks">
+<div class="checks" id="checks">
 <label><input type="checkbox" id="exact" checked> Need the exact roll to land on 100</label>
 <label><input type="checkbox" id="six" checked> Roll a 6 to go again</label>
+<label><input type="checkbox" id="special" checked> Special snakes (moving, sleeping and venom)</label>
 </div>
 <button id="start">Start game</button>
 </section>
@@ -84,7 +111,7 @@ ol li span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
 <h2>Room <span id="rc"></span></h2>
 <ol id="who"></ol>
 <p id="lobmsg" role="status" style="margin:0"></p>
-<div class="tools"><button id="ostart">Start game</button><button class="ghost" id="olink">Copy invite link</button><button class="ghost" id="oleave">Leave room</button></div>
+<div class="tools" id="lobtools"><button id="ostart">Start game</button><button class="ghost" id="olink">Copy invite link</button><button class="ghost" id="oleave">Leave room</button></div>
 </section>
 <section id="play" hidden style="display:grid;gap:14px">
 <ol id="list"></ol>
@@ -93,6 +120,11 @@ ol li span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
 <p id="msg" aria-live="polite"></p>
 </div>
 <div id="win" class="win" hidden></div>
+<details id="how" hidden><summary>How the snakes work</summary><ul>
+<li>Moving snake: one snake slithers to a new place every 3 rounds. A round ends when the last player has had a turn. The board shows how many rounds are left.</li>
+<li>Sleeping snakes: two snakes take turns to sleep. They swap every 2 rounds. A sleeping snake has closed eyes and “Zzz”. It does not bite.</li>
+<li>Venom: the red snake with fangs and drips is venomous. If it bites you, you miss your next turn, even after a 6.</li>
+</ul></details>
 <div class="tools">
 <button class="ghost" id="undo">Undo move</button>
 <button class="ghost" id="skip" hidden>Skip their turn</button>
@@ -106,14 +138,17 @@ ol li span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
 <script>
 {
 const COLORS=[['Red','#e53935'],['Blue','#1e63d6'],['Green','#2e9d4a'],['Purple','#8e3fd0']];
-const SNAKES={97:61,89:52,76:37,62:18,48:26,34:6};
-const LADDERS={3:22,8:30,20:41,28:55,45:84,51:67,71:91,80:99};
+// 10 snakes and 6 ladders. h = head (the bite square), t = tail. sl = which sleeper (0 or 1). mv = the moving snake.
+const LADDERS={9:29,11:55,18:44,48:74,51:71,68:88};
+const SN=[{k:'viper',n:'viper',h:57,t:13,sl:1},{k:'stripe',n:'garter snake',h:22,t:3},{k:'coral',n:'coral snake',h:84,t:46},{k:'python',n:'python',h:78,t:21,sl:0},{k:'python',n:'python',h:16,t:2},{k:'cobra',n:'cobra',h:95,t:65},{k:'viper',n:'viper',h:15,t:5},{k:'stripe',n:'garter snake',h:81,t:62},{k:'rattle',n:'rattlesnake',h:43,t:19,venom:1},{k:'anaconda',n:'anaconda',mv:1}];
+const MOVES=[[72,49],[25,12],[92,52],[54,28]]; // places of the moving snake, one every 3 rounds
+const KIND={cobra:['#c8a24c','#6b4e12'],python:['#a8832f','#4a3410'],coral:['#d62828','#111'],viper:['#86a05e','#2f3d1c'],rattle:['#d9a964','#6a3e14'],stripe:['#3fa34d','#17602a'],anaconda:['#4d6b2a','#14230a']};
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const $=id=>document.getElementById(id);
 const svg=$('svg'),NS='http://www.w3.org/2000/svg';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let S=null,busy=false;
+let S=null,busy=false,snKey=null,prevMv=null,gen=0,lag=0; // gen changes whenever S is replaced, so an old move stops
 // Online (Shelf live rooms): R is the room. The first player in the room is the host: only the host
 // starts, restarts and skips. A roll is sent as {type:'roll',n}; every device moves the token itself.
 let R=null,queue=Promise.resolve();
@@ -123,49 +158,118 @@ const isHost=()=>!!R&&players()[0]?.id===R.you.id;
 const mine=()=>!R||(S&&S.players[S.turn].pid===R.you.id);
 const here=pid=>!R||R.people.some(p=>p.id===pid);
 const send=m=>R&&R.send(m).catch(e=>{$('msg').textContent=e.message});
+const sp=()=>S?S.opts.special:$('special').checked;
 const pub=()=>({...S,hist:[],log:S.log.slice(-10)});
 
 const xy=n=>{const r=Math.floor((n-1)/10),c=r%2?9-(n-1)%10:(n-1)%10;return[c*100+50,(9-r)*100+50]};
 
 function drawBoard(){
-  let h='<defs><linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#c98a4b"/><stop offset="1" stop-color="#8a5526"/></linearGradient></defs>';
+  let nums='',h='<defs><linearGradient id="wood" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#c98a4b"/><stop offset="1" stop-color="#8a5526"/></linearGradient></defs>';
   for(let n=1;n<=100;n++){const[x,y]=xy(n);const r=Math.floor((n-1)/10),c=(n-1)%10;
-    h+=`<rect x="${x-50}" y="${y-50}" width="100" height="100" fill="${(r+c)%2?'var(--tileB)':'var(--tileA)'}"/>`+
-    `<text x="${x-42}" y="${y-28}" font-size="22" font-weight="700" fill="#7a4a1a" font-family="Baloo 2,sans-serif">${n}</text>`}
+    h+=`<rect x="${x-50}" y="${y-50}" width="100" height="100" fill="${(r+c)%2?'var(--tileB)':'var(--tileA)'}"/>`;
+    nums+=`<text x="${x-42}" y="${y-28}" font-size="22" font-weight="700" fill="#6b3d12" stroke="#fff3c4" stroke-width="4" paint-order="stroke" font-family="Baloo 2,sans-serif">${n}</text>`}
   const[sx,sy]=xy(1),[fx,fy]=xy(100);
-  h+=`<text x="${sx}" y="${sy+36}" text-anchor="middle" font-size="18" font-weight="800" fill="#b3261e" font-family="Baloo 2,sans-serif">START</text>`;
-  h+=`<text x="${fx}" y="${fy+36}" text-anchor="middle" font-size="18" font-weight="800" fill="#b3261e" font-family="Baloo 2,sans-serif">FINISH</text>`;
+  nums+=`<text x="${sx}" y="${sy+36}" text-anchor="middle" font-size="18" font-weight="800" fill="#b3261e" stroke="#fff3c4" stroke-width="4" paint-order="stroke" font-family="Baloo 2,sans-serif">START</text>`;
+  nums+=`<text x="${fx}" y="${fy+36}" text-anchor="middle" font-size="18" font-weight="800" fill="#b3261e" stroke="#fff3c4" stroke-width="4" paint-order="stroke" font-family="Baloo 2,sans-serif">FINISH</text>`;
   for(const a in LADDERS){const[x1,y1]=xy(+a),[x2,y2]=xy(LADDERS[a]);const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),px=-dy/L*20,py=dx/L*20;
     let g=`<line x1="${x1+px+6}" y1="${y1+py+8}" x2="${x2+px+6}" y2="${y2+py+8}" stroke="rgba(0,0,0,.18)" stroke-width="10"/><line x1="${x1-px+6}" y1="${y1-py+8}" x2="${x2-px+6}" y2="${y2-py+8}" stroke="rgba(0,0,0,.18)" stroke-width="10"/>`;
     const k=Math.floor(L/42);for(let i=1;i<k;i++){const t=i/k,cx=x1+dx*t,cy=y1+dy*t;g+=`<line x1="${cx+px}" y1="${cy+py}" x2="${cx-px}" y2="${cy-py}" stroke="#7a4518" stroke-width="7" stroke-linecap="round"/>`}
     for(const s of[1,-1])g+=`<line x1="${x1+px*s}" y1="${y1+py*s}" x2="${x2+px*s}" y2="${y2+py*s}" stroke="url(#wood)" stroke-width="10" stroke-linecap="round"/>`;
     h+=`<g>${g}</g>`}
-  const hues=[['#2f9e44','#1b6b2b','#f7d046'],['#e8590c','#9c3b06','#ffe08a'],['#7048e8','#432a9c','#c5f6fa'],['#1098ad','#0b6473','#ffd8a8'],['#d6336c','#8f1d46','#fff3bf'],['#5c940d','#3a5f08','#ffec99']];
-  Object.keys(SNAKES).forEach((hd,i)=>{const[x1,y1]=xy(+hd),[x2,y2]=xy(SNAKES[hd]);const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L,w=Math.min(70,L*.25);
-    const d=`M${x1} ${y1} C${x1+dx*.3+nx*w} ${y1+dy*.3+ny*w} ${x1+dx*.7-nx*w} ${y1+dy*.7-ny*w} ${x2} ${y2}`;const[c,dk,st]=hues[i];
-    const ang=Math.atan2(dy,dx)*180/Math.PI;
-    h+=`<g><path d="${d}" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="26" stroke-linecap="round" transform="translate(6 8)"/><path d="${d}" fill="none" stroke="${dk}" stroke-width="28" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="20" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${st}" stroke-width="8" stroke-dasharray="6 22" stroke-linecap="round"/>`+
-    `<g transform="translate(${x1} ${y1}) rotate(${ang+180})"><path d="M-30 0 L-44 -5 M-30 0 L-44 5" stroke="#d6336c" stroke-width="3" fill="none"/><ellipse rx="30" ry="22" fill="${dk}"/><ellipse rx="26" ry="18" fill="${c}"/><circle cx="-8" cy="-10" r="7" fill="#fff"/><circle cx="-8" cy="10" r="7" fill="#fff"/><circle cx="-10" cy="-10" r="3.5" fill="#111"/><circle cx="-10" cy="10" r="3.5" fill="#111"/></g></g>`});
+  h+='<g id="snk"></g><g id="nums">'+nums+'</g><g id="hds"></g>';
   h+='<g id="toks"></g>';
-  svg.innerHTML=h;
+  svg.innerHTML=h;snKey=null;
 }
+
+// The snakes on the board right now. All of it comes from S (round and options), never from timers or dice.
+function snakes(){const on=sp(),r=S?S.round:0,mi=on?Math.floor(r/3)%4:0,sl=Math.floor(r/2)%2;
+  return SN.map(s=>{const[h,t]=s.mv?MOVES[mi]:[s.h,s.t];return{...s,h,t,asleep:on&&s.sl!=null&&s.sl===sl,venom:on&&!!s.venom,moving:on&&!!s.mv}})}
+const snakeAt=n=>snakes().find(s=>s.h===n);
+
+// Gentle S-shaped body from head to tail. Shared by the drawing and the clearance check in the tests.
+function bodyPts(s,idx){
+  const[x1,y1]=xy(s.h),[x2,y2]=xy(s.t),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
+  const k=Math.max(2,Math.round(L/230)),amp=Math.min(42,L*.15)*(idx%2?-1:1),P=[];
+  for(let i=0;i<=44;i++){const t=i/44,o=amp*Math.sin(t*k*Math.PI);P.push([x1+ux*L*t+nx*o,y1+uy*L*t+ny*o])}
+  return P}
+function geom(){const ss=snakes();return{heads:ss.map(s=>({h:s.h,xy:xy(s.h)})),bodies:ss.map((s,i)=>bodyPts(s,i)),ladders:Object.entries(LADDERS).map(([a,b])=>[xy(+a),xy(b)])}}
+function snakeSVG(s,idx){
+  const[c,d]=KIND[s.k],[x1,y1]=xy(s.h),[x2,y2]=xy(s.t),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
+  const N=44,an=s.k==='anaconda',f=v=>v.toFixed(1),P=bodyPts(s,idx);
+  const T=P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(N,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[(b[0]-a[0])/l,(b[1]-a[1])/l]});
+  const W=i=>(an?5:0)+3+15*Math.pow(1-i/N,.6);
+  const side=g=>P.map((p,i)=>[p[0]-T[i][1]*W(i)*g,p[1]+T[i][0]*W(i)*g]);
+  const poly=[...side(1),...side(-1).reverse()].map(p=>f(p[0])+','+f(p[1])).join(' ');
+  let pat='';
+  const step={python:3,coral:3,viper:2,rattle:4,anaconda:3,cobra:4,stripe:1}[s.k];
+  if(s.k==='stripe')pat+=`<polyline points="${P.slice(2,N-1).map(p=>f(p[0])+','+f(p[1])).join(' ')}" fill="none" stroke="#ffe066" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  let zz='',sg=1;
+  for(let i=3;i<N-1;i+=step){if(s.k==='stripe')break;const[x,y]=P[i],[tx,ty]=T[i],w=W(i),px=-ty*w,py=tx*w,a=Math.atan2(ty,tx)*180/Math.PI;
+    if(s.k==='python')pat+=`<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(w*.75)}" ry="${f(w*.5)}" transform="rotate(${f(a)} ${f(x)} ${f(y)})" fill="${d}"/>`;
+    else if(s.k==='coral')pat+=`<line x1="${f(x-px)}" y1="${f(y-py)}" x2="${f(x+px)}" y2="${f(y+py)}" stroke="#ffd23f" stroke-width="13"/><line x1="${f(x-px)}" y1="${f(y-py)}" x2="${f(x+px)}" y2="${f(y+py)}" stroke="#111" stroke-width="6"/>`;
+    else if(s.k==='viper'){sg=-sg;zz+=`${f(x+px*.6*sg)},${f(y+py*.6*sg)} `}
+    else if(s.k==='rattle')pat+=`<polygon points="${f(x+tx*w)},${f(y+ty*w)} ${f(x+px*.7)},${f(y+py*.7)} ${f(x-tx*w)},${f(y-ty*w)} ${f(x-px*.7)},${f(y-py*.7)}" fill="${d}" stroke="#f3e2b0" stroke-width="2"/>`;
+    else if(s.k==='anaconda'){sg=-sg;pat+=`<circle cx="${f(x+px*.45*sg)}" cy="${f(y+py*.45*sg)}" r="${f(w*.33)}" fill="${d}" stroke="#c9d86b" stroke-width="2"/>`}
+    else if(s.k==='cobra')pat+=`<line x1="${f(x-px*.9)}" y1="${f(y-py*.9)}" x2="${f(x+px*.9)}" y2="${f(y+py*.9)}" stroke="${d}" stroke-width="2.5"/>`}
+  if(zz)pat+=`<polyline points="${zz}" fill="none" stroke="${d}" stroke-width="4" stroke-linejoin="round"/>`;
+  let tail='';
+  if(s.k==='rattle'){const a=Math.atan2(T[N][1],T[N][0])*180/Math.PI;tail=`<g transform="translate(${f(P[N][0])} ${f(P[N][1])}) rotate(${f(a)})"><g class="${s.asleep?'':'rat'}">${[4,13,22].map((x,j)=>`<ellipse cx="${x}" cy="0" rx="${7+j}" ry="${6-j}" fill="#eadcae" stroke="${d}" stroke-width="2"/>`).join('')}</g></g>`}
+  // head, drawn facing +x and then turned to face away from the body
+  const ang=Math.atan2(P[0][1]-P[3][1],P[0][0]-P[3][0])*180/Math.PI,pointy=s.k==='viper'||s.k==='rattle';
+  let hd='';
+  if(s.venom)hd+=`<circle class="glow" r="40" fill="rgba(255,30,30,.28)" stroke="#ff2d2d" stroke-width="3" stroke-dasharray="6 5"/>`;
+  if(!s.asleep)hd+=`<path class="tongue" d="M26 0H46M46 0l8-6M46 0l8 6" stroke="#e0245e" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if(s.k==='cobra')hd+=`<path d="M-2 0C-6 -42 -42 -38 -44 0C-42 38 -6 42 -2 0Z" fill="${d}"/><path d="M-10 0C-12 -28 -34 -26 -36 0C-34 26 -12 28 -10 0Z" fill="${c}"/><path d="M-14 -10q-9-6-15 0q-6 10 0 20q6 6 15 0" fill="none" stroke="#2a1a05" stroke-width="3"/>`;
+  hd+=pointy?`<path d="M32 0L-12 -21Q-19 0 -12 21Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>`:`<ellipse rx="${s.k==='cobra'?20:24}" ry="${s.k==='cobra'?14:17}" fill="${c}" stroke="${d}" stroke-width="3"/>`;
+  if(s.k==='coral')hd+=`<rect x="-2" y="-15" width="5" height="30" fill="#ffd23f"/><ellipse cx="17" rx="8" ry="12" fill="#111"/>`;
+  if(s.k==='python')hd+=`<path d="M-12 0L10 -8M-12 0L10 8" stroke="${d}" stroke-width="3" fill="none"/>`;
+  if(s.k==='stripe')hd+=`<path d="M-14 0H14" stroke="#ffe066" stroke-width="4"/>`;
+  hd+=`<path class="mouth" d="M12 -11L36 0L12 11Z" fill="#5a0a14"/>`;
+  if(s.venom)hd+=`<path d="M24 -6L40 -3L26 1Z M24 6L40 3L26 -1Z" fill="#fff" stroke="#999"/><circle class="glow" cx="42" cy="-1" r="3.5" fill="#7cfc00"/><circle class="glow" cx="42" cy="7" r="3" fill="#7cfc00"/>`;
+  const slit=pointy||s.venom,eyeF=s.venom?'#ff4040':'#fff6c0',dl=-(idx*1.3%5).toFixed(1);
+  for(const ey of[-9,9])hd+=s.asleep?`<path d="M2 ${ey}q5 5 10 0" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    :`<g class="eye" style="animation-delay:${dl}s"><circle cx="7" cy="${ey}" r="5.5" fill="${eyeF}" stroke="#111" stroke-width="1"/>${slit?`<ellipse cx="7" cy="${ey}" rx="1.8" ry="4.5" fill="#111"/>`:`<circle cx="8" cy="${ey}" r="2.8" fill="#111"/>`}</g>`;
+  // Labels sit at the bottom or top-right of the head's own square, so they never cover a head or a number.
+  const tag=(t,w,fill)=>`<rect x="${x1-w/2}" y="${y1+27}" width="${w}" height="22" rx="11" fill="${fill}" stroke="#fff" stroke-width="2"/><text x="${x1}" y="${y1+44}" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Baloo 2,sans-serif">${t}</text>`;
+  let extra='';
+  if(s.asleep)extra=`<text class="zz" x="${x1+48}" y="${y1-22}" text-anchor="end" font-size="28" font-weight="800" fill="#2a3b8f" stroke="#fff" stroke-width="5" paint-order="stroke" font-family="Baloo 2,sans-serif">Zzz</text>`;
+  else if(s.venom)extra=tag('VENOM',84,'#b3001b');
+  else if(s.moving)extra=tag('Moves in '+(3-(S?S.round:0)%3),98,'#0b3d91');
+  const off=s.asleep?' style="filter:saturate(.4) brightness(1.05)" opacity=".8"':'';
+  const body=`<g class="bd" data-h="${s.h}"><g${off}><g class="${s.asleep?'':'wig'}" style="transform-origin:${x1}px ${y1}px;animation-delay:-${(idx*.7).toFixed(1)}s"><polygon points="${poly}" fill="rgba(0,0,0,.18)" transform="translate(6 8)"/><polygon points="${poly}" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>${pat}${tail}</g></g></g>`;
+  const head=`<g class="sn${s.asleep?' asleep':''}" data-h="${s.h}"><g${off}><g transform="translate(${f(x1)} ${f(y1)}) rotate(${f(ang)})"><g class="head">${hd}</g></g></g>${extra}</g>`;
+  return{body,head}}
+
+function drawSnakes(){
+  const key=(S?S.opts.special:sp())+'|'+(S?S.round:0);if(key===snKey)return;snKey=key;
+  const ss=snakes(),mv=ss.find(s=>s.mv),moved=prevMv!=null&&mv.h!==prevMv;prevMv=mv.h;
+  const parts=ss.map((s,i)=>snakeSVG(s,i));
+  $('snk').innerHTML=parts.map(x=>x.body).join('');$('hds').innerHTML=parts.map(x=>x.head).join('');
+  if(moved)svg.querySelectorAll(`[data-h="${mv.h}"]`).forEach(e=>e.classList.add('arrive'));
+  $('boardtxt').textContent='Ladders: '+Object.entries(LADDERS).map(([a,b])=>`${a} up to ${b}`).join(', ')+'. Snakes: '+
+    ss.map(s=>`${s.n} from ${s.h} down to ${s.t}${s.asleep?' (asleep, does not bite)':''}${s.venom?' (venomous, you miss a turn)':''}${s.moving?' (moves every 3 rounds)':''}`).join(', ')+'.';
+  const on=sp(),left=3-(S?S.round:0)%3,sw=2-(S?S.round:0)%2,sl=ss.filter(s=>s.asleep).map(s=>s.n+' on '+s.h);
+  $('status').hidden=!on;
+  if(on)$('status').textContent=`Round ${(S?S.round:0)+1}. The moving snake moves in ${left} round${left>1?'s':''}. Asleep now: ${sl.join(' and ')}. They swap in ${sw} round${sw>1?'s':''}.`;
+}
+
 
 function tokXY(i,pos){const off=[[-20,-14],[20,-14],[-20,22],[20,22]][i];if(!pos)return[-60+0,1060];const[x,y]=xy(pos);return[x+off[0],y+off[1]]}
 function drawTokens(){
-  const g=$('toks');g.innerHTML=S.players.map((p,i)=>`<g class="tok" id="t${i}"><ellipse cx="3" cy="16" rx="17" ry="6" fill="rgba(0,0,0,.25)"/><circle r="19" fill="#fff"/><circle r="15" fill="${p.color}"/><circle cx="-5" cy="-6" r="5" fill="rgba(255,255,255,.55)"/></g>`).join('');
+  const g=$('toks');g.innerHTML=S.players.map((p,i)=>`<g class="tok" id="t${i}"><g class="tk"><ellipse cx="3" cy="16" rx="17" ry="6" fill="rgba(0,0,0,.25)"/><circle r="19" fill="#fff"/><circle r="15" fill="${p.color}"/><circle cx="-5" cy="-6" r="5" fill="rgba(255,255,255,.55)"/></g></g>`).join('');
   S.players.forEach((p,i)=>place(i,p.pos,false));
 }
 function place(i,pos,slide){const t=$('t'+i);if(!t)return;t.classList.toggle('slide',!!slide);t.style.opacity=pos?1:0;const[x,y]=tokXY(i,pos);t.style.transform=`translate(${x}px,${y}px)`}
-const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
+const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms+lag));
 
 function face(n){$('die').innerHTML=Array.from({length:9},(_,k)=>`<i class="${PIPS[n].includes(k)?'on':''}"></i>`).join('');$('die').setAttribute('aria-label',`Roll the die. Last roll: ${n}`)}
 
 function renderSide(){
   const won=S.winner!=null;
-  $('list').innerHTML=S.players.map((p,i)=>`<li class="${i===S.turn&&!won?'now':''}"><span class="dot" style="background:${p.color}"></span><span>${esc(p.name)}</span><span>${p.pos?'Square '+p.pos:'Not on the board'}</span></li>`).join('');
+  $('list').innerHTML=S.players.map((p,i)=>`<li class="${i===S.turn&&!won?'now':''}"><span class="dot" style="background:${p.color}"></span><span>${esc(p.name)}</span><span>${p.pos?'Square '+p.pos:'Not on the board'}${p.miss?'. Misses next turn':''}</span></li>`).join('');
   $('log').innerHTML=S.log.slice().reverse().map(l=>`<li>${esc(l)}</li>`).join('');
   $('win').hidden=!won;if(won)$('win').textContent=`${S.players[S.winner].name} wins!`;
-  const cur=S.players[S.turn];
+  const cur=S.players[S.turn];$('how').hidden=!S.opts.special;drawSnakes();
   $('die').disabled=won||busy||!mine();$('undo').disabled=!S.hist.length||busy;
   $('undo').hidden=$('newg').hidden=!!R;$('restart').hidden=!!R&&!isHost();
   $('skip').hidden=!(R&&isHost()&&!won&&!here(cur.pid));
@@ -177,28 +281,53 @@ function roll(){
   if(busy||S.winner!=null||!mine())return;
   const n=1+Math.floor(Math.random()*6);
   if(R)send({type:'roll',n});
-  else{S.hist.push(JSON.stringify({players:S.players,turn:S.turn,log:S.log,last:S.last}));if(S.hist.length>50)S.hist.shift()}
+  else{S.hist.push(JSON.stringify({players:S.players,turn:S.turn,round:S.round,log:S.log,last:S.last}));if(S.hist.length>50)S.hist.shift()}
   busy=true;run(()=>move(n));
 }
 
+// Pass the turn. A round is counted when the turn goes from the last player back to the first. Players who are
+// poisoned miss one turn. Moving and sleeping snakes change with the round, so the log says when they do.
+function advance(){
+  for(;;){
+    S.turn=(S.turn+1)%S.players.length;
+    if(S.turn===0){S.round++;
+      if(S.opts.special){
+        if(S.round%3===0)S.log.push(`The moving snake slithered. Its head is now on ${snakes().find(x=>x.mv).h}.`);
+        if(S.round%2===0)S.log.push(`The sleeping snakes swapped. The ${snakes().find(x=>x.asleep).n} on ${snakes().find(x=>x.asleep).h} is now asleep.`)}}
+    const q=S.players[S.turn];
+    if(q.miss>0){q.miss--;S.log.push(`${q.name} misses this turn (venom).`)}else return;
+  }
+}
+
 async function move(n){
-  busy=true;
+  busy=true;const my=gen;
+  const nap=async ms=>{await wait(ms);if(my!==gen)throw gen}; // S was replaced (restart, room closed): stop quietly
+  try{
   const d=$('die');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');
-  for(let k=0;k<6;k++){face(1+Math.floor(Math.random()*6));await wait(55)}
+  for(let k=0;k<6;k++){face(1+Math.floor(Math.random()*6));await nap(55)}
   face(n);S.last=n;renderSide();
-  const i=S.turn,p=S.players[i];let to=p.pos+n,note='';
+  const i=S.turn,p=S.players[i];let to=p.pos+n,note='',poisoned=false;
   if(to>100&&S.opts.exact){note=`${p.name} rolled ${n}. Needs exactly ${100-p.pos}, so stays on ${p.pos}.`;}
   else{to=Math.min(100,to);
-    for(let s=p.pos+1;s<=to;s++){p.pos=s;place(i,s,false);await wait(170)}
+    for(let s=p.pos+1;s<=to;s++){p.pos=s;place(i,s,false);await nap(170)}
     note=`${p.name} rolled ${n} and moved to ${to}.`;
-    const j=SNAKES[to]??LADDERS[to];
-    if(j){await wait(250);note+=SNAKES[to]?` A snake! Down to ${j}.`:` A ladder! Up to ${j}.`;p.pos=j;place(i,j,true);await wait(750)}
+    const sn=snakeAt(to),up=LADDERS[to];
+    if(sn&&sn.asleep)note+=` The ${sn.n} is asleep. Shh! No bite.`;
+    else if(sn){
+      await nap(250);note+=` A ${sn.n} bites! Down to ${sn.t}.`;
+      const el=$('hds').querySelector(`.sn[data-h="${sn.h}"]`),tk=$('t'+i).firstChild;
+      el&&el.classList.add('bite');tk.classList.add('swal');await nap(700);
+      p.pos=sn.t;place(i,sn.t,true);tk.classList.remove('swal');el&&el.classList.remove('bite');
+      if(sn.venom){poisoned=true;p.miss=1;note+=` Venom! ${p.name} misses the next turn.`}
+      await nap(750)}
+    else if(up){await nap(250);note+=` A ladder! Up to ${up}.`;p.pos=up;place(i,up,true);await nap(750)}
   }
   $('msg').textContent=note;S.log.push(note);
   if(p.pos===100){S.winner=i;S.log.push(`${p.name} wins!`)}
-  else if(!(n===6&&S.opts.six))S.turn=(i+1)%S.players.length;
-  else S.log[S.log.length-1]+=' Rolled a 6, goes again.';
-  busy=false;renderSide();if(S.winner==null)$('msg').textContent=note+` Next: ${S.players[S.turn].name}.`;save();
+  else if(!poisoned&&n===6&&S.opts.six)S.log[S.log.length-1]+=' Rolled a 6, goes again.';
+  else advance();
+  S.log=S.log.slice(-50);busy=false;renderSide();if(S.winner==null)$('msg').textContent=note+` Next: ${S.players[S.turn].name}.`;save();
+  }catch(e){if(my===gen)throw e}
 }
 
 function undo(){if(busy||!S.hist.length)return;Object.assign(S,JSON.parse(S.hist.pop()));S.winner=null;S.players.forEach((p,i)=>place(i,p.pos,true));if(S.last)face(S.last);renderSide();save()}
@@ -206,17 +335,18 @@ function undo(){if(busy||!S.hist.length)return;Object.assign(S,JSON.parse(S.hist
 function namesUI(){const n=+$('count').value,box=$('names');const old=[...box.querySelectorAll('input')].map(e=>e.value);
   box.innerHTML=COLORS.slice(0,n).map(([c,h],i)=>`<div class="row"><span class="dot" style="background:${h}"></span><input id="name${i}" aria-label="${c} player name" value="${esc(old[i]??c)}" maxlength="20"></div>`).join('')}
 
-function begin(players,opts){S={players,opts,turn:0,log:[],hist:[],winner:null,last:1};show();save();if(isHost())send({type:'state',S:pub()})}
-function show(){busy=false;$('setup').hidden=$('online').hidden=$('lobby').hidden=true;$('play').hidden=false;drawTokens();face(S.last||1);renderSide()}
-function start(){const n=+$('count').value;begin(COLORS.slice(0,n).map(([c,h],i)=>({name:$('name'+i).value.trim()||c,color:h,pos:0})),{exact:$('exact').checked,six:$('six').checked})}
+function begin(players,opts){S={players,opts,turn:0,round:0,log:[],hist:[],winner:null,last:1};show();save();if(isHost())send({type:'state',S:pub()})}
+function show(){busy=false;gen++;snKey=null;$('setup').hidden=$('online').hidden=$('lobby').hidden=true;$('play').hidden=false;drawTokens();face(S.last||1);renderSide()}
+function start(){const n=+$('count').value;begin(COLORS.slice(0,n).map(([c,h],i)=>({name:$('name'+i).value.trim()||c,color:h,pos:0,miss:0})),{exact:$('exact').checked,six:$('six').checked,special:$('special').checked})}
 
-drawBoard();namesUI();face(1);
+drawBoard();drawSnakes();namesUI();face(1);
 $('count').addEventListener('change',namesUI);
+$('special').addEventListener('change',()=>{if(!S){snKey=null;drawSnakes()}});
 $('start').addEventListener('click',start);
 $('die').addEventListener('click',roll);
 $('undo').addEventListener('click',undo);
-$('restart').addEventListener('click',()=>{if(!R||isHost())begin(S.players.map(p=>({...p,pos:0})),S.opts)});
-$('skip').addEventListener('click',()=>{if(!isHost()||busy)return;S.turn=(S.turn+1)%S.players.length;S.log.push('Turn skipped.');renderSide();send({type:'state',S:pub()})});
+$('restart').addEventListener('click',()=>{if(busy)return;if(!R||isHost())begin(S.players.map(p=>({...p,pos:0,miss:0})),S.opts)});
+$('skip').addEventListener('click',()=>{if(!isHost()||busy)return;S.log.push('Turn skipped.');advance();S.log=S.log.slice(-50);renderSide();send({type:'state',S:pub()})});
 
 // ---- Online ----
 function lobby(){
@@ -224,14 +354,17 @@ function lobby(){
   $('rc').textContent=R.name.toUpperCase();
   $('who').innerHTML=R.people.map(p=>`<li><span>${esc(p.name)}${p.id===R.you.id?' (you)':''}</span><span>${p.watching?'Watching':''}</span></li>`).join('');
   const n=players().length,h=players()[0];
+  // The options live in the setup section, which is hidden here. The host gets them in the lobby.
+  if(isHost())$('lobtools').before($('checks'));else $('start').before($('checks'));
   $('ostart').hidden=!isHost();$('ostart').disabled=n<2;
   $('lobmsg').textContent=isHost()?(n<2?'Waiting for one more player. Send them the invite link.':`${Math.min(n,4)} players ready.`+(n>4?' Only the first 4 play.':'')):`Waiting for ${h?h.name:'the host'} to start.`;
 }
-function leaveRoom(why){if(R)R.leave().catch(()=>{});R=null;S=null;queue=Promise.resolve();$('toks').innerHTML='';$('play').hidden=$('lobby').hidden=true;$('setup').hidden=$('online').hidden=false;$('onmsg').textContent=why||''}
+function leaveRoom(why){if(R)R.leave().catch(()=>{});R=null;S=null;gen++;busy=false;snKey=null;drawSnakes();$('start').before($('checks'));queue=Promise.resolve();$('toks').innerHTML='';$('play').hidden=$('lobby').hidden=true;$('setup').hidden=$('online').hidden=false;$('onmsg').textContent=why||''}
 function onMessage(m,from){
   if(!m||typeof m!=='object')return;
-  if(m.type==='state'&&m.S&&Array.isArray(m.S.players)&&from.id===players()[0]?.id)run(()=>{S={...m.S,hist:[]};show()});
-  if(m.type==='roll'&&S&&S.winner==null&&S.players[S.turn].pid===from.id&&Number.isInteger(m.n)&&m.n>=1&&m.n<=6)run(()=>move(m.n));
+  if(m.type==='state'&&m.S&&Array.isArray(m.S.players)&&from.id===players()[0]?.id){const c=clean(m.S);if(c)run(()=>{S=c;show()})}
+  // Check the turn only when this device is ready for it: it may still be showing the move before.
+  if(m.type==='roll'&&Number.isInteger(m.n)&&m.n>=1&&m.n<=6)run(()=>{if(S&&S.winner==null&&S.players[S.turn].pid===from.id)return move(m.n)});
 }
 async function join(){
   const code=$('code').value.trim().toLowerCase();
@@ -259,13 +392,24 @@ $('code').addEventListener('keydown',e=>{if(e.key==='Enter')join()});
 $('olink').addEventListener('click',()=>navigator.clipboard.writeText(R.link).then(()=>{$('lobmsg').textContent='Invite link copied. Send it to your friends.'},()=>{$('lobmsg').textContent=R.link||'The link works once the game is published.'}));
 $('oleave').addEventListener('click',()=>leaveRoom());
 $('ostart').addEventListener('click',()=>{if(!isHost()||players().length<2)return;
-  begin(players().slice(0,4).map((p,i)=>({name:p.name,color:COLORS[i][1],pid:p.id,pos:0})),{exact:$('exact').checked,six:$('six').checked})});
+  begin(players().slice(0,4).map((p,i)=>({name:p.name,color:COLORS[i][1],pid:p.id,pos:0,miss:0})),{exact:$('exact').checked,six:$('six').checked,special:$('special').checked})});
 if(window.shelf?.room){$('online').hidden=false;$('code').value=Math.random().toString(36).slice(2,8).toUpperCase();
   // Opened from an invite link: go straight into that room.
   window.shelf.room.invited?.().then(n=>{if(n?.startsWith('sl-')){$('code').value=n.slice(3).toUpperCase();return join()}}).catch(()=>{})}
-$('newg').addEventListener('click',()=>{S=null;$('toks').innerHTML='';$('play').hidden=true;$('setup').hidden=false;$('online').hidden=!window.shelf?.room;save()});
+$('newg').addEventListener('click',()=>{if(busy)return;S=null;gen++;snKey=null;drawSnakes();$('toks').innerHTML='';$('play').hidden=true;$('setup').hidden=false;$('online').hidden=!window.shelf?.room;save()});
 
-const boot=d=>{if(d&&d.players&&!d.players[0].pid){S=d;S.hist=S.hist||[];show()}};
+// Check a saved or received game. Old saves without round, miss or special still load.
+function clean(d){
+  if(!d||typeof d!=='object'||!Array.isArray(d.players)||d.players.length<2||d.players.length>4)return null;
+  const int=(v,a,b,x)=>Number.isInteger(v)&&v>=a&&v<=b?v:x;
+  const players=d.players.map((p,i)=>({name:String(p&&p.name||'').slice(0,20)||COLORS[i][0],color:COLORS[i][1],pos:int(p&&p.pos,0,100,0),miss:int(p&&p.miss,0,1,0),...(p&&typeof p.pid==='string'?{pid:p.pid.slice(0,40)}:{})}));
+  const o=d.opts||{};
+  return{players,opts:{exact:o.exact!==false,six:o.six!==false,special:o.special===true},turn:int(d.turn,0,players.length-1,0),round:int(d.round,0,100000,0),
+    log:(Array.isArray(d.log)?d.log:[]).slice(-50).map(l=>String(l).slice(0,200)),hist:[],winner:d.winner==null?null:int(d.winner,0,players.length-1,null),last:int(d.last,1,6,1)}
+}
+const boot=d=>{const c=d&&d.players&&d.players[0]&&!d.players[0].pid?clean(d):null;if(c){S=c;show()}};
+document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('paused',document.hidden));
+window.SL={LADDERS,SN,MOVES,geom,run:f=>run(f),get lag(){return lag},set lag(v){lag=v},get S(){return S},get busy(){return busy},render:()=>renderSide()}; // for tests
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 }
 </script>
