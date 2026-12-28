@@ -42,7 +42,8 @@ svg{display:block;width:100%;height:auto;border-radius:10px}
 @keyframes lunge{40%{transform:scale(1.5)}}
 .arrive{animation:arrive 1s ease-out}
 @keyframes arrive{from{opacity:0}}
-#status{margin:8px 4px 0;color:#fff;font-size:16px}
+#status{margin:10px 0 0;color:#fff;background:#1a0b08;border-radius:10px;padding:6px 12px;font-size:16px}
+html.paused *{animation-play-state:paused!important}
 details{background:light-dark(#fff,#34201a);border-radius:12px;padding:0 12px}
 summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
 details ul{margin:0 0 10px;padding-left:20px}
@@ -138,16 +139,16 @@ ol li span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
 {
 const COLORS=[['Red','#e53935'],['Blue','#1e63d6'],['Green','#2e9d4a'],['Purple','#8e3fd0']];
 // 10 snakes and 6 ladders. h = head (the bite square), t = tail. sl = which sleeper (0 or 1). mv = the moving snake.
-const LADDERS={2:23,8:34,21:42,36:57,51:72,71:91};
-const SN=[{k:'cobra',n:'cobra',h:99,t:41},{k:'python',n:'python',h:95,t:75,sl:0},{k:'coral',n:'coral snake',h:87,t:24},{k:'viper',n:'viper',h:62,t:19,sl:1},{k:'rattle',n:'rattlesnake',h:77,t:54,venom:1},{k:'stripe',n:'garter snake',h:74,t:53},{k:'python',n:'python',h:48,t:28},{k:'stripe',n:'garter snake',h:16,t:6},{k:'viper',n:'viper',h:83,t:60},{k:'anaconda',n:'anaconda',mv:1}];
-const MOVES=[[66,44],[79,38],[46,13],[93,64]]; // places of the moving snake, one every 3 rounds
+const LADDERS={9:29,11:55,18:44,48:74,51:71,68:88};
+const SN=[{k:'viper',n:'viper',h:57,t:13,sl:1},{k:'stripe',n:'garter snake',h:22,t:3},{k:'coral',n:'coral snake',h:84,t:46},{k:'python',n:'python',h:78,t:21,sl:0},{k:'python',n:'python',h:16,t:2},{k:'cobra',n:'cobra',h:95,t:65},{k:'viper',n:'viper',h:15,t:5},{k:'stripe',n:'garter snake',h:81,t:62},{k:'rattle',n:'rattlesnake',h:43,t:19,venom:1},{k:'anaconda',n:'anaconda',mv:1}];
+const MOVES=[[72,49],[25,12],[92,52],[54,28]]; // places of the moving snake, one every 3 rounds
 const KIND={cobra:['#c8a24c','#6b4e12'],python:['#a8832f','#4a3410'],coral:['#d62828','#111'],viper:['#86a05e','#2f3d1c'],rattle:['#d9a964','#6a3e14'],stripe:['#3fa34d','#17602a'],anaconda:['#4d6b2a','#14230a']};
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const $=id=>document.getElementById(id);
 const svg=$('svg'),NS='http://www.w3.org/2000/svg';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let S=null,busy=false,snKey=null,prevMv=null;
+let S=null,busy=false,snKey=null,prevMv=null,gen=0,lag=0; // gen changes whenever S is replaced, so an old move stops
 // Online (Shelf live rooms): R is the room. The first player in the room is the host: only the host
 // starts, restarts and skips. A roll is sent as {type:'roll',n}; every device moves the token itself.
 let R=null,queue=Promise.resolve();
@@ -163,19 +164,19 @@ const pub=()=>({...S,hist:[],log:S.log.slice(-10)});
 const xy=n=>{const r=Math.floor((n-1)/10),c=r%2?9-(n-1)%10:(n-1)%10;return[c*100+50,(9-r)*100+50]};
 
 function drawBoard(){
-  let h='<defs><linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#c98a4b"/><stop offset="1" stop-color="#8a5526"/></linearGradient></defs>';
+  let nums='',h='<defs><linearGradient id="wood" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#c98a4b"/><stop offset="1" stop-color="#8a5526"/></linearGradient></defs>';
   for(let n=1;n<=100;n++){const[x,y]=xy(n);const r=Math.floor((n-1)/10),c=(n-1)%10;
-    h+=`<rect x="${x-50}" y="${y-50}" width="100" height="100" fill="${(r+c)%2?'var(--tileB)':'var(--tileA)'}"/>`+
-    `<text x="${x-42}" y="${y-28}" font-size="22" font-weight="700" fill="#7a4a1a" font-family="Baloo 2,sans-serif">${n}</text>`}
+    h+=`<rect x="${x-50}" y="${y-50}" width="100" height="100" fill="${(r+c)%2?'var(--tileB)':'var(--tileA)'}"/>`;
+    nums+=`<text x="${x-42}" y="${y-28}" font-size="22" font-weight="700" fill="#6b3d12" stroke="#fff3c4" stroke-width="4" paint-order="stroke" font-family="Baloo 2,sans-serif">${n}</text>`}
   const[sx,sy]=xy(1),[fx,fy]=xy(100);
-  h+=`<text x="${sx}" y="${sy+36}" text-anchor="middle" font-size="18" font-weight="800" fill="#b3261e" font-family="Baloo 2,sans-serif">START</text>`;
-  h+=`<text x="${fx}" y="${fy+36}" text-anchor="middle" font-size="18" font-weight="800" fill="#b3261e" font-family="Baloo 2,sans-serif">FINISH</text>`;
+  nums+=`<text x="${sx}" y="${sy+36}" text-anchor="middle" font-size="18" font-weight="800" fill="#b3261e" stroke="#fff3c4" stroke-width="4" paint-order="stroke" font-family="Baloo 2,sans-serif">START</text>`;
+  nums+=`<text x="${fx}" y="${fy+36}" text-anchor="middle" font-size="18" font-weight="800" fill="#b3261e" stroke="#fff3c4" stroke-width="4" paint-order="stroke" font-family="Baloo 2,sans-serif">FINISH</text>`;
   for(const a in LADDERS){const[x1,y1]=xy(+a),[x2,y2]=xy(LADDERS[a]);const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),px=-dy/L*20,py=dx/L*20;
     let g=`<line x1="${x1+px+6}" y1="${y1+py+8}" x2="${x2+px+6}" y2="${y2+py+8}" stroke="rgba(0,0,0,.18)" stroke-width="10"/><line x1="${x1-px+6}" y1="${y1-py+8}" x2="${x2-px+6}" y2="${y2-py+8}" stroke="rgba(0,0,0,.18)" stroke-width="10"/>`;
     const k=Math.floor(L/42);for(let i=1;i<k;i++){const t=i/k,cx=x1+dx*t,cy=y1+dy*t;g+=`<line x1="${cx+px}" y1="${cy+py}" x2="${cx-px}" y2="${cy-py}" stroke="#7a4518" stroke-width="7" stroke-linecap="round"/>`}
     for(const s of[1,-1])g+=`<line x1="${x1+px*s}" y1="${y1+py*s}" x2="${x2+px*s}" y2="${y2+py*s}" stroke="url(#wood)" stroke-width="10" stroke-linecap="round"/>`;
     h+=`<g>${g}</g>`}
-  h+='<g id="snk"></g>';
+  h+='<g id="snk"></g><g id="nums">'+nums+'</g><g id="hds"></g>';
   h+='<g id="toks"></g>';
   svg.innerHTML=h;snKey=null;
 }
@@ -185,10 +186,16 @@ function snakes(){const on=sp(),r=S?S.round:0,mi=on?Math.floor(r/3)%4:0,sl=Math.
   return SN.map(s=>{const[h,t]=s.mv?MOVES[mi]:[s.h,s.t];return{...s,h,t,asleep:on&&s.sl!=null&&s.sl===sl,venom:on&&!!s.venom,moving:on&&!!s.mv}})}
 const snakeAt=n=>snakes().find(s=>s.h===n);
 
+// Gentle S-shaped body from head to tail. Shared by the drawing and the clearance check in the tests.
+function bodyPts(s,idx){
+  const[x1,y1]=xy(s.h),[x2,y2]=xy(s.t),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
+  const k=Math.max(2,Math.round(L/230)),amp=Math.min(42,L*.15)*(idx%2?-1:1),P=[];
+  for(let i=0;i<=44;i++){const t=i/44,o=amp*Math.sin(t*k*Math.PI);P.push([x1+ux*L*t+nx*o,y1+uy*L*t+ny*o])}
+  return P}
+function geom(){const ss=snakes();return{heads:ss.map(s=>({h:s.h,xy:xy(s.h)})),bodies:ss.map((s,i)=>bodyPts(s,i)),ladders:Object.entries(LADDERS).map(([a,b])=>[xy(+a),xy(b)])}}
 function snakeSVG(s,idx){
   const[c,d]=KIND[s.k],[x1,y1]=xy(s.h),[x2,y2]=xy(s.t),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
-  const k=Math.max(2,Math.round(L/170)),amp=Math.min(55,L*.18)*(idx%2?-1:1),N=44,an=s.k==='anaconda',f=v=>v.toFixed(1);
-  const P=[];for(let i=0;i<=N;i++){const t=i/N,o=amp*Math.sin(t*k*Math.PI);P.push([x1+ux*L*t+nx*o,y1+uy*L*t+ny*o])}
+  const N=44,an=s.k==='anaconda',f=v=>v.toFixed(1),P=bodyPts(s,idx);
   const T=P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(N,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[(b[0]-a[0])/l,(b[1]-a[1])/l]});
   const W=i=>(an?5:0)+3+15*Math.pow(1-i/N,.6);
   const side=g=>P.map((p,i)=>[p[0]-T[i][1]*W(i)*g,p[1]+T[i][0]*W(i)*g]);
@@ -222,19 +229,23 @@ function snakeSVG(s,idx){
   const slit=pointy||s.venom,eyeF=s.venom?'#ff4040':'#fff6c0',dl=-(idx*1.3%5).toFixed(1);
   for(const ey of[-9,9])hd+=s.asleep?`<path d="M2 ${ey}q5 5 10 0" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>`
     :`<g class="eye" style="animation-delay:${dl}s"><circle cx="7" cy="${ey}" r="5.5" fill="${eyeF}" stroke="#111" stroke-width="1"/>${slit?`<ellipse cx="7" cy="${ey}" rx="1.8" ry="4.5" fill="#111"/>`:`<circle cx="8" cy="${ey}" r="2.8" fill="#111"/>`}</g>`;
-  const tag=(t,fill)=>`<g transform="translate(${x1} ${y1})"><text y="68" text-anchor="middle" font-size="26" font-weight="800" fill="${fill}" stroke="#fff" stroke-width="6" paint-order="stroke" font-family="Baloo 2,sans-serif">${t}</text></g>`;
+  // Labels sit at the bottom or top-right of the head's own square, so they never cover a head or a number.
+  const tag=(t,w,fill)=>`<rect x="${x1-w/2}" y="${y1+27}" width="${w}" height="22" rx="11" fill="${fill}" stroke="#fff" stroke-width="2"/><text x="${x1}" y="${y1+44}" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Baloo 2,sans-serif">${t}</text>`;
   let extra='';
-  if(s.asleep)extra=`<text class="zz" x="${x1+10}" y="${y1-24}" font-size="30" font-weight="800" fill="#2a3b8f" stroke="#fff" stroke-width="5" paint-order="stroke" font-family="Baloo 2,sans-serif">Zzz</text>`;
-  else if(s.venom)extra=tag('VENOM','#b3001b');
-  else if(s.moving)extra=tag('Moves in '+(3-(S?S.round:0)%3),'#0b3d91');
+  if(s.asleep)extra=`<text class="zz" x="${x1+48}" y="${y1-22}" text-anchor="end" font-size="28" font-weight="800" fill="#2a3b8f" stroke="#fff" stroke-width="5" paint-order="stroke" font-family="Baloo 2,sans-serif">Zzz</text>`;
+  else if(s.venom)extra=tag('VENOM',84,'#b3001b');
+  else if(s.moving)extra=tag('Moves in '+(3-(S?S.round:0)%3),98,'#0b3d91');
   const off=s.asleep?' style="filter:saturate(.4) brightness(1.05)" opacity=".8"':'';
-  return `<g class="sn${s.asleep?' asleep':''}" data-h="${s.h}"><g${off}><g class="${s.asleep?'':'wig'}" style="transform-origin:${x1}px ${y1}px;animation-delay:-${(idx*.7).toFixed(1)}s"><polygon points="${poly}" fill="rgba(0,0,0,.18)" transform="translate(6 8)"/><polygon points="${poly}" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>${pat}${tail}<g transform="translate(${f(x1)} ${f(y1)}) rotate(${f(ang)})"><g class="head">${hd}</g></g></g></g>${extra}</g>`}
+  const body=`<g class="bd" data-h="${s.h}"><g${off}><g class="${s.asleep?'':'wig'}" style="transform-origin:${x1}px ${y1}px;animation-delay:-${(idx*.7).toFixed(1)}s"><polygon points="${poly}" fill="rgba(0,0,0,.18)" transform="translate(6 8)"/><polygon points="${poly}" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>${pat}${tail}</g></g></g>`;
+  const head=`<g class="sn${s.asleep?' asleep':''}" data-h="${s.h}"><g${off}><g transform="translate(${f(x1)} ${f(y1)}) rotate(${f(ang)})"><g class="head">${hd}</g></g></g>${extra}</g>`;
+  return{body,head}}
 
 function drawSnakes(){
   const key=(S?S.opts.special:sp())+'|'+(S?S.round:0);if(key===snKey)return;snKey=key;
   const ss=snakes(),mv=ss.find(s=>s.mv),moved=prevMv!=null&&mv.h!==prevMv;prevMv=mv.h;
-  $('snk').innerHTML=ss.map((s,i)=>snakeSVG(s,i)).join('');
-  if(moved)$('snk').querySelector(`.sn[data-h="${mv.h}"]`).classList.add('arrive');
+  const parts=ss.map((s,i)=>snakeSVG(s,i));
+  $('snk').innerHTML=parts.map(x=>x.body).join('');$('hds').innerHTML=parts.map(x=>x.head).join('');
+  if(moved)svg.querySelectorAll(`[data-h="${mv.h}"]`).forEach(e=>e.classList.add('arrive'));
   $('boardtxt').textContent='Ladders: '+Object.entries(LADDERS).map(([a,b])=>`${a} up to ${b}`).join(', ')+'. Snakes: '+
     ss.map(s=>`${s.n} from ${s.h} down to ${s.t}${s.asleep?' (asleep, does not bite)':''}${s.venom?' (venomous, you miss a turn)':''}${s.moving?' (moves every 3 rounds)':''}`).join(', ')+'.';
   const on=sp(),left=3-(S?S.round:0)%3,sw=2-(S?S.round:0)%2,sl=ss.filter(s=>s.asleep).map(s=>s.n+' on '+s.h);
@@ -249,7 +260,7 @@ function drawTokens(){
   S.players.forEach((p,i)=>place(i,p.pos,false));
 }
 function place(i,pos,slide){const t=$('t'+i);if(!t)return;t.classList.toggle('slide',!!slide);t.style.opacity=pos?1:0;const[x,y]=tokXY(i,pos);t.style.transform=`translate(${x}px,${y}px)`}
-const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
+const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms+lag));
 
 function face(n){$('die').innerHTML=Array.from({length:9},(_,k)=>`<i class="${PIPS[n].includes(k)?'on':''}"></i>`).join('');$('die').setAttribute('aria-label',`Roll the die. Last roll: ${n}`)}
 
@@ -289,31 +300,34 @@ function advance(){
 }
 
 async function move(n){
-  busy=true;
+  busy=true;const my=gen;
+  const nap=async ms=>{await wait(ms);if(my!==gen)throw gen}; // S was replaced (restart, room closed): stop quietly
+  try{
   const d=$('die');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');
-  for(let k=0;k<6;k++){face(1+Math.floor(Math.random()*6));await wait(55)}
+  for(let k=0;k<6;k++){face(1+Math.floor(Math.random()*6));await nap(55)}
   face(n);S.last=n;renderSide();
   const i=S.turn,p=S.players[i];let to=p.pos+n,note='',poisoned=false;
   if(to>100&&S.opts.exact){note=`${p.name} rolled ${n}. Needs exactly ${100-p.pos}, so stays on ${p.pos}.`;}
   else{to=Math.min(100,to);
-    for(let s=p.pos+1;s<=to;s++){p.pos=s;place(i,s,false);await wait(170)}
+    for(let s=p.pos+1;s<=to;s++){p.pos=s;place(i,s,false);await nap(170)}
     note=`${p.name} rolled ${n} and moved to ${to}.`;
     const sn=snakeAt(to),up=LADDERS[to];
     if(sn&&sn.asleep)note+=` The ${sn.n} is asleep. Shh! No bite.`;
     else if(sn){
-      await wait(250);note+=` A ${sn.n} bites! Down to ${sn.t}.`;
-      const el=$('snk').querySelector(`.sn[data-h="${sn.h}"]`),tk=$('t'+i).firstChild;
-      el&&el.classList.add('bite');tk.classList.add('swal');await wait(700);
+      await nap(250);note+=` A ${sn.n} bites! Down to ${sn.t}.`;
+      const el=$('hds').querySelector(`.sn[data-h="${sn.h}"]`),tk=$('t'+i).firstChild;
+      el&&el.classList.add('bite');tk.classList.add('swal');await nap(700);
       p.pos=sn.t;place(i,sn.t,true);tk.classList.remove('swal');el&&el.classList.remove('bite');
       if(sn.venom){poisoned=true;p.miss=1;note+=` Venom! ${p.name} misses the next turn.`}
-      await wait(750)}
-    else if(up){await wait(250);note+=` A ladder! Up to ${up}.`;p.pos=up;place(i,up,true);await wait(750)}
+      await nap(750)}
+    else if(up){await nap(250);note+=` A ladder! Up to ${up}.`;p.pos=up;place(i,up,true);await nap(750)}
   }
   $('msg').textContent=note;S.log.push(note);
   if(p.pos===100){S.winner=i;S.log.push(`${p.name} wins!`)}
   else if(!poisoned&&n===6&&S.opts.six)S.log[S.log.length-1]+=' Rolled a 6, goes again.';
   else advance();
-  busy=false;renderSide();if(S.winner==null)$('msg').textContent=note+` Next: ${S.players[S.turn].name}.`;save();
+  S.log=S.log.slice(-50);busy=false;renderSide();if(S.winner==null)$('msg').textContent=note+` Next: ${S.players[S.turn].name}.`;save();
+  }catch(e){if(my===gen)throw e}
 }
 
 function undo(){if(busy||!S.hist.length)return;Object.assign(S,JSON.parse(S.hist.pop()));S.winner=null;S.players.forEach((p,i)=>place(i,p.pos,true));if(S.last)face(S.last);renderSide();save()}
@@ -322,7 +336,7 @@ function namesUI(){const n=+$('count').value,box=$('names');const old=[...box.qu
   box.innerHTML=COLORS.slice(0,n).map(([c,h],i)=>`<div class="row"><span class="dot" style="background:${h}"></span><input id="name${i}" aria-label="${c} player name" value="${esc(old[i]??c)}" maxlength="20"></div>`).join('')}
 
 function begin(players,opts){S={players,opts,turn:0,round:0,log:[],hist:[],winner:null,last:1};show();save();if(isHost())send({type:'state',S:pub()})}
-function show(){busy=false;snKey=null;$('setup').hidden=$('online').hidden=$('lobby').hidden=true;$('play').hidden=false;drawTokens();face(S.last||1);renderSide()}
+function show(){busy=false;gen++;snKey=null;$('setup').hidden=$('online').hidden=$('lobby').hidden=true;$('play').hidden=false;drawTokens();face(S.last||1);renderSide()}
 function start(){const n=+$('count').value;begin(COLORS.slice(0,n).map(([c,h],i)=>({name:$('name'+i).value.trim()||c,color:h,pos:0,miss:0})),{exact:$('exact').checked,six:$('six').checked,special:$('special').checked})}
 
 drawBoard();drawSnakes();namesUI();face(1);
@@ -331,8 +345,8 @@ $('special').addEventListener('change',()=>{if(!S){snKey=null;drawSnakes()}});
 $('start').addEventListener('click',start);
 $('die').addEventListener('click',roll);
 $('undo').addEventListener('click',undo);
-$('restart').addEventListener('click',()=>{if(!R||isHost())begin(S.players.map(p=>({...p,pos:0,miss:0})),S.opts)});
-$('skip').addEventListener('click',()=>{if(!isHost()||busy)return;S.log.push('Turn skipped.');advance();renderSide();send({type:'state',S:pub()})});
+$('restart').addEventListener('click',()=>{if(busy)return;if(!R||isHost())begin(S.players.map(p=>({...p,pos:0,miss:0})),S.opts)});
+$('skip').addEventListener('click',()=>{if(!isHost()||busy)return;S.log.push('Turn skipped.');advance();S.log=S.log.slice(-50);renderSide();send({type:'state',S:pub()})});
 
 // ---- Online ----
 function lobby(){
@@ -345,11 +359,12 @@ function lobby(){
   $('ostart').hidden=!isHost();$('ostart').disabled=n<2;
   $('lobmsg').textContent=isHost()?(n<2?'Waiting for one more player. Send them the invite link.':`${Math.min(n,4)} players ready.`+(n>4?' Only the first 4 play.':'')):`Waiting for ${h?h.name:'the host'} to start.`;
 }
-function leaveRoom(why){if(R)R.leave().catch(()=>{});R=null;S=null;snKey=null;drawSnakes();$('start').before($('checks'));queue=Promise.resolve();$('toks').innerHTML='';$('play').hidden=$('lobby').hidden=true;$('setup').hidden=$('online').hidden=false;$('onmsg').textContent=why||''}
+function leaveRoom(why){if(R)R.leave().catch(()=>{});R=null;S=null;gen++;busy=false;snKey=null;drawSnakes();$('start').before($('checks'));queue=Promise.resolve();$('toks').innerHTML='';$('play').hidden=$('lobby').hidden=true;$('setup').hidden=$('online').hidden=false;$('onmsg').textContent=why||''}
 function onMessage(m,from){
   if(!m||typeof m!=='object')return;
   if(m.type==='state'&&m.S&&Array.isArray(m.S.players)&&from.id===players()[0]?.id){const c=clean(m.S);if(c)run(()=>{S=c;show()})}
-  if(m.type==='roll'&&S&&S.winner==null&&S.players[S.turn].pid===from.id&&Number.isInteger(m.n)&&m.n>=1&&m.n<=6)run(()=>move(m.n));
+  // Check the turn only when this device is ready for it: it may still be showing the move before.
+  if(m.type==='roll'&&Number.isInteger(m.n)&&m.n>=1&&m.n<=6)run(()=>{if(S&&S.winner==null&&S.players[S.turn].pid===from.id)return move(m.n)});
 }
 async function join(){
   const code=$('code').value.trim().toLowerCase();
@@ -381,7 +396,7 @@ $('ostart').addEventListener('click',()=>{if(!isHost()||players().length<2)retur
 if(window.shelf?.room){$('online').hidden=false;$('code').value=Math.random().toString(36).slice(2,8).toUpperCase();
   // Opened from an invite link: go straight into that room.
   window.shelf.room.invited?.().then(n=>{if(n?.startsWith('sl-')){$('code').value=n.slice(3).toUpperCase();return join()}}).catch(()=>{})}
-$('newg').addEventListener('click',()=>{S=null;snKey=null;drawSnakes();$('toks').innerHTML='';$('play').hidden=true;$('setup').hidden=false;$('online').hidden=!window.shelf?.room;save()});
+$('newg').addEventListener('click',()=>{if(busy)return;S=null;gen++;snKey=null;drawSnakes();$('toks').innerHTML='';$('play').hidden=true;$('setup').hidden=false;$('online').hidden=!window.shelf?.room;save()});
 
 // Check a saved or received game. Old saves without round, miss or special still load.
 function clean(d){
@@ -393,7 +408,8 @@ function clean(d){
     log:(Array.isArray(d.log)?d.log:[]).slice(-50).map(l=>String(l).slice(0,200)),hist:[],winner:d.winner==null?null:int(d.winner,0,players.length-1,null),last:int(d.last,1,6,1)}
 }
 const boot=d=>{const c=d&&d.players&&d.players[0]&&!d.players[0].pid?clean(d):null;if(c){S=c;show()}};
-window.SL={LADDERS,SN,MOVES,get S(){return S},get busy(){return busy},render:()=>renderSide()}; // for tests
+document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('paused',document.hidden));
+window.SL={LADDERS,SN,MOVES,geom,run:f=>run(f),get lag(){return lag},set lag(v){lag=v},get S(){return S},get busy(){return busy},render:()=>renderSide()}; // for tests
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 }
 </script>

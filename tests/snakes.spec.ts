@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 // The Snakes and ladders game (one HTML file) on its own, with no sign-in. Dice are fixed by stubbing Math.random.
 const GAME = readFileSync(new URL('./fixtures/rooms/snakes-and-ladders.html', import.meta.url), 'utf8');
 
-type SL = { LADDERS: Record<number, number>; SN: { k: string; h?: number; t?: number; mv?: number; sl?: number; venom?: number }[]; MOVES: number[][]; render: () => void; S: { round: number; turn: number; players: { pos: number; miss: number }[]; log: string[] } };
+type SL = { geom: () => { heads: { h: number; xy: number[] }[]; bodies: number[][][]; ladders: number[][][] }; LADDERS: Record<number, number>; SN: { k: string; h?: number; t?: number; mv?: number; sl?: number; venom?: number }[]; MOVES: number[][]; render: () => void; S: { round: number; turn: number; players: { pos: number; miss: number }[]; log: string[] } };
 const sl = (page: Page) => page.evaluate(() => JSON.parse(JSON.stringify({ ...(window as never as { SL: object }).SL })) as SL);
 const open = async (page: Page, o: { special?: boolean; players?: number } = {}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -58,19 +58,19 @@ test('a sleeping snake does not bite, and it looks asleep', async ({ page }) => 
   await open(page);
   await expect(page.locator('.sn.asleep')).toHaveCount(1);
   await expect(page.locator('.sn.asleep .zz')).toHaveText('Zzz');
-  await setPos(page, 92);
-  await roll(page, 3); // the python on 95 sleeps in round 1
-  expect((await sl(page)).S.players[0].pos).toBe(95);
+  await setPos(page, 75);
+  await roll(page, 3); // the python on 78 sleeps in round 1
+  expect((await sl(page)).S.players[0].pos).toBe(78);
   await expect(page.locator('#log li').first()).toContainText('asleep');
 });
 
 test('the venomous snake makes you miss your next turn, even after a 6', async ({ page }) => {
   await open(page);
   await expect(venom(page)).toBeVisible();
-  await setPos(page, 71);
-  await roll(page, 6); // 71 + 6 = 77, the rattlesnake: bites, and the 6 does not give another go
+  await setPos(page, 37);
+  await roll(page, 6); // 37 + 6 = 43, the rattlesnake: bites, and the 6 does not give another go
   let s = (await sl(page)).S;
-  expect(s.players[0]).toMatchObject({ pos: 54, miss: 1 });
+  expect(s.players[0]).toMatchObject({ pos: 19, miss: 1 });
   expect(s.turn).toBe(1);
   await expect(page.locator('#list li').first()).toContainText('Misses next turn');
   await expect(page.locator('#log')).toContainText('Venom!');
@@ -84,9 +84,9 @@ test('the venomous snake makes you miss your next turn, even after a 6', async (
 
 test('everyone poisoned at once, and undo restores the round and the missed turns', async ({ page }) => {
   await open(page);
-  await setPos(page, 71);
+  await setPos(page, 37);
   await roll(page, 6); // player 1 is poisoned
-  await setPos(page, 71);
+  await setPos(page, 37);
   await roll(page, 6); // player 2 is poisoned: both miss one turn, the round counter still goes up
   let s = (await sl(page)).S;
   expect(s.players.map((p) => p.miss)).toEqual([0, 0]);
@@ -141,13 +141,13 @@ test('Special snakes off: 10 ordinary snakes, nothing sleeps, moves or poisons',
   const { MOVES } = await sl(page);
   for (let k = 0; k < 8; k++) await roll(page, 1);
   expect(await heads(page)).toContain(MOVES[0][0]);
-  await setPos(page, 92);
-  await roll(page, 3); // the python on 95 bites in classic play
-  expect((await sl(page)).S.players[0].pos).toBe(75);
-  await setPos(page, 71);
-  await roll(page, 6); // 77 is an ordinary snake: down to 54, a 6 rolls again, no missed turn
+  await setPos(page, 75);
+  await roll(page, 3); // the python on 78 bites in classic play
+  expect((await sl(page)).S.players[0].pos).toBe(21);
+  await setPos(page, 37);
+  await roll(page, 6); // 43 is an ordinary snake: down to 19, a 6 rolls again, no missed turn
   const s = (await sl(page)).S;
-  expect(s.players[1]).toMatchObject({ pos: 54, miss: 0 });
+  expect(s.players[1]).toMatchObject({ pos: 19, miss: 0 });
   expect(s.turn).toBe(1);
 });
 
@@ -175,4 +175,50 @@ test('clear at 390px wide: no sideways scroll', async ({ page }) => {
   await open(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.locator('.board').screenshot({ path: test.info().outputPath('board-390.png') });
+});
+
+test('in every place of the moving snake, no body or ladder covers a head', async ({ page }) => {
+  await open(page);
+  const dist = (p: number[], a: number[], b: number[]) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
+    const t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
+    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+  };
+  const { MOVES } = await sl(page);
+  for (let place = 0; place < MOVES.length; place++) {
+    await page.evaluate((r) => { const L = (window as never as { SL: SL }).SL; L.S.round = r; L.render(); }, place * 3);
+    const g = await page.evaluate(() => (window as never as { SL: SL }).SL.geom());
+    g.heads.forEach((h, i) => {
+      g.bodies.forEach((body, j) => {
+        if (j === i) return;
+        for (let k = 0; k < body.length - 1; k++) expect(dist(h.xy, body[k], body[k + 1]), `place ${place}: head ${h.h} under body ${j}`).toBeGreaterThan(45);
+      });
+      for (const l of g.ladders) expect(dist(h.xy, l[0], l[1]), `place ${place}: head ${h.h} on a ladder`).toBeGreaterThan(45);
+    });
+    await page.locator('.board').screenshot({ path: test.info().outputPath(`place-${place}.png`) });
+  }
+});
+
+test('Play again and New players do nothing while a move is showing', async ({ page }) => {
+  await page.setContent(GAME, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Start game' }).click();
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await page.locator('#die').click();
+  await page.locator('#restart').click();
+  await page.locator('#newg').click();
+  await expect(page.locator('#play')).toBeVisible();
+  await page.waitForFunction(() => !(window as never as { SL: { busy: boolean } }).SL.busy, null, { timeout: 15_000 });
+  expect((await sl(page)).S.players[0].pos).toBeGreaterThan(0);
+});
+
+test('the status text is easy to read', async ({ page }) => {
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setContent(GAME, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Start game' }).click();
+    const [fg, bg] = await page.locator('#status').evaluate((e) => { const c = getComputedStyle(e); return [c.color, c.backgroundColor]; });
+    const lum = (c: string) => { const v = c.match(/\d+/g)!.slice(0, 3).map((x) => { const u = +x / 255; return u <= 0.03928 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+    expect((a + 0.05) / (b + 0.05)).toBeGreaterThanOrEqual(4.5);
+  }
 });

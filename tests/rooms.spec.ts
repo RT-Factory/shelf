@@ -67,7 +67,7 @@ test('two people play Snakes and ladders online, and one comes back after a relo
 });
 
 test('Snakes and ladders online: the host sets the options, and both devices show the same board', async ({ browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const host = await newUser(browser);
   const id = (await publish(host, { title: 'Snakes same', kind: 'game', content: GAME }))!;
   const friend = await newUser(browser);
@@ -85,17 +85,24 @@ test('Snakes and ladders online: the host sets the options, and both devices sho
   await h.getByRole('button', { name: 'Start game' }).click();
   await expect(f.locator('#list li')).toHaveCount(2);
   await expect(f.locator('#status')).toContainText('Round 1');
-  // Play eight rolls (whoever's turn it is). A 6 rolls again, so just click what is enabled.
-  for (let k = 0; k < 8; k++) {
+  // The host's device is slow (each step of an animation takes longer), so the guest's roll arrives while the host is still showing the move before.
+  await h.locator('body').evaluate(() => { (window as never as { SL: { lag: number } }).SL.lag = 300; });
+  const idle = async () => {
+    for (const g of [h, f]) await expect.poll(() => g.locator('body').evaluate(() => (window as never as { SL: { busy: boolean } }).SL.busy), { timeout: 90_000 }).toBe(false);
+  };
+  // Six rolls, whoever's turn it is. A 6 rolls again, so just click what is enabled.
+  for (let k = 0; k < 6; k++) {
     await expect(async () => {
       for (const g of [h, f]) {
         const die = g.getByRole('button', { name: /Roll the die/ });
         if (await die.isEnabled()) { await die.click(); return; }
       }
       throw new Error('no turn yet');
-    }).toPass({ timeout: 15_000 });
-    await host.waitForTimeout(1800);
+    }).toPass({ timeout: 60_000 });
+    if (k > 0) continue; // the host's first move is still showing while the guest takes the next turn
+    await expect(f.getByRole('button', { name: /Roll the die/ })).toBeEnabled({ timeout: 40_000 });
   }
+  await idle();
   await expect(async () => {
     const [a, b] = await Promise.all([h, f].map(async (g) => ({
       status: await g.locator('#status').textContent(),
