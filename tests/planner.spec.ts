@@ -3,14 +3,16 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { newUser, publish } from './helpers';
 import type { BrowserContext } from '@playwright/test';
 
-// The night sky planner (tests/fixtures/planner.html). Most tests open the file on its own, where it keeps
-// its data in localStorage. One test publishes it and checks window.storage inside the locked frame.
+// The night sky planner (tests/fixtures/planner.html). Most tests open the page on its own, where it keeps
+// its data in localStorage. They use a web address, not file://: Chromium sometimes gives two file:// tabs
+// (or one tab after a reload) separate copies of localStorage that never meet.
+// The tests that publish it check window.storage inside the locked frame.
 const FILE = fileURLToPath(new URL('./fixtures/planner.html', import.meta.url));
-const URL_ = pathToFileURL(FILE).href;
+const URL_ = 'https://planner.test/'; // never leaves the browser: open() answers it with FILE
 const NOW = '2026-03-10T12:00:00Z'; // a Tuesday; London is on UTC in March
 
 test.use({ timezoneId: 'Europe/London', locale: 'en-US' });
@@ -18,6 +20,7 @@ test.use({ timezoneId: 'Europe/London', locale: 'en-US' });
 async function open(page: Page, time = NOW) {
   await page.route('https://fonts.googleapis.com/**', (r) => r.abort());
   await page.clock.install({ time: new Date(time) });
+  await page.route(URL_, (r) => r.fulfill({ path: FILE, contentType: 'text/html; charset=utf-8' }));
   await page.goto(URL_);
 }
 async function start(page: Page, name = 'Sam', habits: string[] = []) {
