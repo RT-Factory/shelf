@@ -248,6 +248,8 @@ const send=(m,again)=>{if(R)R.send(m).catch(e=>{
 // a gap asks {type:'sync',s:step}; any device that is further on answers with the full state (at most once a second).
 let lastAsk=0,lastAns=0;
 const askSync=()=>{const t=Date.now();if(!R||t-lastAsk<1500)return;lastAsk=t;send({type:'sync',s:S?S.step:-1})};
+// A lost message leaves everyone waiting for someone else, so a quiet game also asks now and then.
+setInterval(()=>{if(R&&S&&S.phase!=='over'&&!pending&&!document.hidden)askSync()},6000);
 const inStep=s=>{if(!S)return false;if(s>S.step){askSync();return false}return s===S.step};
 const sendState=()=>{let o=Rules.pub(S);if(JSON.stringify({type:'state',S:o}).length>3800)o={...o,log:[]};send({type:'state',S:o})};
 
@@ -301,12 +303,12 @@ function groups(){
 }
 function layout(){
   if(!S)return;
-  const gs=groups(),bySq=new Map();
+  const gs=groups(),bySq=new Map(),sp=toks.clientWidth<500?1.8:1; // small boards: spread groups wider than the square, so each can be seen
   gs.forEach(g=>{if(!bySq.has(g.sq))bySq.set(g.sq,[]);bySq.get(g.sq).push(g)});
   for(const list of bySq.values())list.forEach((g,j)=>{
     const p=S.players[g.pi],k=Math.min(list.length,4);
     let sz,off=[0,0];
-    if(g.r<0)sz=.9;else if(g.r===56)sz=.6;else{sz=SZ[k][0];off=SZ[k][1][j]||[0,0]}
+    if(g.r<0)sz=.9;else if(g.r===56)sz=.6;else{sz=SZ[k][0];off=(SZ[k][1][j]||[0,0]).map(v=>v*sp)}
     const[x,y]=g.r===56?rot2(6.7,7.5,p.seat):unit(p.seat,g.r,g.ts[0]);
     g.ts.forEach((t,q)=>{const b=$(`k${g.pi}-${t}`);if(!b)return;
       b.style.left=((x+off[0])/15*100)+'%';b.style.top=((y+off[1])/15*100)+'%';b.style.width=(sz/15*100)+'%';
@@ -314,6 +316,7 @@ function layout(){
       if(q===0){const n=g.ts.length;if(b.dataset.n!==String(n)){b.dataset.n=n;b.innerHTML=shape(p.seat,g.ts[0]+1)+(n>1?`<b class="n" aria-hidden="true">${n}</b>`:'')}}});
   });
 }
+addEventListener('resize',layout);
 function marks(){
   const hints=$('hints');hints.innerHTML='';
   const gs=groups(),mv=S.phase==='move'&&mine()&&!(R&&!here(S.players[S.turn].pid));

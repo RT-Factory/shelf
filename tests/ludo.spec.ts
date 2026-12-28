@@ -515,6 +515,20 @@ test('phone: stacked tokens are one token with a count, 24px to pick; the die is
   await expect(page.getByRole('button', { name: 'Red tokens 2 and 3, square 9' })).toBeVisible({ timeout: 4_000 });
 });
 
+test('phone: four colours on one square do not hide each other', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await saved(page, game([{ name: 'Asha', seat: 0, tok: [8, 8, 8, -1] }, { name: 'Ben', seat: 1, tok: [47, 47, -1, -1] }, { name: 'Cy', seat: 2, tok: [34, -1, -1, -1] }, { name: 'Di', seat: 3, tok: [21, 21, -1, -1] }], { turn: 0, phase: 'move', roll: 3 }));
+  await page.route('**/fonts.*/**', (r) => r.abort());
+  await page.goto(FILE.href);
+  const mids = [];
+  for (const n of [/^Red tokens 1, 2 and 3/, /^Green tokens 1 and 2/, /^Yellow token 1,/, /^Blue tokens 1 and 2/]) {
+    const b = (await page.getByRole('button', { name: n }).boundingBox())!;
+    mids.push([b.x + b.width / 2, b.y + b.height / 2]);
+  }
+  for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) expect(Math.hypot(mids[i][0] - mids[j][0], mids[i][1] - mids[j][1])).toBeGreaterThan(20);
+  await page.screenshot({ path: 'test-results/ludo-four.png' });
+});
+
 test('keyboard: focus follows the die and the picks, and is never taken from elsewhere', async ({ page }) => {
   test.setTimeout(60_000);
   await page.route('**/fonts.*/**', (r) => r.abort());
@@ -643,6 +657,8 @@ test.describe('Ludo online: drift', () => {
     await say(st({ step: 2, turn: 0, log: ['old'] }));
     await maker.waitForTimeout(1200);
     await expect(f.locator('#log li').first()).toHaveText('recovered');
+    // Nobody says anything more (the last message was lost): a quiet device still asks by itself.
+    await expect.poll(async () => (await got()).some((m) => m.t === 'msg' && JSON.parse(m.data!).type === 'sync' && JSON.parse(m.data!).s === 8), { timeout: 15_000 }).toBe(true);
   });
 
   test('the host is the one behind: it asks, and takes the newer game from a seated player', async ({ browser }) => {
