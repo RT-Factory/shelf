@@ -867,13 +867,13 @@ test('a task added just before reloading is kept in the locked frame', async ({ 
 });
 
 test('Sunday reset: a "times a week" habit made today is not counted as 0 of 3', async ({ page }) => {
-  const st = seedState() as ReturnType<typeof seedState> & { habits: Array<Record<string, unknown>>; log: Record<string, Record<string, number>> };
+  const st = seedState() as ReturnType<typeof seedState> & { habits: Array<Record<string, unknown>> };
   st.habits = [
     { id: 'w1', name: 'Swim', icon: 'leaf', kind: 'check', target: 1, step: 1, unit: '', sched: { type: 'week', days: [0, 1, 2, 3, 4, 5, 6], times: 3 }, area: '', created: '2026-03-10' },
     { id: 'w2', name: 'Not yet', icon: 'leaf', kind: 'check', target: 1, step: 1, unit: '', sched: { type: 'week', days: [0, 1, 2, 3, 4, 5, 6], times: 3 }, area: '', created: '2026-03-11' },
     { id: 'w3', name: 'Yoga', icon: 'leaf', kind: 'check', target: 1, step: 1, unit: '', sched: { type: 'week', days: [0, 1, 2, 3, 4, 5, 6], times: 3 }, area: '', created: '2026-03-04' },
   ];
-  st.log = { '2026-03-10': { w1: 1 } };
+  (st as { log: unknown }).log = { '2026-03-10': { w1: 1 } };
   await seed(page, st);
   await open(page);
   await go(page, 'Sunday reset');
