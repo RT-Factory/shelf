@@ -135,7 +135,7 @@ main:has(#play:not([hidden])) aside{padding:10px}
 <details id="how" hidden><summary>How the snakes work</summary><ul>
 <li>Moving snake: one snake slithers to a new place every 3 rounds. A round ends when the last player has had a turn. The board shows how many rounds are left.</li>
 <li>Sleeping snakes: two snakes take turns to sleep. They swap every 2 rounds. A sleeping snake has closed eyes and “Zzz”. It does not bite.</li>
-<li>Venom: the red snake with fangs and drips is venomous. If it bites you, you miss your next turn, even after a 6.</li>
+<li>Venom: the rattlesnake with fangs and a red glow is venomous. If it bites you, you miss your next turn, even after a 6.</li>
 </ul></details>
 <div class="tools">
 <button class="ghost" id="undo">Undo move</button>
@@ -150,11 +150,11 @@ main:has(#play:not([hidden])) aside{padding:10px}
 <script>
 {
 const COLORS=[['Red','#e53935'],['Blue','#1e63d6'],['Green','#2e9d4a'],['Purple','#8e3fd0']];
-// 10 snakes and 6 ladders. h = head (the bite square), t = tail. sl = which sleeper (0 or 1). mv = the moving snake.
+// 10 snakes and 6 ladders. h = head (the bite square), t = tail. sl = which sleeper (0 or 1). mv = the moving snake. bends = fewer curves, to stay clear of a head.
 const LADDERS={9:29,11:55,18:44,48:74,51:71,68:88};
-const SN=[{k:'viper',n:'viper',h:57,t:13,sl:1},{k:'stripe',n:'garter snake',h:22,t:3},{k:'coral',n:'coral snake',h:84,t:46},{k:'python',n:'python',h:78,t:21,sl:0},{k:'python',n:'python',h:16,t:2},{k:'cobra',n:'cobra',h:95,t:65},{k:'viper',n:'viper',h:15,t:5},{k:'stripe',n:'garter snake',h:81,t:62},{k:'rattle',n:'rattlesnake',h:43,t:19,venom:1},{k:'anaconda',n:'anaconda',mv:1}];
+const SN=[{k:'viper',n:'viper',h:57,t:13,sl:1},{k:'stripe',n:'garter snake',h:22,t:3},{k:'coral',n:'coral snake',h:84,t:46},{k:'python',n:'python',h:78,t:21,sl:0},{k:'python',n:'python',h:16,t:2},{k:'cobra',n:'cobra',h:95,t:65},{k:'viper',n:'viper',h:15,t:5},{k:'stripe',n:'garter snake',h:81,t:62},{k:'rattle',n:'rattlesnake',h:43,t:19,bends:2,venom:1},{k:'anaconda',n:'anaconda',mv:1}];
 const MOVES=[[72,49],[25,12],[92,52],[54,28]]; // places of the moving snake, one every 3 rounds
-const KIND={cobra:['#c8a24c','#6b4e12'],python:['#a8832f','#4a3410'],coral:['#d62828','#111'],viper:['#86a05e','#2f3d1c'],rattle:['#d9a964','#6a3e14'],stripe:['#3fa34d','#17602a'],anaconda:['#4d6b2a','#14230a']};
+const KIND={cobra:['#b98d45','#4a3212'],python:['#b8893c','#3d2410','#ecd49a'],coral:['#c8261f','#151515','#f2c12e'],viper:['#9aa36a','#33381b'],rattle:['#b89468','#4c3320','#ecdcb4'],stripe:['#47682f','#1d2f14','#e6d36a'],anaconda:['#6c7434','#1a1d0c','#c9a93f']}; // body, markings, light markings
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const $=id=>document.getElementById(id);
 const svg=$('svg'),NS='http://www.w3.org/2000/svg';
@@ -176,7 +176,7 @@ const pub=()=>({...S,hist:[],log:S.log.slice(-10)});
 const xy=n=>{const r=Math.floor((n-1)/10),c=r%2?9-(n-1)%10:(n-1)%10;return[c*100+50,(9-r)*100+50]};
 
 function drawBoard(){
-  let nums='',h='<defs><linearGradient id="wood" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#c98a4b"/><stop offset="1" stop-color="#8a5526"/></linearGradient></defs>';
+  let nums='',h='<defs><linearGradient id="wood" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#c98a4b"/><stop offset="1" stop-color="#8a5526"/></linearGradient><radialGradient id="hs" cx=".55" cy=".4" r=".65"><stop offset="0" stop-color="#fffadc" stop-opacity=".38"/><stop offset=".5" stop-color="#fffadc" stop-opacity="0"/><stop offset="1" stop-color="#140800" stop-opacity=".45"/></radialGradient></defs>';
   for(let n=1;n<=100;n++){const[x,y]=xy(n);const r=Math.floor((n-1)/10),c=(n-1)%10;
     h+=`<rect x="${x-50}" y="${y-50}" width="100" height="100" fill="${(r+c)%2?'var(--tileB)':'var(--tileA)'}"/>`;
     nums+=`<text x="${x-42}" y="${y-28}" font-size="22" font-weight="700" fill="#6b3d12" stroke="#fff3c4" stroke-width="4" paint-order="stroke" font-family="Baloo 2,sans-serif">${n}</text>`}
@@ -198,49 +198,73 @@ function snakes(){const on=sp(),r=S?S.round:0,mi=on?Math.floor(r/3)%4:0,sl=Math.
   return SN.map(s=>{const[h,t]=s.mv?MOVES[mi]:[s.h,s.t];return{...s,h,t,asleep:on&&s.sl!=null&&s.sl===sl,venom:on&&!!s.venom,moving:on&&!!s.mv}})}
 const snakeAt=n=>snakes().find(s=>s.h===n);
 
-// Gentle S-shaped body from head to tail. Shared by the drawing and the clearance check in the tests.
+// Winding body from head to tail, one point every 9 units or so. Shared by the drawing and the clearance check in the tests.
 function bodyPts(s,idx){
   const[x1,y1]=xy(s.h),[x2,y2]=xy(s.t),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
-  const k=Math.max(2,Math.round(L/230)),amp=Math.min(42,L*.15)*(idx%2?-1:1),P=[];
-  for(let i=0;i<=44;i++){const t=i/44,o=amp*Math.sin(t*k*Math.PI);P.push([x1+ux*L*t+nx*o,y1+uy*L*t+ny*o])}
+  const k=s.bends||Math.max(2,Math.round(L/125)),amp=Math.min(40,L*.17)*(idx%2?-1:1),N=Math.round(L/8),P=[];
+  for(let i=0;i<=N;i++){const t=i/N,o=amp*Math.sin(t*k*Math.PI)*(.72+.28*Math.sin(t*5+idx));P.push([x1+ux*L*t+nx*o,y1+uy*L*t+ny*o])}
   return P}
 function geom(){const ss=snakes();return{heads:ss.map(s=>({h:s.h,xy:xy(s.h)})),bodies:ss.map((s,i)=>bodyPts(s,i)),ladders:Object.entries(LADDERS).map(([a,b])=>[xy(+a),xy(b)])}}
+// Heads seen from above, nose at +x, neck at -x. Top half only: mirror() adds the other half.
+const HEADS={ // [nose, then curves back to the neck], eye x, eye y
+  wide:[[37,0],[[37,-7,30,-10,22,-13],[10,-18,-4,-27,-16,-21],[-24,-17,-24,-10,-34,-9]],15,12],
+  long:[[40,0],[[40,-9,33,-11,25,-13],[10,-17,-6,-22,-18,-17],[-25,-14,-28,-11,-34,-11]],21,10.5],
+  slim:[[33,0],[[33,-8,26,-11,16,-13],[4,-16,-10,-15,-18,-11],[-23,-9,-26,-8,-32,-8]],13,10.5]};
+const HEAD={viper:'wide',rattle:'wide',python:'long',anaconda:'long',cobra:'slim',coral:'slim',stripe:'slim'};
+const FAT={python:21,anaconda:23,viper:18,rattle:18,cobra:16,coral:14,stripe:13}; // half of the widest part
+function mirror([[x,y],cs]){let d=`M${x} ${y}`,p=[x,y],back='';
+  for(const c of cs){d+='C'+c.join(' ');back=`C${c[2]} ${-c[3]} ${c[0]} ${-c[1]} ${p[0]} ${-p[1]}`+back;p=c.slice(4)}
+  return d+`L${p[0]} ${-p[1]}`+back+'Z'}
 function snakeSVG(s,idx){
-  const[c,d]=KIND[s.k],[x1,y1]=xy(s.h),[x2,y2]=xy(s.t),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
-  const N=44,an=s.k==='anaconda',f=v=>v.toFixed(1),P=bodyPts(s,idx);
+  const[c,d,e]=KIND[s.k],[x1,y1]=xy(s.h),f=v=>v.toFixed(1),P=bodyPts(s,idx),N=P.length-1,rattle=s.k==='rattle';
   const T=P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(N,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[(b[0]-a[0])/l,(b[1]-a[1])/l]});
-  const W=i=>(an?5:0)+3+15*Math.pow(1-i/N,.6);
-  const side=g=>P.map((p,i)=>[p[0]-T[i][1]*W(i)*g,p[1]+T[i][0]*W(i)*g]);
-  const poly=[...side(1),...side(-1).reverse()].map(p=>f(p[0])+','+f(p[1])).join(' ');
+  // Thin neck, thick middle, long thin tail. Short snakes are a little thinner.
+  const fat=FAT[s.k]*Math.min(1,.62+N/110),W=i=>{const t=i/N;return Math.max(rattle?4.5:1.2,fat*(t<.3?.56+.44*Math.sin(t/.3*Math.PI/2):Math.pow(Math.cos((t-.3)/.7*Math.PI/2),.75)))};
+  const at=(i,g)=>{i=Math.max(0,Math.min(N,i));const j=Math.floor(i),k=Math.min(N,j+1),u=i-j,w=W(i)*g,m=(A,n)=>A[j][n]+(A[k][n]-A[j][n])*u;return[m(P,0)-m(T,1)*w,m(P,1)+m(T,0)*w]},pt=(i,g)=>at(i,g).map(f).join(' ');
+  const all=[...P.keys()],num=g=>typeof g==='number'?()=>g:g;
+  const strip=(a,b,fill,from=0,to=N)=>{a=num(a);b=num(b);const I=all.slice(from,to+1);return`<path d="M${I.map(i=>pt(i,a(i))).join('L')}L${I.reverse().map(i=>pt(i,b(i))).join('L')}Z" fill="${fill}"/>`};
+  // A marking that bends with the body: a list of [steps along, place across from -1 to 1].
+  const mark=(i,q,fill,more='')=>`<path d="M${q.map(([a,g])=>pt(i+a,g)).join('L')}Z" fill="${fill}" ${more}/>`;
   let pat='';
-  const step={python:3,coral:3,viper:2,rattle:4,anaconda:3,cobra:4,stripe:1}[s.k];
-  if(s.k==='stripe')pat+=`<polyline points="${P.slice(2,N-1).map(p=>f(p[0])+','+f(p[1])).join(' ')}" fill="none" stroke="#ffe066" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
-  let zz='',sg=1;
-  for(let i=3;i<N-1;i+=step){if(s.k==='stripe')break;const[x,y]=P[i],[tx,ty]=T[i],w=W(i),px=-ty*w,py=tx*w,a=Math.atan2(ty,tx)*180/Math.PI;
-    if(s.k==='python')pat+=`<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(w*.75)}" ry="${f(w*.5)}" transform="rotate(${f(a)} ${f(x)} ${f(y)})" fill="${d}"/>`;
-    else if(s.k==='coral')pat+=`<line x1="${f(x-px)}" y1="${f(y-py)}" x2="${f(x+px)}" y2="${f(y+py)}" stroke="#ffd23f" stroke-width="13"/><line x1="${f(x-px)}" y1="${f(y-py)}" x2="${f(x+px)}" y2="${f(y+py)}" stroke="#111" stroke-width="6"/>`;
-    else if(s.k==='viper'){sg=-sg;zz+=`${f(x+px*.6*sg)},${f(y+py*.6*sg)} `}
-    else if(s.k==='rattle')pat+=`<polygon points="${f(x+tx*w)},${f(y+ty*w)} ${f(x+px*.7)},${f(y+py*.7)} ${f(x-tx*w)},${f(y-ty*w)} ${f(x-px*.7)},${f(y-py*.7)}" fill="${d}" stroke="#f3e2b0" stroke-width="2"/>`;
-    else if(s.k==='anaconda'){sg=-sg;pat+=`<circle cx="${f(x+px*.45*sg)}" cy="${f(y+py*.45*sg)}" r="${f(w*.33)}" fill="${d}" stroke="#c9d86b" stroke-width="2"/>`}
-    else if(s.k==='cobra')pat+=`<line x1="${f(x-px*.9)}" y1="${f(y-py*.9)}" x2="${f(x+px*.9)}" y2="${f(y+py*.9)}" stroke="${d}" stroke-width="2.5"/>`}
-  if(zz)pat+=`<polyline points="${zz}" fill="none" stroke="${d}" stroke-width="4" stroke-linejoin="round"/>`;
+  if(s.k==='python')for(let i=5,n=0;i<N-3;i+=6,n++){const o=n%2?.18:-.18; // dark saddles with a pale middle, and spots on the sides
+    pat+=mark(i,[[-2,-.35+o],[-1.6,.4+o],[0,.62+o],[1.8,.45+o],[2.1,-.3+o],[.4,-.66+o]],d,`stroke="${e}" stroke-width="2" stroke-linejoin="round"`)+mark(i,[[-.9,-.1+o],[0,.22+o],[1,.1+o],[.2,-.25+o]],c)+mark(i+3,[[-.9,.72],[.9,.72],[.6,1],[-.6,1]],d)+mark(i+3,[[-.9,-.72],[.9,-.72],[.6,-1],[-.6,-1]],d)}
+  else if(s.k==='anaconda')for(let i=4,n=0;i<N-2;i+=4,n++){const o=n%2?.36:-.36; // round black spots in two rows
+    pat+=mark(i,[0,1,2,3,4,5,6,7].map(a=>[1.5*Math.cos(a*Math.PI/4),o+.36*Math.sin(a*Math.PI/4)]),d)+mark(i+2,[[-.8,o>0?-.86:.86],[.8,o>0?-.86:.86],[.5,o>0?-1:1],[-.5,o>0?-1:1]],e)}
+  else if(s.k==='coral')for(let i=4;i<N;i+=7)pat+=strip(-1,1,e,i,Math.min(N,i+4))+strip(-1,1,d,Math.min(N,i+1),Math.min(N,i+3)); // red, yellow, black, yellow
+  else if(s.k==='rattle'){for(let i=5;i<N-9;i+=6)pat+=mark(i,[[-2.8,0],[0,.74],[2.8,0],[0,-.74]],d,`stroke="${e}" stroke-width="2.5" stroke-linejoin="round"`)+mark(i,[[-1.1,0],[0,.28],[1.1,0],[0,-.28]],c); // diamonds, then a banded tail
+    for(let i=N-7;i<N;i+=3)pat+=strip(-1,1,'#2b2018',i,i+1)}
+  else if(s.k==='viper'){const z=i=>.42*(2/Math.PI)*Math.asin(Math.sin(i*Math.PI/4)); // dark zigzag down the back
+    pat+=strip(i=>z(i)-.3,i=>z(i)+.3,d,1,N-1);for(let i=6;i<N-2;i+=8)pat+=mark(i,[[-1,.78],[1,.78],[.6,1],[-.6,1]],d)+mark(i+4,[[-1,-.78],[1,-.78],[.6,-1],[-.6,-1]],d)}
+  else if(s.k==='cobra')for(let i=9;i<N;i+=6)pat+=strip(-1,1,d,i,Math.min(N,i+1)).replace('/>',' opacity=".45"/>');
+  else pat+=strip(-.17,.17,e)+strip(.55,.78,e)+strip(-.78,-.55,e); // garter snake: three pale stripes
+  // Scales: thin crossing lines that follow the body.
+  let sc='';for(let i=0;i<N-2;i++)sc+=`M${pt(i,-.95)}L${pt(i+1,0)}L${pt(i+2,.95)}M${pt(i,.95)}L${pt(i+1,0)}L${pt(i+2,-.95)}`;
+  // Light comes from the top left, so the round body is bright on that side and dark on the other.
+  const lit=i=>(T[i][1]-T[i][0])*.7071;
+  const shade=(a,o)=>strip(-1,i=>-1+a*(1+lit(i)),`rgba(20,8,0,${o})`)+strip(1,i=>1-a*(1-lit(i)),`rgba(20,8,0,${o})`);
+  const shine=(w,o)=>strip(i=>lit(i)*.42-w,i=>lit(i)*.42+w,`rgba(255,250,220,${o})`,1,N-2);
+  const line=strip(-1,1,c).replace('/>',` stroke="${s.k==='coral'?'#3a0d0a':d}" stroke-width="2.5" stroke-linejoin="round"/>`);
   let tail='';
-  if(s.k==='rattle'){const a=Math.atan2(T[N][1],T[N][0])*180/Math.PI;tail=`<g transform="translate(${f(P[N][0])} ${f(P[N][1])}) rotate(${f(a)})"><g class="${s.asleep?'':'rat'}">${[4,13,22].map((x,j)=>`<ellipse cx="${x}" cy="0" rx="${7+j}" ry="${6-j}" fill="#eadcae" stroke="${d}" stroke-width="2"/>`).join('')}</g></g>`}
+  if(rattle){const a=Math.atan2(T[N][1],T[N][0])*180/Math.PI;tail=`<g transform="translate(${f(P[N][0])} ${f(P[N][1])}) rotate(${f(a)})"><g class="${s.asleep?'':'rat'}">${[0,1,2,3,4].map(j=>`<rect x="${j*6-1}" y="${j*.6-6.5}" width="8" height="${13-j*1.2}" rx="3.5" fill="${j%2?'#cdb27c':'#e6d3a0'}" stroke="#6b5128" stroke-width="1.5"/>`).join('')}</g></g>`}
   // head, drawn facing +x and then turned to face away from the body
-  const ang=Math.atan2(P[0][1]-P[3][1],P[0][0]-P[3][0])*180/Math.PI,pointy=s.k==='viper'||s.k==='rattle';
+  const ang=Math.atan2(P[0][1]-P[3][1],P[0][0]-P[3][0])*180/Math.PI,kind=HEAD[s.k],H=HEADS[kind],hp=mirror(H),ex=H[2],ey=H[3],coral=s.k==='coral',edge=coral?'#111':d;
   let hd='';
-  if(s.venom)hd+=`<circle class="glow" r="40" fill="rgba(255,30,30,.28)" stroke="#ff2d2d" stroke-width="3" stroke-dasharray="6 5"/>`;
-  if(!s.asleep)hd+=`<path class="tongue" d="M26 0H46M46 0l8-6M46 0l8 6" stroke="#e0245e" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-  if(s.k==='cobra')hd+=`<path d="M-2 0C-6 -42 -42 -38 -44 0C-42 38 -6 42 -2 0Z" fill="${d}"/><path d="M-10 0C-12 -28 -34 -26 -36 0C-34 26 -12 28 -10 0Z" fill="${c}"/><path d="M-14 -10q-9-6-15 0q-6 10 0 20q6 6 15 0" fill="none" stroke="#2a1a05" stroke-width="3"/>`;
-  hd+=pointy?`<path d="M32 0L-12 -21Q-19 0 -12 21Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>`:`<ellipse rx="${s.k==='cobra'?20:24}" ry="${s.k==='cobra'?14:17}" fill="${c}" stroke="${d}" stroke-width="3"/>`;
-  if(s.k==='coral')hd+=`<rect x="-2" y="-15" width="5" height="30" fill="#ffd23f"/><ellipse cx="17" rx="8" ry="12" fill="#111"/>`;
-  if(s.k==='python')hd+=`<path d="M-12 0L10 -8M-12 0L10 8" stroke="${d}" stroke-width="3" fill="none"/>`;
-  if(s.k==='stripe')hd+=`<path d="M-14 0H14" stroke="#ffe066" stroke-width="4"/>`;
-  hd+=`<path class="mouth" d="M12 -11L36 0L12 11Z" fill="#5a0a14"/>`;
-  if(s.venom)hd+=`<path d="M24 -6L40 -3L26 1Z M24 6L40 3L26 -1Z" fill="#fff" stroke="#999"/><circle class="glow" cx="42" cy="-1" r="3.5" fill="#7cfc00"/><circle class="glow" cx="42" cy="7" r="3" fill="#7cfc00"/>`;
-  const slit=pointy||s.venom,eyeF=s.venom?'#ff4040':'#fff6c0',dl=-(idx*1.3%5).toFixed(1);
-  for(const ey of[-9,9])hd+=s.asleep?`<path d="M2 ${ey}q5 5 10 0" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>`
-    :`<g class="eye" style="animation-delay:${dl}s"><circle cx="7" cy="${ey}" r="5.5" fill="${eyeF}" stroke="#111" stroke-width="1"/>${slit?`<ellipse cx="7" cy="${ey}" rx="1.8" ry="4.5" fill="#111"/>`:`<circle cx="8" cy="${ey}" r="2.8" fill="#111"/>`}</g>`;
+  if(s.venom)hd+=`<circle class="glow" r="42" fill="rgba(255,30,30,.3)"/>`;
+  if(!s.asleep)hd+=`<path class="tongue" d="M${H[0][0]-4} 0H52q5 0 10-6M52 0q5 0 10 6" stroke="#b3203f" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  if(s.k==='cobra'){const hood='M4 0C2 -13 -10 -33 -30 -34C-50 -34 -54 -14 -70 -9L-70 9C-54 14 -50 34 -30 34C-10 33 2 13 4 0Z';
+    hd+=`<path d="${hood}" fill="${c}" stroke="${d}" stroke-width="2.5"/><path d="${hood}" fill="url(#hs)"/><path d="M-26 -17a7 7 0 1 0-9 5q-9 12 0 24a7 7 0 1 0 9 5" fill="none" stroke="#f3e3b3" stroke-width="7" stroke-linecap="round"/><path d="M-26 -17a7 7 0 1 0-9 5q-9 12 0 24a7 7 0 1 0 9 5" fill="none" stroke="#2a1a05" stroke-width="3" stroke-linecap="round"/>`}
+  hd+=`<path d="${hp}" fill="${coral?'#151515':c}" stroke="${edge}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if(coral)hd+=`<path d="M6 -15.4Q0 0 6 15.4L-9 14.6Q-14 0 -9 -14.6Z" fill="${e}"/>`;
+  if(s.k==='python'||s.k==='anaconda')hd+=`<path d="M27 0L-8 -11Q-20 -10 -32 -5V5Q-20 10 -8 11Z" fill="${d}" opacity=".75"/><path d="M4 0H-20" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`;
+  if(kind==='wide')hd+=`<path d="M-2 0L-22 -13M-2 0L-22 13" stroke="${d}" stroke-width="5" stroke-linecap="round" opacity=".85"/>`;
+  if(s.k==='stripe')hd+=`<path d="M-10 0H-32" stroke="${e}" stroke-width="5"/><path d="M4 0L-8 0M-1 -11Q3 0 -1 11" stroke="${d}" stroke-width="1.5" fill="none"/>`;
+  if(kind!=='slim')hd+=[-1,1].map(g=>`<path d="M${ex-3} ${ey*g}Q2 ${17*g} -17 ${15*g}" stroke="${d}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`).join('');
+  hd+=`<path d="${hp}" fill="url(#hs)"/>`+[-1,1].map(g=>`<ellipse cx="${H[0][0]-6}" cy="${4*g}" rx="1.8" ry="1.2" fill="#140a05"/>`).join('');
+  hd+=`<path class="mouth" d="M8 -13L${H[0][0]+3} 0L8 13Q14 0 8 -13Z" fill="#7a1522"/>`;
+  if(s.venom)hd+=`<path d="M31 -7Q42 -7 47 -2Q39 -2 31 -2ZM31 7Q42 7 47 2Q39 2 31 2Z" fill="#fffdf2" stroke="#8a7f66"/><path class="glow" d="M50 -5q5 3 0 6q-5-3 0-6ZM55 4q5 3 0 6q-5-3 0-6Z" fill="#9be22d" stroke="#4c7a0c"/>`;
+  const slit=kind!=='slim',iris=s.venom?'#ff5a36':coral?'#8a2a1a':slit?'#e8b53a':'#d9902f',dl=-(idx*1.3%5).toFixed(1);
+  for(const g of[-1,1])hd+=s.asleep?`<path d="M${ex-5} ${ey*g}q5 ${4*g} 10 0" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    :`<g class="eye" style="animation-delay:${dl}s"><ellipse cx="${ex}" cy="${ey*g}" rx="5.2" ry="4.4" fill="${iris}" stroke="#140a05" stroke-width="1.6"/><ellipse cx="${ex}" cy="${ey*g}" rx="${slit?3.6:2.6}" ry="${slit?1.4:2.6}" fill="#0c0603"/><circle cx="${ex-1.5}" cy="${ey*g-1.5}" r="1.1" fill="#fff"/></g>`;
   // Labels sit at the bottom or top-right of the head's own square, so they never cover a head or a number.
   const tag=(t,w,fill)=>`<rect x="${x1-w/2}" y="${y1+27}" width="${w}" height="22" rx="11" fill="${fill}" stroke="#fff" stroke-width="2"/><text x="${x1}" y="${y1+44}" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Baloo 2,sans-serif">${t}</text>`;
   let extra='';
@@ -248,8 +272,8 @@ function snakeSVG(s,idx){
   else if(s.venom)extra=tag('VENOM',84,'#b3001b');
   else if(s.moving)extra=tag('Moves in '+(3-(S?S.round:0)%3),98,'#0b3d91');
   const off=s.asleep?' style="filter:saturate(.4) brightness(1.05)" opacity=".8"':'';
-  const body=`<g class="bd" data-h="${s.h}"><g${off}><g class="${s.asleep?'':'wig'}" style="transform-origin:${x1}px ${y1}px;animation-delay:-${(idx*.7).toFixed(1)}s"><polygon points="${poly}" fill="rgba(0,0,0,.18)" transform="translate(6 8)"/><polygon points="${poly}" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>${pat}${tail}</g></g></g>`;
-  const head=`<g class="sn${s.asleep?' asleep':''}" data-h="${s.h}"><g${off}><g transform="translate(${f(x1)} ${f(y1)}) rotate(${f(ang)})"><g class="head">${hd}</g></g></g>${extra}</g>`;
+  const body=`<g class="bd" data-h="${s.h}"><g${off}><g class="${s.asleep?'':'wig'}" style="transform-origin:${x1}px ${y1}px;animation-delay:-${(idx*.7).toFixed(1)}s"><g transform="translate(6 9)">${strip(-1,1,'rgba(40,20,0,.22)')}</g>${line}${pat}<path d="${sc}" stroke="${d}" stroke-width="1" opacity=".3" fill="none"/>${shade(.42,.2)}${shade(.2,.24)}${shine(.3,.13)}${shine(.12,.22)}${tail}</g></g></g>`;
+  const head=`<g class="sn${s.asleep?' asleep':''}" data-h="${s.h}"><g${off}><g transform="translate(${f(x1)} ${f(y1)}) rotate(${f(ang)})${s.k==='stripe'?' scale(.82)':''}"><g class="head">${hd}</g></g></g>${extra}</g>`;
   return{body,head}}
 
 function drawSnakes(){
