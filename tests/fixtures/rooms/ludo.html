@@ -212,9 +212,14 @@ function validState(x){
     const S={players,turn:x.turn,phase:x.phase,roll:x.roll,sixes:x.sixes,step:Number.isInteger(x.step)&&x.step>=0?x.step:0,places:x.places.slice(),log,last,hist:[]};
     if(S.phase==='move'&&!moves(S).length)return null;
     return S}catch(e){return null}}
+// A game from another device brings only its last few log lines. Keep our older ones when the two overlap; if not (a new game), take theirs.
+const joinLog=(mine,theirs)=>{
+  for(let k=Math.min(mine.length,theirs.length);k>0;k--)
+    if(mine.slice(-k).every((l,i)=>l.slice(0,120)===theirs[i].slice(0,120)))return[...mine,...theirs.slice(k)].slice(-40);
+  return theirs};
 // What goes to other devices (under 4 KB).
 const pub=S=>{const o={...S,hist:[],log:S.log.slice(-6).map(s=>s.slice(0,120))};return o};
-window.LudoRules={NAMES,SAFE,TRACK,cell,abs,seatsFor,newGame,dest,canMove,moves,rollStep,moveStep,skip,validState,pub,ord};
+window.LudoRules={NAMES,SAFE,TRACK,cell,abs,seatsFor,newGame,dest,canMove,moves,rollStep,moveStep,skip,validState,pub,joinLog,ord};
 })();
 </script>
 <script>
@@ -442,6 +447,7 @@ function onMessage(m,from){
       if(S&&v.step<S.step)return;                     // older than ours
       // Only the host may set the game. One exception: a host that is behind takes a newer game from a seated player.
       if(from.id!==players()[0]?.id&&!(isHost()&&S&&v.step>S.step&&S.players.some(p=>p.pid===from.id)))return;
+      if(S)v.log=Rules.joinLog(S.log,v.log);
       S=v;lastNote='';show()});
   }
   // The step, the turn, the phase and the move are all checked again when the message comes up in the queue.
