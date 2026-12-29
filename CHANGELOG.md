@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.0.11](https://github.com/RT-Factory/shelf/compare/v0.0.10...v0.0.11) (2026-12-29)
+
+
+### Features
+
+* more realistic snakes in Snakes and ladders ([#41](https://github.com/RT-Factory/shelf/issues/41)) ([99ff475](https://github.com/RT-Factory/shelf/commit/99ff475a128bd1fe7d588f7cc3549521786000f4))
+
+
+### Bug Fixes
+
+* on phones, Ludo starts at the board and the die ([#40](https://github.com/RT-Factory/shelf/issues/40)) ([6297192](https://github.com/RT-Factory/shelf/commit/6297192274eef92e2d04ed677a9a2711095d37b4))
+
 ## [0.0.10](https://github.com/RT-Factory/shelf/compare/v0.0.9...v0.0.10) (2026-12-29)
 
 
