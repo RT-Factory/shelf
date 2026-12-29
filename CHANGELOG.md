@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.10](https://github.com/RT-Factory/shelf/compare/v0.0.9...v0.0.10) (2026-12-29)
+
+
+### Bug Fixes
+
+* on phones, artefacts get a taller frame, and Snakes and ladders fits the board and die on screen ([#38](https://github.com/RT-Factory/shelf/issues/38)) ([090e6f1](https://github.com/RT-Factory/shelf/commit/090e6f1310993aaad7eb95f38b15ace9c631a0ae))
+
 ## [0.0.9](https://github.com/RT-Factory/shelf/compare/v0.0.8...v0.0.9) (2026-12-29)
 
 
