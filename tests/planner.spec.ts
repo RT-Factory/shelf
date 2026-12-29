@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { newUser, publish } from './helpers';
 import type { BrowserContext } from '@playwright/test';
 
-// The night sky planner (tests/fixtures/planner.html). Most tests open the page on its own, where it keeps
+// Kanban For Me, the planner (tests/fixtures/planner.html). Most tests open the page on its own, where it keeps
 // its data in localStorage. They use a web address, not file://: Chromium sometimes gives two file:// tabs
 // (or one tab after a reload) separate copies of localStorage that never meet.
 // The tests that publish it check window.storage inside the locked frame.
@@ -81,7 +81,7 @@ const SECTIONS = ['Today', 'Calendar', 'Goals', 'Journal', 'Library', 'Money', '
 
 test('first open: short setup, then the first habit moves the hiker up', async ({ page }) => {
   await open(page);
-  await expect(page.getByRole('heading', { name: 'Welcome to your night sky' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome to Kanban For Me' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Read', exact: true })).not.toBeChecked(); // nothing is picked for you
   await start(page, 'Sam', ['Read']);
   await expect(page.getByText('Add a habit to take')).toHaveCount(0);
@@ -331,7 +331,7 @@ test('download my data, then load it into another browser', async ({ page, brows
   await go(page, 'Settings');
   await expect(page.getByText('Your data lives only in this browser.')).toBeVisible();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download my data' }).click()]);
-  expect(dl.suggestedFilename()).toBe('night-sky-planner-2026-03-10.json');
+  expect(dl.suggestedFilename()).toBe('kanban-for-me-2026-03-10.json');
   const file = info.outputPath('backup.json');
   await dl.saveAs(file);
   const json = JSON.parse(readFileSync(file, 'utf8'));
@@ -348,6 +348,8 @@ test('download my data, then load it into another browser', async ({ page, brows
   await dialog(other).getByRole('button', { name: 'Cancel' }).click();
   expect((await stored(other)).profile.name).toBe('Someone else'); // asked first, nothing changed
   await other.locator('#restorefile').setInputFiles(file);
+  await expect(dialog(other)).toContainText('replaces everything');
+  await other.locator('#dlg').dispatchEvent('close'); // a slow browser reports the cancelled dialog's close only now: it must not cancel this one
   await dialog(other).getByRole('button', { name: 'Replace my data' }).click();
   await go(other, 'Today');
   await expect(other.getByRole('heading', { level: 1 })).toContainText('Zoe');
@@ -494,7 +496,7 @@ test('keeps its data with window.storage inside the locked frame, and downloads 
   test.setTimeout(120_000);
   const page = await newUser(browser);
   await page.context().route('https://fonts.googleapis.com/**', (r) => r.abort());
-  const id = (await publish(page, { title: 'Night sky planner', kind: 'tool', content: readFileSync(FILE, 'utf8') }))!;
+  const id = (await publish(page, { title: 'Kanban For Me', kind: 'tool', content: readFileSync(FILE, 'utf8') }))!;
   expect(id).toBeTruthy();
   const f = page.frameLocator('iframe.frame');
   await f.getByLabel('What should we call you?').fill('Frame');
@@ -580,7 +582,7 @@ test('two tabs, in the real locked frame', async ({ browser }) => {
   test.setTimeout(120_000);
   const a = await newUser(browser);
   await a.context().route('https://fonts.googleapis.com/**', (r) => r.abort());
-  const id = (await publish(a, { title: 'Night sky planner', kind: 'tool', content: readFileSync(FILE, 'utf8') }))!;
+  const id = (await publish(a, { title: 'Kanban For Me', kind: 'tool', content: readFileSync(FILE, 'utf8') }))!;
   const fa = a.frameLocator('iframe.frame');
   await fa.getByLabel('What should we call you?').fill('Frame');
   await fa.getByRole('button', { name: 'Start planning' }).click();
@@ -685,7 +687,7 @@ test('a save refused because the storage is full says so in the planner (locked 
   test.setTimeout(120_000);
   const page = await newUser(browser);
   await page.context().route('https://fonts.googleapis.com/**', (r) => r.abort());
-  await publish(page, { title: 'Night sky planner', kind: 'tool', content: readFileSync(FILE, 'utf8') });
+  await publish(page, { title: 'Kanban For Me', kind: 'tool', content: readFileSync(FILE, 'utf8') });
   const f = page.frameLocator('iframe.frame');
   await f.getByLabel('What should we call you?').fill('Full');
   await f.getByRole('button', { name: 'Start planning' }).click();
@@ -793,7 +795,7 @@ test('Delete everything in one tab never lets another tab write the old data bac
   await go(a, 'Settings');
   await a.getByRole('button', { name: 'Delete everything' }).click();
   await dialog(a).getByRole('button', { name: 'Delete everything' }).click();
-  await expect(a.getByRole('heading', { name: 'Welcome to your night sky' })).toBeVisible();
+  await expect(a.getByRole('heading', { name: 'Welcome to Kanban For Me' })).toBeVisible();
   const gone = await a.evaluate(() => ({ main: JSON.parse(localStorage.getItem('planner:main')!), keys: Object.keys(localStorage).filter((k) => k.startsWith('planner:')) }));
   expect(gone.keys).toEqual(['planner:main']);       // pictures are gone, a blank record stays
   expect(gone.main.rev).toBeGreaterThan(0);
@@ -805,7 +807,7 @@ test('Delete everything in one tab never lets another tab write the old data bac
   // another tab with nothing unsaved goes to the first-open setup
   const c = await b.context().newPage();
   await open(c);
-  await expect(c.getByRole('heading', { name: 'Welcome to your night sky' })).toBeVisible();
+  await expect(c.getByRole('heading', { name: 'Welcome to Kanban For Me' })).toBeVisible();
 });
 
 test('a saved record that has vanished is never silently written over', async ({ browser }) => {
@@ -820,13 +822,13 @@ test('a saved record that has vanished is never silently written over', async ({
   expect(await b.evaluate(() => localStorage.getItem('planner:main'))).toBeNull();
   await b.getByRole('button', { name: 'Start with an empty planner' }).click();
   await dialog(b).getByRole('button', { name: 'Start empty' }).click();
-  await expect(b.getByRole('heading', { name: 'Welcome to your night sky' })).toBeVisible();
+  await expect(b.getByRole('heading', { name: 'Welcome to Kanban For Me' })).toBeVisible();
   // and with nothing unsaved the tab goes to the setup by itself
   await start(b, 'New');
   await saved(b);
   await b.evaluate(() => localStorage.clear());
   await b.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(b.getByRole('heading', { name: 'Welcome to your night sky' })).toBeVisible();
+  await expect(b.getByRole('heading', { name: 'Welcome to Kanban For Me' })).toBeVisible();
 });
 
 test('changing the currency changes the sign only, and old data moves to thousandths', async ({ page }) => {
@@ -907,7 +909,7 @@ test('a task added just before reloading is kept in the locked frame', async ({ 
   test.setTimeout(120_000);
   const page = await newUser(browser);
   await page.context().route('https://fonts.googleapis.com/**', (r) => r.abort());
-  await publish(page, { title: 'Night sky planner', kind: 'tool', content: readFileSync(FILE, 'utf8') });
+  await publish(page, { title: 'Kanban For Me', kind: 'tool', content: readFileSync(FILE, 'utf8') });
   const f = page.frameLocator('iframe.frame');
   await f.getByLabel('What should we call you?').fill('Frame');
   await f.getByRole('button', { name: 'Start planning' }).click();

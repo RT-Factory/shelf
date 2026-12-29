@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Night sky planner</title>
+<title>Kanban For Me</title>
 <meta name="claude:search" content="A personal planner with a mountain landscape that changes from morning to night: daily habits that move a hiker up to the summit, goals, a weekly review, a calendar, journal, reading list, money and budgets, vision board and notes. Everything is kept only in your own browser. Also known as a habit tracker, day planner or life planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@800;900&family=Fraunces:ital,opsz,wght@0,9..144,400..500;1,9..144,500&family=Manrope:wght@500..800&display=swap" rel="stylesheet">
@@ -79,7 +79,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .side{position:sticky;top:18px;margin:18px 0 18px 18px;align-self:start;max-height:calc(100vh - 36px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;background:var(--sideg);border-radius:26px;padding:18px 12px;display:flex;flex-direction:column;gap:3px}
 .brand{display:flex;align-items:flex-start;gap:8px;justify-content:space-between;padding:0 0 10px 14px;margin-bottom:8px;border-bottom:1px solid var(--line)}
 .brand b{font:400 34px/1.05 var(--serif)}
-.brand small{display:block;font:800 13px/1.6 var(--dot);letter-spacing:.2em;text-transform:uppercase;color:var(--soft)}
+.brand small{display:block;font:800 13px/1.6 var(--dot);letter-spacing:.1em;white-space:nowrap;text-transform:uppercase;color:var(--soft)}
 .nav,.quick{display:flex;flex:none;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 14px;border-radius:14px;border:0;background:none;text-align:left;cursor:pointer;color:var(--soft);font-weight:600;font-size:15px;transition:background .2s,transform .2s}
 .nav .i,.quick .i{width:20px;height:20px}
 .nav:hover{background:var(--in);color:var(--ink);transform:translateX(2px)}
@@ -440,7 +440,7 @@ dialog::backdrop{background:#1a225066;backdrop-filter:blur(6px)}
 <script>
 (() => {
 'use strict';
-// ================= Night sky planner =================
+// ================= Kanban For Me =================
 // Everything lives in this browser only. Sections: helpers, dates and habit logic (pure), money (pure),
 // checking saved data, storage, screens, actions, start.
 
@@ -751,6 +751,7 @@ async function backupText() {
   await loadImgs();
   const images = {};
   for (const v of S.vision) if (IM[v.id]) images[v.id] = IM[v.id];
+  // the planner's first name: it stays in the file, so old and new backups load everywhere
   return JSON.stringify({ app: 'night-sky-planner', version: 2, saved: ymd(new Date()), data: S, images });
 }
 
@@ -789,7 +790,7 @@ function modal({ title, body, ok = 'Save', cancel = 'Cancel', danger = false, on
       catch (x) { $('.derr', dlg).textContent = x.message; }
     };
     $('[data-x]', dlg)?.addEventListener('click', () => dlg.close());
-    dlg.onclose = () => { end(false); setTimeout(() => { if (!dlg.open && (!document.activeElement || document.activeElement === document.body) && opener) $(opener)?.focus(); }, 0); };
+    dlg.onclose = () => { if (dlg.open) return; /* a late event from the dialog before this one */ end(false); setTimeout(() => { if (!dlg.open && (!document.activeElement || document.activeElement === document.body) && opener) $(opener)?.focus(); }, 0); };
     dlg.showModal();
     init?.(f);
   });
@@ -1234,7 +1235,7 @@ const curName = (c) => { try { return (curNames ??= new Intl.DisplayNames(undefi
 
 // ---------- first open, menus
 function setupHtml() {
-  return `<div style="max-width:560px;margin:0 auto" class="stack"><div><h1>Welcome to your night sky</h1><p class="soft">Every habit you finish takes your hiker higher up the mountain. A few quick questions, then pick some habits to start with. You can change everything later.</p></div>
+  return `<div style="max-width:560px;margin:0 auto" class="stack"><div><h1>Welcome to Kanban For Me</h1><p class="soft">Every habit you finish takes your hiker higher up the mountain. A few quick questions, then pick some habits to start with. You can change everything later.</p></div>
 <form class="panel stack up" data-form="setup"><div class="row2">${field('What should we call you?', '<input id="un" name="name" type="text" maxlength="40" autocomplete="given-name">', 'un')}${field(`Your word for ${today().slice(0, 4)} (optional)`, '<input id="uw" name="word" type="text" maxlength="30" autocomplete="off" placeholder="For example: Grow">', 'uw')}${field('Your currency', `<select id="uc" name="currency">${CURRENCIES.map((c) => `<option value="${c}"${c === S.profile.currency ? ' selected' : ''}>${c} · ${esc(curName(c))}</option>`).join('')}</select>`, 'uc')}</div>
 <fieldset style="border:0;padding:0;margin:0"><legend class="lab">Habits to start with (optional)</legend>${STARTERS.map((s, i) => `<label class="chk"><input type="checkbox" name="h" value="${i}"><span>${esc(s.name)}</span></label>`).join('')}</fieldset><button class="btn pri">Start planning</button></form>
 <section class="panel stack"><h2 style="font-size:1.1rem">Already have a backup file?</h2><p class="soft">If you use this planner on another device, load your backup file here. You do not need to answer the questions above.</p><div class="row"><button class="btn" type="button" data-act="restore">${ic('up', 'sm')}Load my data</button><input id="restorefile" data-chg="restorefile" type="file" accept=".json,application/json" hidden></div></section>
@@ -1244,7 +1245,7 @@ const NAV = [['today', 'Today', 'sun'], ['calendar', 'Calendar', 'calendar'], ['
 const navBtn = (k, t, i) => `<button class="nav" data-act="go" data-id="${k}" aria-label="${t}"${ui.view === k ? ' aria-current="page"' : ''}>${ic(i)}<span class="lbl">${t}</span></button>`;
 function sideHtml() {
   const pts = totalPts(S), lv = levelOf(pts), lo = 50 * (lv - 1) ** 2, hi = 50 * lv ** 2, col = S.profile.collapsed;
-  return `<div class="brand"><b>${today().slice(0, 4)}<small>Night sky</small></b><button class="ib" data-act="collapse" aria-label="${col ? 'Open' : 'Collapse'} the menu" aria-expanded="${!col}">${ic('panel')}</button></div>
+  return `<div class="brand"><b>${today().slice(0, 4)}<small>Kanban For Me</small></b><button class="ib" data-act="collapse" aria-label="${col ? 'Open' : 'Collapse'} the menu" aria-expanded="${!col}">${ic('panel')}</button></div>
 <button class="quick" data-act="quick" aria-keyshortcuts="Control+K Meta+K"><span>${ic('plus')}<span class="lbl">Quick add</span></span><kbd>${/Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'}</kbd></button>
 ${NAV.map(([k, t, i]) => navBtn(k, t, i)).join('')}
 <details class="areas"><summary>${ic('heart')}<span class="lbl">Life areas</span>${ic('chev', 'chev sm')}</summary><button class="nav" data-act="area" data-id="" aria-pressed="${!ui.area}">All areas</button>${S.profile.areas.map((a) => `<button class="nav" data-act="area" data-id="${esc(a.id)}" aria-pressed="${ui.area === a.id}">${esc(a.name)}</button>`).join('')}<button class="nav" data-act="go" data-id="settings">Edit areas</button></details>
@@ -1473,7 +1474,7 @@ A.areadel = async ({ id }) => {
 };
 F.areaadd = (fd) => { const n = fd.get('name').trim(); if (!n) return; S.profile.areas.push({ id: uid(), name: n.slice(0, 40) }); touch(); render('#aan'); };
 A.area = ({ id }) => { ui.area = id; if (ui.view !== 'today' && ui.view !== 'goals') ui.view = 'today'; render(); };
-A.backup = async () => { download(`night-sky-planner-${today()}.json`, await backupText()); say('Your data is downloading.'); };
+A.backup = async () => { download(`kanban-for-me-${today()}.json`, await backupText()); say('Your data is downloading.'); };
 A.retry = () => { saveErr = null; bar(); return flush(); };
 A.cTheirs = async () => {
   if (!(await confirmBox('This drops the changes you made in this tab that are not saved. Download them first if you want to keep them.', 'Use the other version', false))) return;
@@ -1488,7 +1489,7 @@ A.cMine = async () => {
   if (!(await confirmBox('This saves what is in this tab over the newer copy from the other tab. Download theirs first if you want to keep it.', 'Keep mine'))) return;
   loadedRev = (await remote()).rev; conflict = false; seen = true; bar(); touch(); flush();
 };
-A.dlTheirs = async () => { const r = await remote(); download('night-sky-planner-other-tab.json', r.raw ?? ''); };
+A.dlTheirs = async () => { const r = await remote(); download('kanban-for-me-other-tab.json', r.raw ?? ''); };
 A.goOn = async () => {
   if (!(await confirmBox('From now on the planner saves its cleaned copy over the original. The items that were set aside are gone from it. Download what is saved first if you want to keep them.', 'Continue and save', false))) return;
   hold = false; aside = null; bar(); touch(); flush();
@@ -1630,7 +1631,7 @@ function fatal(kind, err) {
   b.innerHTML = `<main class="stack" style="max-width:620px;margin:40px auto"><h1>${kind === 'read' ? 'We could not open your planner' : 'We could not read your saved data'}</h1><p>Nothing was changed or deleted. ${esc(err.message)}</p><div class="row"><button class="btn pri" data-act="reopen">Try again</button>${kind === 'data' ? '<button class="btn" data-act="rawdl">Download what is saved</button><button class="btn ghost" data-act="fresh">Start fresh</button>' : ''}</div></main>`;
 }
 A.reopen = () => boot();
-A.rawdl = () => download('night-sky-planner-saved.json', rawText);
+A.rawdl = () => download('kanban-for-me-saved.json', rawText);
 A.fresh = async () => {
   if (!(await confirmBox('Start with an empty planner? The saved data that could not be read is replaced as soon as you finish the first-open steps. Download it first if you want to keep it.', 'Start fresh'))) return;
   blocked = false; S = blank(); loadedRev = (await remote()).rev; $('#boot').hidden = true; render('h1');
