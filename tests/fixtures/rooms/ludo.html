@@ -423,7 +423,7 @@ $('restart').addEventListener('click',()=>{if(R&&!isHost())return;begin(S.player
 function namesUI(){const n=+$('count').value,box=$('names'),old=[...box.querySelectorAll('input')].map(e=>e.value);
   box.innerHTML=Rules.seatsFor(n).map((s,i)=>`<div class="row">${shape(s,'')}<input id="name${i}" aria-label="${NAMES[s]} player name" value="${esc(old[i]??NAMES[s])}" maxlength="20"></div>`).join('')}
 function begin(list){run(()=>{const old=S?S.step:0;S=Rules.newGame(list);S.step=old+1;lastNote='';show();save();if(isHost())sendState()})}
-function show(){gen++;$('setup').hidden=$('online').hidden=$('lobby').hidden=true;$('play').hidden=false;drawBoard();tokens();disp=S.players.map(p=>p.tok.slice());layout();face(S.last||1)}
+function show(){if($('play').hidden)scrollTo(0,0);gen++;$('setup').hidden=$('online').hidden=$('lobby').hidden=true;$('play').hidden=false;drawBoard();tokens();disp=S.players.map(p=>p.tok.slice());layout();face(S.last||1)}
 function start(){const n=+$('count').value;begin(Array.from({length:n},(_,i)=>({name:$('name'+i).value})))}
 drawBoard();namesUI();face(1);
 $('count').addEventListener('change',namesUI);

@@ -527,6 +527,20 @@ test('phone: stacked tokens are one token with a count, 24px to pick; the die is
   await expect(page.getByRole('button', { name: 'Red tokens 2 and 3, square 9' })).toBeVisible({ timeout: 4_000 });
 });
 
+test('phone: starting a game shows the board and the die, not the end of the page', async ({ page }) => {
+  await page.route('**/fonts.*/**', (r) => r.abort());
+  for (const size of [{ width: 310, height: 498 }, { width: 280, height: 420 }]) { // the artefact frame on 390x664 and 360x560 phones
+    await page.setViewportSize(size);
+    await page.goto(FILE.href);
+    await page.getByRole('button', { name: 'Start game' }).click(); // scrolls down to the button first
+    const die = page.locator('#die');
+    await expect(die).toBeVisible();
+    const m = await die.evaluate((d) => ({ top: document.querySelector('#svg')!.getBoundingClientRect().top, die: d.getBoundingClientRect().bottom, high: innerHeight }));
+    expect(m.top).toBeGreaterThanOrEqual(0);
+    expect(m.die).toBeLessThanOrEqual(m.high);
+  }
+});
+
 test('phone: four colours on one square do not hide each other', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await saved(page, game([{ name: 'Asha', seat: 0, tok: [8, 8, 8, -1] }, { name: 'Ben', seat: 1, tok: [47, 47, -1, -1] }, { name: 'Cy', seat: 2, tok: [34, -1, -1, -1] }, { name: 'Di', seat: 3, tok: [21, 21, -1, -1] }], { turn: 0, phase: 'move', roll: 3 }));
