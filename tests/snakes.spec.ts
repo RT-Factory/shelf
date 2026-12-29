@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { newUser, publish } from './helpers';
 
 // The Snakes and ladders game (one HTML file) on its own, with no sign-in. Dice are fixed by stubbing Math.random.
 const GAME = readFileSync(new URL('./fixtures/rooms/snakes-and-ladders.html', import.meta.url), 'utf8');
@@ -220,5 +221,30 @@ test('the status text is easy to read', async ({ page }) => {
     const lum = (c: string) => { const v = c.match(/\d+/g)!.slice(0, 3).map((x) => { const u = +x / 255; return u <= 0.03928 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
     const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
     expect((a + 0.05) / (b + 0.05)).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test('phone, on the artefact page: the board and the die are on screen together', async ({ browser }) => {
+  test.skip(!!process.env.SITE_URL, 'Needs the dev sign-in link');
+  const page = await newUser(browser);
+  await publish(page, { title: 'Snakes phone', kind: 'game', content: GAME });
+  const url = page.url();
+  for (const size of [{ width: 390, height: 664 }, { width: 360, height: 560 }]) { // what a phone browser leaves for the page
+    await page.setViewportSize(size);
+    await page.goto(url);
+    const g = page.frameLocator('iframe.frame');
+    await g.getByRole('button', { name: 'Start game' }).click(); // scrolls down to the button first
+    await expect(g.locator('#die')).toBeVisible();
+    const m = await g.locator('body').evaluate(() => {
+      const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      return { top: r('#svg').top, board: r('#svg').width, die: r('#die').bottom, high: innerHeight, wide: document.documentElement.scrollWidth - innerWidth };
+    });
+    expect(m.top).toBeGreaterThanOrEqual(0);
+    expect(m.board).toBeGreaterThanOrEqual(200);
+    expect(m.die).toBeLessThanOrEqual(m.high);
+    expect(m.wide).toBeLessThanOrEqual(0);
+    await page.locator('iframe.frame').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: test.info().outputPath(`phone-${size.width}.png`) });
+    expect(m.high).toBeLessThan(size.height); // some of the page stays in view, to scroll past the frame
   }
 });

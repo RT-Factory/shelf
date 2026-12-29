@@ -233,6 +233,8 @@ const added = day(art.created_at) + (art.updated_at > art.created_at ? `, update
   .tools .btn { color: var(--ink); gap: 6px; }
   /* Phones: one row of equal columns instead of wrapping onto two. */
   @media (max-width: 600px) {
+    /* Tall, so a phone layout fits. Some page stays in view, to scroll past the frame. */
+    .mat :global(.frame) { aspect-ratio: auto; height: min(75svh, 560px); }
     .under .tools { flex-basis: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
     .under .tools .btn { padding: 0 4px; font-size: 13px; white-space: nowrap; }
   }
