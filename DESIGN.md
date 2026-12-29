@@ -96,6 +96,7 @@ Sentence case everywhere. No all-caps labels.
 
 - Spacing steps: 4, 8, 12, 16, 20, 24, 32, 40, 48, 56, 80 px.
 - Content max width: 1280px, side padding 32px (20px on phones).
+- The artefact frame is 4:3. On phones (up to 600px) it is tall instead: 75% of the screen height, at most 560px.
 - Browse grid: `repeat(auto-fill, minmax(280px, 1fr))`, gap 48px rows / 32px columns.
 - Radius: mat 4px, preview inside mat 2px, buttons and fields 10px, cards 6–8px, dialogs 12px,
   chips fully round.
