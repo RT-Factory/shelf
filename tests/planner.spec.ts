@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { newUser, publish } from './helpers';
 import type { BrowserContext } from '@playwright/test';
 
-// The night sky planner (tests/fixtures/planner.html). Most tests open the page on its own, where it keeps
+// Kanban For Me, the planner (tests/fixtures/planner.html). Most tests open the page on its own, where it keeps
 // its data in localStorage. They use a web address, not file://: Chromium sometimes gives two file:// tabs
 // (or one tab after a reload) separate copies of localStorage that never meet.
 // The tests that publish it check window.storage inside the locked frame.
@@ -16,6 +16,9 @@ const URL_ = 'https://planner.test/'; // never leaves the browser: open() answer
 const NOW = '2026-03-10T12:00:00Z'; // a Tuesday; London is on UTC in March
 
 test.use({ timezoneId: 'Europe/London', locale: 'en-US' });
+
+// newUser() opens its own context. Left open, its moving landscape keeps drawing and slows the tests after it.
+test.afterEach(async ({ browser }) => { await Promise.all(browser.contexts().map((c) => c.close())); });
 
 async function open(page: Page, time = NOW) {
   await page.route('https://fonts.googleapis.com/**', (r) => r.abort());
@@ -32,7 +35,7 @@ async function start(page: Page, name = 'Sam', habits: string[] = []) {
 async function go(page: Page, name: string) {
   const b = page.getByRole('button', { name, exact: true });
   if (await b.first().isVisible()) await b.first().click();
-  else { await page.getByRole('button', { name: 'More' }).click(); await page.getByRole('dialog').getByRole('button', { name, exact: true }).click(); }
+  else { await page.getByRole('button', { name: 'More', exact: true }).click(); await page.getByRole('dialog').getByRole('button', { name, exact: true }).click(); }
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 const saved = (page: Page) => expect(page.locator('#status')).toHaveText('Saved');
@@ -76,12 +79,12 @@ async function seed(page: Page, state: object = seedState()) {
 }
 const SECTIONS = ['Today', 'Calendar', 'Goals', 'Journal', 'Library', 'Money', 'Vision board', 'Notes', 'Sunday reset', 'Settings'];
 
-test('first open: short setup, then the first habit lights a star', async ({ page }) => {
+test('first open: short setup, then the first habit moves the hiker up', async ({ page }) => {
   await open(page);
-  await expect(page.getByRole('heading', { name: 'Welcome to your night sky' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome to Kanban For Me' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Read', exact: true })).not.toBeChecked(); // nothing is picked for you
   await start(page, 'Sam', ['Read']);
-  await expect(page.getByText('Add a habit to light')).toHaveCount(0);
+  await expect(page.getByText('Add a habit to take')).toHaveCount(0);
   await expect(page.locator('.stats')).toContainText('0 of 1');
   await addHabit(page, 'Water');
   await dialog(page).getByLabel('Kind').selectOption({ label: 'Count something' });
@@ -91,8 +94,8 @@ test('first open: short setup, then the first habit lights a star', async ({ pag
   for (let i = 0; i < 3; i++) await card(page, 'Water').getByRole('button').first().click();
   await expect(card(page, 'Water')).toContainText('3 / 3 glasses');
   await expect(page.locator('.stats')).toContainText('1 of 2');
-  await expect(page.locator('.scene .star.on')).toHaveCount(1);
-  await expect(page.locator('.stats')).toContainText('10 points today');
+  await expect(page.locator('#sky')).toHaveAttribute('data-climbed', '50');
+  await expect(page.getByText('10 points today')).toBeVisible();
 });
 
 test('data is still there after a reload', async ({ page }) => {
@@ -328,7 +331,7 @@ test('download my data, then load it into another browser', async ({ page, brows
   await go(page, 'Settings');
   await expect(page.getByText('Your data lives only in this browser.')).toBeVisible();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download my data' }).click()]);
-  expect(dl.suggestedFilename()).toBe('night-sky-planner-2026-03-10.json');
+  expect(dl.suggestedFilename()).toBe('kanban-for-me-2026-03-10.json');
   const file = info.outputPath('backup.json');
   await dl.saveAs(file);
   const json = JSON.parse(readFileSync(file, 'utf8'));
@@ -345,6 +348,8 @@ test('download my data, then load it into another browser', async ({ page, brows
   await dialog(other).getByRole('button', { name: 'Cancel' }).click();
   expect((await stored(other)).profile.name).toBe('Someone else'); // asked first, nothing changed
   await other.locator('#restorefile').setInputFiles(file);
+  await expect(dialog(other)).toContainText('replaces everything');
+  await other.locator('#dlg').dispatchEvent('close'); // a slow browser reports the cancelled dialog's close only now: it must not cancel this one
   await dialog(other).getByRole('button', { name: 'Replace my data' }).click();
   await go(other, 'Today');
   await expect(other.getByRole('heading', { level: 1 })).toContainText('Zoe');
@@ -425,6 +430,7 @@ test('text typed by people is never run as code', async ({ page }) => {
 test('every section passes the accessibility check', async ({ page }) => {
   test.setTimeout(120_000);
   await seed(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // cards that are still fading in have no fair contrast
   await open(page);
   const axe = async (label: string) => {
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
@@ -440,6 +446,9 @@ test('every section passes the accessibility check', async ({ page }) => {
   await page.keyboard.press('Control+k');
   await expect(dialog(page)).toContainText('Quick add');
   await axe('Quick add');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Night sky' }).click(); // the light text theme
+  for (const s of SECTIONS) { await go(page, s); await axe(s + ' at night'); }
 });
 
 test('Ctrl+K opens quick add, and keys alone can tick a habit', async ({ page }) => {
@@ -487,7 +496,7 @@ test('keeps its data with window.storage inside the locked frame, and downloads 
   test.setTimeout(120_000);
   const page = await newUser(browser);
   await page.context().route('https://fonts.googleapis.com/**', (r) => r.abort());
-  const id = (await publish(page, { title: 'Night sky planner', kind: 'tool', content: readFileSync(FILE, 'utf8') }))!;
+  const id = (await publish(page, { title: 'Kanban For Me', kind: 'tool', content: readFileSync(FILE, 'utf8') }))!;
   expect(id).toBeTruthy();
   const f = page.frameLocator('iframe.frame');
   await f.getByLabel('What should we call you?').fill('Frame');
@@ -573,7 +582,7 @@ test('two tabs, in the real locked frame', async ({ browser }) => {
   test.setTimeout(120_000);
   const a = await newUser(browser);
   await a.context().route('https://fonts.googleapis.com/**', (r) => r.abort());
-  const id = (await publish(a, { title: 'Night sky planner', kind: 'tool', content: readFileSync(FILE, 'utf8') }))!;
+  const id = (await publish(a, { title: 'Kanban For Me', kind: 'tool', content: readFileSync(FILE, 'utf8') }))!;
   const fa = a.frameLocator('iframe.frame');
   await fa.getByLabel('What should we call you?').fill('Frame');
   await fa.getByRole('button', { name: 'Start planning' }).click();
@@ -678,7 +687,7 @@ test('a save refused because the storage is full says so in the planner (locked 
   test.setTimeout(120_000);
   const page = await newUser(browser);
   await page.context().route('https://fonts.googleapis.com/**', (r) => r.abort());
-  await publish(page, { title: 'Night sky planner', kind: 'tool', content: readFileSync(FILE, 'utf8') });
+  await publish(page, { title: 'Kanban For Me', kind: 'tool', content: readFileSync(FILE, 'utf8') });
   const f = page.frameLocator('iframe.frame');
   await f.getByLabel('What should we call you?').fill('Full');
   await f.getByRole('button', { name: 'Start planning' }).click();
@@ -694,43 +703,85 @@ test('a save refused because the storage is full says so in the planner (locked 
   await expect(f.getByRole('alert')).toHaveCount(0);
 });
 
-test('the scene: four skies, text stays readable, and it works at 14 stars', async ({ page }) => {
+test('the landscape: four skies, words stay readable on it, and the hiker stands where the habits are', async ({ page }) => {
   test.setTimeout(120_000);
   const s = seedState();
   s.habits = Array.from({ length: 14 }, (_, i) => ({ ...s.habits[0], id: 'k' + i, name: 'Habit ' + i }));
   s.log = { '2026-03-10': Object.fromEntries(Array.from({ length: 9 }, (_, i) => ['k' + i, 20])) } as never;
   await seed(page, s);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
-  await page.addStyleTag({ content: '.scene .txt>*{visibility:hidden!important}' });
-  for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+  const hide = '.scene .txt>*,.pagehead>div>*{visibility:hidden!important}';
+  /** The lowest contrast between the text colour and any pixel behind the words, line by line. */
+  const contrast = async (sel: string) => {
+    const boxes = await page.locator(sel).evaluate((e) => [...e.children].flatMap((c) => { const g = document.createRange(); g.selectNodeContents(c); return [...g.getClientRects()]; })
+      .filter((r) => r.width > 1 && r.height > 1).map((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height })));
+    let low = 21;
+    for (const box of boxes) low = Math.min(low, await behind(box));
+    return low;
+  };
+  const behind = async (box: { x: number; y: number; width: number; height: number }) => {
+    const tag = await page.addStyleTag({ content: hide });
+    const png = (await page.screenshot({ clip: box })).toString('base64');
+    const out = await page.evaluate(async (b64) => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data;
+      const lin = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+      const lum = (r: number, g: number, b: number) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      const [r, g, b] = getComputedStyle(document.body).color.match(/\d+/g)!.map(Number), t = lum(r, g, b);
+      const all: number[] = [];
+      for (let i = 0; i < d.length; i += 4) { const q = lum(d[i], d[i + 1], d[i + 2]); all.push((Math.max(t, q) + 0.05) / (Math.min(t, q) + 0.05)); }
+      return all.sort((m, n) => m - n)[Math.floor(all.length * 0.005)]; // a star or two behind a word is fine: skip the worst 0.5%
+    }, png);
+    await tag.evaluate((e) => (e as Element).remove());
+    return out;
+  };
+  await expect(page.locator('#sky')).toHaveAttribute('data-climbed', '64');
+  for (const size of [{ width: 1280, height: 800 }, { width: 800, height: 600 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(size);
-    await page.waitForTimeout(400);
-    for (const sky of ['morning', 'day', 'evening', 'night']) {
-      await page.getByLabel('Sky').selectOption(sky);
-      await expect(page.locator('.scene .star.on')).toHaveCount(9);
-      expect(await page.locator('.scene .star:not(.on)').count()).toBe(5);
-      const bx = (await page.locator('.scene .txt').evaluate((e) => { // the words themselves: the box around the date, the heading and the numbers
-        const r = [...e.children].map((c) => c.getBoundingClientRect());
-        const x = Math.min(...r.map((q) => q.left)), y = Math.min(...r.map((q) => q.top));
-        return { x, y, width: Math.max(...r.map((q) => q.right)) - x, height: Math.max(...r.map((q) => q.bottom)) - y };
-      }));
-      const png = (await page.screenshot({ clip: { x: bx.x, y: bx.y, width: bx.width, height: bx.height } })).toString('base64'); // 2px in, so a neighbour's edge pixel is not counted
-      // the brightest pixel behind the text must still give 4.5:1 with the palest text colour (#ffe3a0)
-      const worst = await page.evaluate(async (b64) => {
-        const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
-        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
-        const d = x.getImageData(0, 0, c.width, c.height).data; let max = 0;
-        const lin = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-        for (let i = 0; i < d.length; i += 4) max = Math.max(max, 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]));
-        return max;
-      }, png);
-      const text = 0.78; // luminance of #ffe3a0
-      expect((text + 0.05) / (worst + 0.05), `${sky} at ${size.width}px`).toBeGreaterThanOrEqual(4.5);
-      await page.locator('.scene').screenshot({ path: test.info().outputPath(`scene-${size.width}-${sky}.png`) });
+    for (const sky of ['Morning', 'Day', 'Evening', 'Night']) {
+      await go(page, 'Today');
+      await page.getByRole('button', { name: `${sky} sky` }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-sky', sky.toLowerCase());
+      await expect(page.locator('.scene h1')).toContainText(sky === 'Day' ? 'afternoon' : sky.toLowerCase());
+      await page.screenshot({ path: test.info().outputPath(`scene-${size.width}-${sky}.png`) });
+      expect.soft(await contrast('.scene .txt'), `${sky} at ${size.width}px`).toBeGreaterThanOrEqual(4.5);
+      // the controls never cover the hiker
+      const a = (await page.locator('.ctl').boundingBox())!, h = (await page.locator('#hiker').boundingBox())!;
+      expect.soft(h.y >= a.y + a.height || h.x + h.width <= a.x, `hiker, ${sky} at ${size.width}px`).toBe(true);
+      await go(page, 'Vision board');
+      expect.soft(await contrast('.pagehead>div'), `title, ${sky} at ${size.width}px`).toBeGreaterThanOrEqual(4.5);
     }
   }
+  await go(page, 'Today');
+  await page.getByRole('button', { name: /^Auto/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-sky', 'day'); // it is noon
 });
 
+test('turning the phone does not wipe what was typed on the first screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await page.getByLabel('What should we call you?').fill('Sam');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(300);
+  await expect(page.getByLabel('What should we call you?')).toHaveValue('Sam');
+});
+
+test('habits can be shown by to do and done, and the word for the year is kept', async ({ page }) => {
+  await seed(page);
+  await open(page);
+  const n = await page.locator('.hc').count();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  const done = await page.locator('.hc').count();
+  await page.getByRole('button', { name: 'To do', exact: true }).click();
+  expect(await page.locator('.hc').count()).toBe(n - done);
+  await go(page, 'Settings');
+  await page.getByLabel('Your word for 2026').fill('Grow');
+  await saved(page);
+  await page.reload();
+  await expect(page.getByText('My word for 2026 is Grow')).toBeVisible();
+});
 
 // ---- second review: deleting everything, currency scale, saving at once, Sunday reset, loading from the first screen
 const v1Backup = (info: import('@playwright/test').TestInfo) => {
@@ -744,7 +795,7 @@ test('Delete everything in one tab never lets another tab write the old data bac
   await go(a, 'Settings');
   await a.getByRole('button', { name: 'Delete everything' }).click();
   await dialog(a).getByRole('button', { name: 'Delete everything' }).click();
-  await expect(a.getByRole('heading', { name: 'Welcome to your night sky' })).toBeVisible();
+  await expect(a.getByRole('heading', { name: 'Welcome to Kanban For Me' })).toBeVisible();
   const gone = await a.evaluate(() => ({ main: JSON.parse(localStorage.getItem('planner:main')!), keys: Object.keys(localStorage).filter((k) => k.startsWith('planner:')) }));
   expect(gone.keys).toEqual(['planner:main']);       // pictures are gone, a blank record stays
   expect(gone.main.rev).toBeGreaterThan(0);
@@ -756,7 +807,7 @@ test('Delete everything in one tab never lets another tab write the old data bac
   // another tab with nothing unsaved goes to the first-open setup
   const c = await b.context().newPage();
   await open(c);
-  await expect(c.getByRole('heading', { name: 'Welcome to your night sky' })).toBeVisible();
+  await expect(c.getByRole('heading', { name: 'Welcome to Kanban For Me' })).toBeVisible();
 });
 
 test('a saved record that has vanished is never silently written over', async ({ browser }) => {
@@ -771,13 +822,13 @@ test('a saved record that has vanished is never silently written over', async ({
   expect(await b.evaluate(() => localStorage.getItem('planner:main'))).toBeNull();
   await b.getByRole('button', { name: 'Start with an empty planner' }).click();
   await dialog(b).getByRole('button', { name: 'Start empty' }).click();
-  await expect(b.getByRole('heading', { name: 'Welcome to your night sky' })).toBeVisible();
+  await expect(b.getByRole('heading', { name: 'Welcome to Kanban For Me' })).toBeVisible();
   // and with nothing unsaved the tab goes to the setup by itself
   await start(b, 'New');
   await saved(b);
   await b.evaluate(() => localStorage.clear());
   await b.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(b.getByRole('heading', { name: 'Welcome to your night sky' })).toBeVisible();
+  await expect(b.getByRole('heading', { name: 'Welcome to Kanban For Me' })).toBeVisible();
 });
 
 test('changing the currency changes the sign only, and old data moves to thousandths', async ({ page }) => {
@@ -858,7 +909,7 @@ test('a task added just before reloading is kept in the locked frame', async ({ 
   test.setTimeout(120_000);
   const page = await newUser(browser);
   await page.context().route('https://fonts.googleapis.com/**', (r) => r.abort());
-  await publish(page, { title: 'Night sky planner', kind: 'tool', content: readFileSync(FILE, 'utf8') });
+  await publish(page, { title: 'Kanban For Me', kind: 'tool', content: readFileSync(FILE, 'utf8') });
   const f = page.frameLocator('iframe.frame');
   await f.getByLabel('What should we call you?').fill('Frame');
   await f.getByRole('button', { name: 'Start planning' }).click();
