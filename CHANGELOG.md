@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.9](https://github.com/RT-Factory/shelf/compare/v0.0.8...v0.0.9) (2026-12-29)
+
+
+### Bug Fixes
+
+* Ludo keeps its full move list when a device catches up online ([#36](https://github.com/RT-Factory/shelf/issues/36)) ([aca5c54](https://github.com/RT-Factory/shelf/commit/aca5c541a57777ad9dab83ecd2ca7e99cf8ffa2a))
+
 ## [0.0.8](https://github.com/RT-Factory/shelf/compare/v0.0.7...v0.0.8) (2026-12-28)
 
 
