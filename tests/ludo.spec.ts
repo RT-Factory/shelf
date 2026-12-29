@@ -44,6 +44,18 @@ const inPage = <T>(page: Page, body: string) =>
   ) as Promise<T>;
 
 test.describe('Ludo rules', () => {
+  test('the move list keeps older lines when another device sends its last few', async ({ page }) => {
+    await rules(page);
+    const r = await inPage<string[][]>(page, `[
+      R.joinLog(['a','b','c'], ['b','c']),          // same place
+      R.joinLog(['a','b','c'], ['b','c','d']),      // we were one behind
+      R.joinLog(['a','x','x'], ['x','x','y']),      // repeated lines
+      R.joinLog(['a','b'], []),                     // a new game
+      R.joinLog(['a','b'], ['y','z']),              // too far behind: nothing in common
+      [String(R.joinLog(Array.from({length:40},(_,i)=>'l'+i), ['l39','new']).length)] ]`);
+    expect(r).toEqual([['a', 'b', 'c'], ['a', 'b', 'c', 'd'], ['a', 'x', 'x', 'y'], [], ['y', 'z'], ['40']]);
+  });
+
   test('the board: a 52-square track, colours in order, two players opposite', async ({ page }) => {
     await rules(page);
     const r = await inPage<{ len: number; unique: number; starts: number[][]; two: number[]; col: number[][] }>(page, `{
@@ -654,11 +666,18 @@ test.describe('Ludo online: drift', () => {
     await say(st({ step: 8, turn: 1, log: ['start', 'recovered'] }));
     await expect(f.locator('#log li').first()).toHaveText('recovered');
     await expect(f.getByRole('button', { name: /Roll the die/ })).toBeEnabled();
+    // A sent game has only its last lines. The older ones on screen stay; a game with other lines replaces them.
+    await say(st({ step: 9, turn: 1, log: ['recovered', 'next'] }));
+    await expect(f.locator('#log li')).toHaveText(['next', 'recovered', 'start']);
+    await say(st({ step: 10, turn: 1, log: [] }));
+    await expect(f.locator('#log li')).toHaveCount(0);
+    await say(st({ step: 11, turn: 1, log: ['recovered'] }));
+    await expect(f.locator('#log li')).toHaveText(['recovered']);
     await say(st({ step: 2, turn: 0, log: ['old'] }));
     await maker.waitForTimeout(1200);
     await expect(f.locator('#log li').first()).toHaveText('recovered');
     // Nobody says anything more (the last message was lost): a quiet device still asks by itself.
-    await expect.poll(async () => (await got()).some((m) => m.t === 'msg' && JSON.parse(m.data!).type === 'sync' && JSON.parse(m.data!).s === 8), { timeout: 15_000 }).toBe(true);
+    await expect.poll(async () => (await got()).some((m) => m.t === 'msg' && JSON.parse(m.data!).type === 'sync' && JSON.parse(m.data!).s === 11), { timeout: 15_000 }).toBe(true);
   });
 
   test('the host is the one behind: it asks, and takes the newer game from a seated player', async ({ browser }) => {
