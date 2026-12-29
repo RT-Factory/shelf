@@ -81,6 +81,9 @@ Read this file for every task. Open a document when its subject is in scope.
   (`tests/fixtures/planner.html`) and Snakes and ladders with special snakes. Merging a fixture does not
   change the live artefact: upload the file again on its Edit page. Not tried: Safari, Firefox, real
   phones, or online play of the new versions on the live site.
+- 2026-12-30: Night sky planner has a new look (`tests/fixtures/planner.html`): a mountain landscape with
+  four times of day, a hiker who climbs as habits are done, glass panels, and a word for the year. Saved data
+  and backups still load. Not live yet: upload the file on the artefact's Edit page.
 
 Update this list when a phase starts or ends.
 
