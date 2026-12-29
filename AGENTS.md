@@ -76,6 +76,11 @@ Read this file for every task. Open a document when its subject is in scope.
   and signed-out guests can play. Deployed in v0.0.7.
 - 2026-12-28: Live Snakes and ladders artefact updated from the fixture (online play, dropdown arrow
   fix). Checked live with two signed-out browsers joining by invite link. Not tried on real phones.
+- 2026-12-29: v0.0.8 deployed: two-colour circles in the theme menu, which is now a `<details>` menu.
+  Live artefacts, same code as the fixtures: Ludo (`tests/fixtures/rooms/ludo.html`), Night sky planner
+  (`tests/fixtures/planner.html`) and Snakes and ladders with special snakes. Merging a fixture does not
+  change the live artefact: upload the file again on its Edit page. Not tried: Safari, Firefox, real
+  phones, or online play of the new versions on the live site.
 
 Update this list when a phase starts or ends.
 
