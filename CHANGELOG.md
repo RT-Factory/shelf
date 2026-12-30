@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.13](https://github.com/RT-Factory/shelf/compare/v0.0.12...v0.0.13) (2026-12-30)
+
+
+### Bug Fixes
+
+* when the bot check is down, forms ask you to try again instead of showing an error ([#45](https://github.com/RT-Factory/shelf/issues/45)) ([c57fe45](https://github.com/RT-Factory/shelf/commit/c57fe453ef1647db8e9a11e37690868bb539c620))
+
 ## [0.0.12](https://github.com/RT-Factory/shelf/compare/v0.0.11...v0.0.12) (2026-12-29)
 
 
