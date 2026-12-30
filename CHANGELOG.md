@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.12](https://github.com/RT-Factory/shelf/compare/v0.0.11...v0.0.12) (2026-12-29)
+
+
+### Features
+
+* Kanban For Me, the planner with a mountain landscape and a climbing hiker ([#43](https://github.com/RT-Factory/shelf/issues/43)) ([24498ae](https://github.com/RT-Factory/shelf/commit/24498ae9884f55e304b0254e6faf5efe7ff01f18))
+
 ## [0.0.11](https://github.com/RT-Factory/shelf/compare/v0.0.10...v0.0.11) (2026-12-29)
 
 
