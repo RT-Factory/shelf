@@ -17,7 +17,7 @@
   "private": true,
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",
-    "@fontsource/schibsted-grotesk": "^5.3.1",
+    "@fontsource/schibsted-grotesk": "^6.0.1",
     "astro": "^7.5.2",
     "better-auth": "^1.7.31",
     "marked": "^18.4.2",
