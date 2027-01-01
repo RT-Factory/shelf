@@ -18,9 +18,9 @@
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",
     "@fontsource/schibsted-grotesk": "^6.0.1",
-    "astro": "^7.5.2",
-    "better-auth": "^1.7.31",
-    "marked": "^18.4.2",
+    "astro": "^7.5.4",
+    "better-auth": "^1.7.32",
+    "marked": "^18.4.4",
     "sanitize-html": "^2.19.0"
   },
   "devDependencies": {
@@ -30,7 +30,7 @@
     "@types/sanitize-html": "^2.16.2",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
